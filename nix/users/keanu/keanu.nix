@@ -46,7 +46,6 @@
               pkgs.terraform
               pkgs.ansible
               pkgs.openvpn
-              pkgs.nautilus
               pkgs.slack
               self.packages.${pkgs.stdenv.hostPlatform.system}.act
               # Only the secret paths are baked in; bb reads the credentials from them at runtime.
