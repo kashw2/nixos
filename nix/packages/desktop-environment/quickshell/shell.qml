@@ -182,36 +182,92 @@ ShellRoot {
     }
 
     property bool toastVisible: false
+    // The history entry the toast shows.
     property var toastNotification: null
     property int toastSeq: 0
+    // Newest first, capped at 100. Entries copy the notification's fields so
+    // they still render after it closes. `notification` is the live
+    // Notification while the server tracks it, and null once it has closed
+    // (always null for the shell's own battery warnings).
     property var notifHistory: []
     property int notifCount: 0
 
-    function addNotification(appName, summary, body, appIcon, image) {
-        var list = shell.notifHistory.slice();
-        list.unshift({
+    function addNotification(appName, summary, body, appIcon, image, notification) {
+        var entry = {
             appName: appName || "Unknown",
             summary: summary || "",
             body: body || "",
             appIcon: appIcon || "",
             image: image || "",
-            time: Qt.formatDateTime(new Date(), "h:mm AP")
-        });
-        if (list.length > 100) list = list.slice(0, 100);
+            time: Qt.formatDateTime(new Date(), "h:mm AP"),
+            notification: notification || null
+        };
+        var list = shell.notifHistory.slice();
+        list.unshift(entry);
+        var trimmed = list.splice(100);
         shell.notifHistory = list;
         shell.notifCount = list.length;
+        // Trimmed entries aged out rather than being closed by the user, so
+        // their senders are told the notifications expired.
+        shell.closeEntries(trimmed, false);
+        return entry;
+    }
+
+    // Stop tracking the live notifications of entries that have left
+    // history, which sends their senders NotificationClosed. Call this only
+    // once the entries are out of notifHistory.
+    function closeEntries(entries, byUser) {
+        for (var i = 0; i < entries.length; i++) {
+            var n = entries[i].notification;
+            if (!n || !n.tracked) continue;
+            if (byUser) n.dismiss();
+            else n.expire();
+        }
     }
 
     function clearNotifications() {
+        var list = shell.notifHistory;
         shell.notifHistory = [];
         shell.notifCount = 0;
+        shell.closeEntries(list, true);
     }
 
     function dismissNotification(index) {
         var list = shell.notifHistory.slice();
-        list.splice(index, 1);
+        var removed = list.splice(index, 1);
         shell.notifHistory = list;
         shell.notifCount = list.length;
+        shell.closeEntries(removed, true);
+    }
+
+    // A notification closed: through closeEntries, by invoking a
+    // non-resident notification's action, or because its sender withdrew
+    // it. The object is destroyed after this returns, so any entry still
+    // holding it is swapped for a copy without it.
+    function notificationClosed(notification) {
+        var release = entry => {
+            var copy = Object.assign({}, entry, { notification: null });
+            // An image-data image is served by the notification itself, so
+            // it goes away with it.
+            if (copy.image.startsWith("image://qsimage/")) copy.image = "";
+            return copy;
+        };
+        var i = shell.notifHistory.findIndex(e => e.notification === notification);
+        if (i >= 0) {
+            var list = shell.notifHistory.slice();
+            list[i] = release(list[i]);
+            if (shell.toastNotification === shell.notifHistory[i]) shell.toastNotification = list[i];
+            shell.notifHistory = list;
+        }
+        if (shell.toastNotification && shell.toastNotification.notification === notification)
+            shell.toastNotification = release(shell.toastNotification);
+    }
+
+    function showToast(entry) {
+        shell.toastNotification = entry;
+        shell.toastVisible = true;
+        shell.toastSeq++;
+        toastTimer.restart();
     }
 
     function showBatteryNotification(threshold) {
@@ -221,17 +277,7 @@ ShellRoot {
             : threshold <= 10
                 ? "Battery very low. Connect a charger soon."
                 : "Battery low. Consider plugging in.";
-        addNotification("Battery", summary, body, "battery-low", "");
-        toastNotification = {
-            appName: "Battery",
-            summary: summary,
-            body: body,
-            appIcon: "battery-low",
-            image: ""
-        };
-        toastVisible = true;
-        toastSeq++;
-        toastTimer.restart();
+        showToast(addNotification("Battery", summary, body, "battery-low", ""));
     }
 
     Connections {
@@ -329,13 +375,13 @@ ShellRoot {
         actionsSupported: true
         imageSupported: true
 
+        // A notification stays tracked only while it's in history: removing
+        // its entry closes it, while the toast timing out leaves it open.
         onNotification: notification => {
             notification.tracked = true;
-            shell.addNotification(notification.appName, notification.summary, notification.body, notification.appIcon, notification.image);
-            shell.toastNotification = notification;
-            shell.toastVisible = true;
-            shell.toastSeq++;
-            toastTimer.restart();
+            notification.closed.connect(() => shell.notificationClosed(notification));
+            shell.showToast(shell.addNotification(notification.appName, notification.summary,
+                notification.body, notification.appIcon, notification.image, notification));
         }
     }
 

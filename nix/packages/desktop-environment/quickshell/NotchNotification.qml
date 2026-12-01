@@ -15,7 +15,12 @@ Variants {
         required property var modelData
         screen: modelData
 
+        // The history entry being shown, and its live Notification while
+        // that's still open. Text follows the live one, as a sender can
+        // replace a notification's contents in place.
         readonly property var notif: root.shell.toastNotification
+        readonly property var live: notif ? notif.notification : null
+        readonly property var content: live || notif
         property bool expanded: false
         readonly property bool wantVisible: (root.shell.toastVisible || expanded) && notif !== null && root.shell.activePopup !== "notif"
 
@@ -88,10 +93,10 @@ Variants {
                         height: 28
                         iconSize: 28
                         opacity: 0
-                        imageSource: notchWindow.notif ? (notchWindow.notif.image || "") : ""
-                        iconNames: notchWindow.notif ? [notchWindow.notif.appIcon || ""] : []
-                        fallbackText: notchWindow.notif
-                            ? (notchWindow.notif.appName || "?").charAt(0).toUpperCase()
+                        imageSource: notchWindow.content ? (notchWindow.content.image || "") : ""
+                        iconNames: notchWindow.content ? [notchWindow.content.appIcon || ""] : []
+                        fallbackText: notchWindow.content
+                            ? (notchWindow.content.appName || "?").charAt(0).toUpperCase()
                             : ""
                     }
 
@@ -126,7 +131,7 @@ Variants {
                     spacing: 2
 
                     Text {
-                        text: notchWindow.notif ? (notchWindow.notif.appName || "Notification") : ""
+                        text: notchWindow.content ? (notchWindow.content.appName || "Notification") : ""
                         color: Theme.textDim
                         font.pixelSize: Theme.fontCaption
                         width: parent.width
@@ -134,7 +139,7 @@ Variants {
                     }
 
                     Text {
-                        text: notchWindow.notif ? (notchWindow.notif.summary || "") : ""
+                        text: notchWindow.content ? (notchWindow.content.summary || "") : ""
                         color: Theme.text
                         font.pixelSize: Theme.fontBody
                         font.bold: true
@@ -145,8 +150,8 @@ Variants {
                     }
 
                     Text {
-                        visible: notchWindow.expanded && (notchWindow.notif ? (notchWindow.notif.body || "") !== "" : false)
-                        text: notchWindow.notif ? (notchWindow.notif.body || "") : ""
+                        visible: notchWindow.expanded && (notchWindow.content ? (notchWindow.content.body || "") !== "" : false)
+                        text: notchWindow.content ? (notchWindow.content.body || "") : ""
                         color: Theme.textDim
                         font.pixelSize: Theme.fontLabel
                         width: parent.width
