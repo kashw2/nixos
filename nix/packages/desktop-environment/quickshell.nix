@@ -1,4 +1,21 @@
 { inputs, ... }:
+let
+  # External commands the shell's QML and scripts call.
+  runtimePkgs =
+    pkgs: isLaptop:
+    [
+      pkgs.networkmanager
+      pkgs.jq
+      pkgs.playerctl
+      pkgs.fd
+      pkgs.chroma
+      pkgs.wl-clipboard
+      pkgs.systemd
+    ]
+    ++ pkgs.lib.optionals isLaptop [
+      pkgs.brightnessctl
+    ];
+in
 {
   flake.wrappers.quickshell =
     {
@@ -22,20 +39,57 @@
       };
       config = {
         package = inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default;
-        runtimePkgs = [
-          pkgs.networkmanager
-          pkgs.jq
-          pkgs.playerctl
-          pkgs.fd
-          pkgs.chroma
-          pkgs.wl-clipboard
-          pkgs.systemd
-        ]
-        ++ lib.optionals (config.isLaptop) [
-          pkgs.brightnessctl
-        ];
+        runtimePkgs = runtimePkgs pkgs config.isLaptop;
         flags."-p" = ./quickshell;
         env.QS_WALLPAPER = "${./Background.jpg}";
+      };
+    };
+
+  # `nix run .#quickshell-dev` from inside the repo runs the shell straight
+  # from the working tree, so Quickshell reloads it on every save instead of
+  # needing a rebuild per tweak. It stops the deployed shell first and
+  # restarts it on exit.
+  perSystem =
+    { pkgs, ... }:
+    {
+      packages.quickshell-dev = pkgs.writeShellApplication {
+        name = "quickshell-dev";
+        runtimeInputs = [
+          inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
+          pkgs.git
+          pkgs.util-linux
+        ]
+        ++ runtimePkgs pkgs true;
+        runtimeEnv.QS_WALLPAPER = "${./Background.jpg}";
+        text = ''
+          cfg="$(git rev-parse --show-toplevel 2>/dev/null || true)/nix/packages/desktop-environment/quickshell"
+          if [ ! -f "$cfg/shell.qml" ]; then
+            echo "quickshell-dev: run this from inside the nixos repo" >&2
+            exit 1
+          fi
+
+          # Stop running shells. argv[0] of the deployed one (config in the
+          # Nix store) is its wrapper, which adds its own flags, so it's all
+          # that's needed to restart it.
+          deployed=""
+          while read -r pid path; do
+            case "$path" in
+              /nix/store/*) [ -n "$deployed" ] || deployed="$(tr '\0' '\n' < "/proc/$pid/cmdline" | head -n1)" ;;
+            esac
+            quickshell kill --pid "$pid" >/dev/null
+          done < <(quickshell list --all --json 2>/dev/null | jq -r '.[] | "\(.pid) \(.config_path)"' || true)
+
+          restore() {
+            if [ -n "$deployed" ]; then
+              setsid -f "$deployed" >/dev/null 2>&1
+              echo "quickshell-dev: restarted the deployed shell"
+            fi
+          }
+          trap restore EXIT
+
+          echo "quickshell-dev: running $cfg (reloads on save, Ctrl-C to stop)"
+          quickshell -p "$cfg"
+        '';
       };
     };
 }
