@@ -21,7 +21,9 @@ Singleton {
     // Aggregate across all batteries; drives charge, state and estimates.
     readonly property var device: UPower.displayDevice
 
-    readonly property bool available: battery !== null
+    // Also wait for the display device's properties, or percent would read 0
+    // briefly and could fire a false low-battery warning.
+    readonly property bool available: battery !== null && device.ready
     readonly property int percent: available ? Math.round(device.percentage * 100) : 0
     readonly property int deviceState: available ? device.state : UPowerDeviceState.Unknown
     readonly property bool charging: deviceState === UPowerDeviceState.Charging
