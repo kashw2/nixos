@@ -12,8 +12,8 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 
-// Root of the shell: brightness, idle inhibit, notifications and the bar.
-// Audio, battery, Bluetooth, system stats and weather live in the
+// Root of the shell: idle inhibit, notifications and the bar. Audio,
+// battery, brightness, Bluetooth, system stats and weather live in the
 // *Service.qml singletons, and which popup is open in Popups.qml.
 ShellRoot {
     id: shell
@@ -63,11 +63,6 @@ ShellRoot {
         stdinEnabled: true
         running: shell.idleInhibited
     }
-
-    property bool hasBrightness: false
-    property int brightnessPercent: 0
-    property string backlightDevice: ""
-    property int backlightMax: 0
 
     // Services that should only do work while their popup is open.
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
@@ -265,11 +260,6 @@ ShellRoot {
         function onLowBattery(threshold) { shell.showBatteryNotification(threshold); }
     }
 
-    function setBrightness(pct) {
-        brightnessSet.target = pct;
-        brightnessSet.running = true;
-    }
-
     function startEapConnection(ssid, identity, password) {
         // Random v4 UUID for the new profile; it only has to be unique.
         eapConnectionAdd.uuid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
@@ -305,59 +295,6 @@ ShellRoot {
         id: toastTimer
         interval: 5000
         onTriggered: shell.toastVisible = false
-    }
-
-    // Brightness is read from sysfs. The backlight is the one brightnessctl
-    // uses by default, the first entry of /sys/class/backlight in directory
-    // order (`ls -U`), found once at startup. Without one nothing below runs.
-    Process {
-        command: ["ls", "-U", "/sys/class/backlight"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                if (shell.backlightDevice === "") shell.backlightDevice = data;
-            }
-        }
-    }
-
-    FileView {
-        path: shell.backlightDevice ? "/sys/class/backlight/" + shell.backlightDevice + "/max_brightness" : ""
-        onLoaded: shell.backlightMax = parseInt(text()) || 0
-    }
-
-    FileView {
-        id: backlightFile
-        path: shell.backlightMax > 0 ? "/sys/class/backlight/" + shell.backlightDevice + "/brightness" : ""
-        onLoaded: {
-            var raw = parseInt(text());
-            if (isNaN(raw)) return;
-            // Rounded in single precision like brightnessctl, so a half-way
-            // value gives the same percentage as `brightnessctl -m`.
-            var pct = Math.round(Math.fround(Math.fround(raw / shell.backlightMax) * 100));
-            if (pct !== shell.brightnessPercent) shell.brightnessPercent = pct;
-            shell.hasBrightness = true;
-        }
-        onLoadFailed: shell.hasBrightness = false
-    }
-
-    // Setting still goes through brightnessctl, which falls back to logind
-    // when the sysfs file isn't writable.
-    Process {
-        id: brightnessSet
-        property int target: 0
-        command: ["brightnessctl", "--class=backlight", "--device=" + shell.backlightDevice, "set", target + "%"]
-        onRunningChanged: {
-            if (!running) backlightFile.reload();
-        }
-    }
-
-    // sysfs attributes don't send inotify events, so poll. It's one small
-    // read, cheap enough to do every second so brightness keys show up fast.
-    Timer {
-        interval: 1000
-        running: shell.hasBrightness
-        repeat: true
-        onTriggered: backlightFile.reload()
     }
 
     // The profile is created without its password, which is then set over
@@ -956,16 +893,16 @@ ShellRoot {
                     // === Brightness icon ===
                     BarButton {
                         id: brightnessButton
-                        visible: shell.hasBrightness && !barWindow.trayOverflow
-                        pulseWhen: [shell.brightnessPercent]
+                        visible: BrightnessService.hasBrightness && !barWindow.trayOverflow
+                        pulseWhen: [BrightnessService.brightnessPercent]
                         implicitWidth: 30
                         active: Popups.activePopup === "brightness"
                         onClicked: Popups.togglePopupFrom(brightnessButton, "brightness", barWindow.modelData)
-                        onWheel: delta => shell.setBrightness(Math.max(1, Math.min(100,
-                            shell.brightnessPercent + (delta > 0 ? 5 : -5))))
+                        onWheel: delta => BrightnessService.setBrightness(Math.max(1, Math.min(100,
+                            BrightnessService.brightnessPercent + (delta > 0 ? 5 : -5))))
                         BrightnessIcon {
                             anchors.centerIn: parent
-                            percent: shell.brightnessPercent
+                            percent: BrightnessService.brightnessPercent
                         }
                     }
 
@@ -1107,7 +1044,7 @@ ShellRoot {
     VolumePopup {}
 
     // Brightness popup - one per screen
-    BrightnessPopup { shell: shell }
+    BrightnessPopup {}
 
     // Battery tooltip - one per screen
     BatteryTooltip {}
@@ -1116,7 +1053,7 @@ ShellRoot {
     BatteryPopup {}
 
     // Tray overflow menu - one per screen
-    TrayOverflowPopup { shell: shell }
+    TrayOverflowPopup {}
 
     // System monitor popup - one per screen
     SystemMonitorPopup {}

@@ -5,7 +5,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     model: Popups.popupScreens("overflow")
 
     BasePopup {
@@ -23,7 +22,7 @@ Variants {
     Repeater {
         model: [
             { id: "sysMon", label: "System Monitor", visible: true },
-            { id: "brightness", label: "Brightness", visible: root.shell.hasBrightness }
+            { id: "brightness", label: "Brightness", visible: BrightnessService.hasBrightness }
         ]
 
         Rectangle {
@@ -61,7 +60,7 @@ Variants {
                     BrightnessIcon {
                         anchors.centerIn: parent
                         visible: row.modelData.id === "brightness"
-                        percent: root.shell.brightnessPercent
+                        percent: BrightnessService.brightnessPercent
                     }
                 }
 

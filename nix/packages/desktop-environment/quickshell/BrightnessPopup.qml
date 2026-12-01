@@ -5,7 +5,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     model: Popups.popupScreens("brightness")
 
     BasePopup {
@@ -47,10 +46,10 @@ Variants {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
             minValue: 1
-            value: root.shell.brightnessPercent
+            value: BrightnessService.brightnessPercent
             onMoved: v => {
-                root.shell.brightnessPercent = v;
-                root.shell.setBrightness(v);
+                BrightnessService.brightnessPercent = v;
+                BrightnessService.setBrightness(v);
             }
         }
 
@@ -91,7 +90,7 @@ Variants {
 
     // Percentage label
     Text {
-        text: root.shell.brightnessPercent + "%"
+        text: BrightnessService.brightnessPercent + "%"
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         anchors.horizontalCenter: parent.horizontalCenter
