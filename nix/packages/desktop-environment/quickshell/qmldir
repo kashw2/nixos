@@ -46,3 +46,4 @@ IdleIcon 1.0 IdleIcon.qml
 PowerIcon 1.0 PowerIcon.qml
 PowerPopup 1.0 PowerPopup.qml
 ThinScrollBar 1.0 ThinScrollBar.qml
+AuthDialog 1.0 AuthDialog.qml
