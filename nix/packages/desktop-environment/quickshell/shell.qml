@@ -1070,7 +1070,7 @@ ShellRoot {
                         WifiIcon {
                             anchors.centerIn: parent
                             visible: !shell.ethernetConnected
-                            enabled: Networking.wifiEnabled
+                            wifiEnabled: Networking.wifiEnabled
                         }
 
                         EthernetIcon {

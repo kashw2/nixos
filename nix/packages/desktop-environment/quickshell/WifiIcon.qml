@@ -4,14 +4,14 @@ import "."
 VectorIcon {
     id: root
 
-    property bool enabled: false
+    property bool wifiEnabled: false
 
     width: 18
     height: 14
-    repaintOn: [enabled]
+    repaintOn: [wifiEnabled]
 
     function draw(ctx) {
-        var col = enabled ? Theme.iconPrimary : Theme.iconDim;
+        var col = wifiEnabled ? Theme.iconPrimary : Theme.iconDim;
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
@@ -36,7 +36,7 @@ VectorIcon {
         ctx.arc(cx, by - 1, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        if (!enabled) {
+        if (!wifiEnabled) {
             ctx.strokeStyle = Theme.iconDim;
             ctx.lineWidth = 1.8;
             ctx.beginPath();
