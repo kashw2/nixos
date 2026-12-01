@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="8" viewBox="0 0 64 8">
+  <!-- Rain streak for WeatherOverlay. Drawn along x because ImageParticle's
+       autoRotation turns the x axis to face the direction of travel; the
+       soft vertical falloff keeps thin, moving streaks from shimmering. -->
+  <defs>
+    <linearGradient id="falloff" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.04"/>
+      <stop offset="0.1" stop-color="#fff" stop-opacity="0.14"/>
+      <stop offset="0.2" stop-color="#fff" stop-opacity="0.33"/>
+      <stop offset="0.3" stop-color="#fff" stop-opacity="0.61"/>
+      <stop offset="0.4" stop-color="#fff" stop-opacity="0.88"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="1"/>
+      <stop offset="0.6" stop-color="#fff" stop-opacity="0.88"/>
+      <stop offset="0.7" stop-color="#fff" stop-opacity="0.61"/>
+      <stop offset="0.8" stop-color="#fff" stop-opacity="0.33"/>
+      <stop offset="0.9" stop-color="#fff" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="8" rx="4" fill="url(#falloff)"/>
+</svg>
