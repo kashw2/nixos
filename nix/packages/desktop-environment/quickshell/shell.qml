@@ -252,15 +252,17 @@ ShellRoot {
     function setPopup(name, screen) {
         var oldName = shell.activePopup;
         var oldScreen = shell.activePopupScreen;
-        // Drop the popup being opened, in case it's reopened mid fade-out.
-        var kept = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
         if (oldName !== "" && oldScreen && (oldName !== name || oldScreen !== screen)) {
-            kept = kept.filter(l => l.name !== oldName || l.screen !== oldScreen);
+            var kept = shell.lingeringPopups.filter(l => l.name !== oldName || l.screen !== oldScreen);
             kept.push({ name: oldName, screen: oldScreen });
+            shell.lingeringPopups = kept;
         }
-        shell.lingeringPopups = kept;
         shell.activePopup = name;
         shell.activePopupScreen = screen;
+        // Drop the popup being opened from the lingering list only now, in
+        // case it's reopened mid fade-out. Dropping it first would briefly
+        // empty its model, so it'd be rebuilt instead of reused.
+        shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
     }
 
     function popupScreens(name) {
