@@ -738,8 +738,6 @@ ShellRoot {
                             width: Math.max(0, parent.width - 16) * shell.mediaProgress
                             color: shell.mediaAccent
                             visible: shell.mediaProgress > 0
-
-                            Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.Linear } }
                         }
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
