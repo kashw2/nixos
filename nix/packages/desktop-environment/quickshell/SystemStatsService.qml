@@ -168,7 +168,9 @@ Singleton {
 
     Process {
         command: ["sh", "-c",
-            "z=$(ls /sys/class/thermal/thermal_zone*/temp 2>/dev/null); "
+            // Keep only zones that read cleanly: some (e.g. Intel wifi with
+            // the radio off) error on every read, which FileView would log.
+            "z=$(for f in /sys/class/thermal/thermal_zone*/temp; do cat \"$f\" >/dev/null 2>&1 && echo \"$f\"; done); "
             + "if [ -n \"$z\" ]; then echo \"$z\"; exit 0; fi; "
             + "for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name 2>/dev/null) in "
             + "k10temp|zenpower|coretemp) echo $h/temp1_input; exit 0;; esac; done"]
