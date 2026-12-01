@@ -159,13 +159,32 @@ Variants {
                         elide: Text.ElideRight
                         maximumLineCount: 6
                     }
+
+                    NotificationActions {
+                        id: toastActions
+                        width: parent.width
+                        topPadding: 6
+                        notification: notchWindow.live
+                        onInvoked: {
+                            notchWindow.expanded = false;
+                            root.shell.toastVisible = false;
+                        }
+                    }
                 }
             }
 
+            // Below the content so the action buttons get their own clicks.
+            // A left click runs the default action if there is one; otherwise,
+            // or on a right click, it expands the body.
             MouseArea {
                 anchors.fill: parent
+                z: -1
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: notchWindow.expanded = !notchWindow.expanded
+                onClicked: mouse => {
+                    if (mouse.button === Qt.LeftButton && toastActions.invokeDefault()) return;
+                    notchWindow.expanded = !notchWindow.expanded;
+                }
             }
         }
 

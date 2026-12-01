@@ -95,14 +95,24 @@ Rectangle {
                 elide: Text.ElideRight
                 maximumLineCount: 3
             }
+
+            NotificationActions {
+                id: actionRow
+                width: parent.width
+                topPadding: 2
+                notification: root.modelData.notification || null
+            }
         }
     }
 
+    // Clicking the notification runs its default action, if it has one.
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
         z: -1
+        cursorShape: actionRow.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
         onEntered: root.hovered = true
         onExited: root.hovered = false
+        onClicked: actionRow.invokeDefault()
     }
 }
