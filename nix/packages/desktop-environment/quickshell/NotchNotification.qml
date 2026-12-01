@@ -6,7 +6,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
 
     model: Quickshell.screens
 
@@ -18,11 +17,11 @@ Variants {
         // The history entry being shown, and its live Notification while
         // that's still open. Text follows the live one, as a sender can
         // replace a notification's contents in place.
-        readonly property var notif: root.shell.toastNotification
+        readonly property var notif: NotificationService.toastNotification
         readonly property var live: notif ? notif.notification : null
         readonly property var content: live || notif
         property bool expanded: false
-        readonly property bool wantVisible: (root.shell.toastVisible || expanded) && notif !== null && Popups.activePopup !== "notif"
+        readonly property bool wantVisible: (NotificationService.toastVisible || expanded) && notif !== null && Popups.activePopup !== "notif"
 
         visible: wantVisible || notch.y > -notch.height
 
@@ -167,7 +166,7 @@ Variants {
                         notification: notchWindow.live
                         onInvoked: {
                             notchWindow.expanded = false;
-                            root.shell.toastVisible = false;
+                            NotificationService.toastVisible = false;
                         }
                     }
                 }
@@ -189,7 +188,7 @@ Variants {
         }
 
         Connections {
-            target: root.shell
+            target: NotificationService
             function onToastSeqChanged() {
                 notchWindow.expanded = false;
                 iconSlot.ring();
@@ -201,7 +200,7 @@ Variants {
             windows: [notchWindow]
             onCleared: {
                 notchWindow.expanded = false;
-                root.shell.toastVisible = false;
+                NotificationService.toastVisible = false;
             }
         }
     }

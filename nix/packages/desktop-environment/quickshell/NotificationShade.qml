@@ -7,7 +7,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     // Built only while open, like the bar's popups (see Popups.popupScreens()).
     model: Popups.popupScreens("notifshade")
 
@@ -41,7 +40,7 @@ Variants {
         property string searchText: ""
 
         readonly property var matches: {
-            var list = root.shell.notifHistory;
+            var list = NotificationService.notifHistory;
             var q = searchText.trim().toLowerCase();
             if (q === "") return list;
             var out = [];
@@ -173,7 +172,7 @@ Variants {
                     }
 
                     Text {
-                        visible: root.shell.notifCount > 0
+                        visible: NotificationService.notifCount > 0
                         text: shadeWindow.matches.length
                         color: Theme.textDim
                         font.pixelSize: Theme.fontLabel
@@ -214,7 +213,7 @@ Variants {
                     }
 
                     Rectangle {
-                        visible: root.shell.notifCount > 0
+                        visible: NotificationService.notifCount > 0
                         width: clearText.implicitWidth + 16
                         height: 24
                         radius: 4
@@ -235,7 +234,7 @@ Variants {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.shell.clearNotifications()
+                            onClicked: NotificationService.clearNotifications()
                         }
                     }
                 }
@@ -244,7 +243,7 @@ Variants {
 
                 Text {
                     visible: shadeWindow.matches.length === 0
-                    text: root.shell.notifCount === 0 ? "No notifications" : "No matching notifications"
+                    text: NotificationService.notifCount === 0 ? "No notifications" : "No matching notifications"
                     color: Theme.iconDim
                     font.pixelSize: Theme.fontBody
                     width: parent.width
@@ -272,8 +271,8 @@ Variants {
                             NotificationItem {
                                 width: shadeList.width
                                 onDismissed: {
-                                    var i = root.shell.notifHistory.indexOf(modelData);
-                                    if (i >= 0) root.shell.dismissNotification(i);
+                                    var i = NotificationService.notifHistory.indexOf(modelData);
+                                    if (i >= 0) NotificationService.dismissNotification(i);
                                 }
                             }
                         }

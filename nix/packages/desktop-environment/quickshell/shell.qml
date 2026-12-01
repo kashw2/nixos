@@ -5,18 +5,22 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Networking
-import Quickshell.Services.Notifications
 import Quickshell.Services.Mpris
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "."
 
-// Root of the shell: idle inhibit, notifications and the bar. Audio,
-// battery, brightness, Bluetooth, network, system stats and weather live in
-// the *Service.qml singletons, and which popup is open in Popups.qml.
+// Root of the shell: idle inhibit and the bar. Audio, battery, brightness,
+// Bluetooth, network, notifications, system stats and weather live in the
+// *Service.qml singletons, and which popup is open in Popups.qml.
 ShellRoot {
     id: shell
+
+    // Singletons are only created once something reads them. These ones do
+    // work of their own, serving notifications, so start them with the shell
+    // rather than whenever a window first reads them.
+    readonly property list<QtObject> startedServices: [NotificationService]
 
     property bool showFullDate: true
 
@@ -121,135 +125,6 @@ ShellRoot {
     readonly property string wallpaperUrl: {
         var p = Quickshell.env("QS_WALLPAPER");
         return p ? "file://" + p : "";
-    }
-
-    property bool toastVisible: false
-    // The history entry the toast shows.
-    property var toastNotification: null
-    property int toastSeq: 0
-    // Newest first, capped at 100. Entries copy the notification's fields so
-    // they still render after it closes. `notification` is the live
-    // Notification while the server tracks it, and null once it has closed
-    // (always null for the shell's own battery warnings).
-    property var notifHistory: []
-    property int notifCount: 0
-
-    function addNotification(appName, summary, body, appIcon, image, notification) {
-        var entry = {
-            appName: appName || "Unknown",
-            summary: summary || "",
-            body: body || "",
-            appIcon: appIcon || "",
-            image: image || "",
-            time: Qt.formatDateTime(new Date(), "h:mm AP"),
-            notification: notification || null
-        };
-        var list = shell.notifHistory.slice();
-        list.unshift(entry);
-        var trimmed = list.splice(100);
-        shell.notifHistory = list;
-        shell.notifCount = list.length;
-        // Trimmed entries aged out rather than being closed by the user, so
-        // their senders are told the notifications expired.
-        shell.closeEntries(trimmed, false);
-        return entry;
-    }
-
-    // Stop tracking the live notifications of entries that have left
-    // history, which sends their senders NotificationClosed. Call this only
-    // once the entries are out of notifHistory.
-    function closeEntries(entries, byUser) {
-        for (var i = 0; i < entries.length; i++) {
-            var n = entries[i].notification;
-            if (!n || !n.tracked) continue;
-            if (byUser) n.dismiss();
-            else n.expire();
-        }
-    }
-
-    function clearNotifications() {
-        var list = shell.notifHistory;
-        shell.notifHistory = [];
-        shell.notifCount = 0;
-        shell.closeEntries(list, true);
-    }
-
-    function dismissNotification(index) {
-        var list = shell.notifHistory.slice();
-        var removed = list.splice(index, 1);
-        shell.notifHistory = list;
-        shell.notifCount = list.length;
-        shell.closeEntries(removed, true);
-    }
-
-    // A notification closed: through closeEntries, by invoking a
-    // non-resident notification's action, or because its sender withdrew
-    // it. The object is destroyed after this returns, so any entry still
-    // holding it is swapped for a copy without it.
-    function notificationClosed(notification) {
-        var release = entry => {
-            var copy = Object.assign({}, entry, { notification: null });
-            // An image-data image is served by the notification itself, so
-            // it goes away with it.
-            if (copy.image.startsWith("image://qsimage/")) copy.image = "";
-            return copy;
-        };
-        var i = shell.notifHistory.findIndex(e => e.notification === notification);
-        if (i >= 0) {
-            var list = shell.notifHistory.slice();
-            list[i] = release(list[i]);
-            if (shell.toastNotification === shell.notifHistory[i]) shell.toastNotification = list[i];
-            shell.notifHistory = list;
-        }
-        if (shell.toastNotification && shell.toastNotification.notification === notification)
-            shell.toastNotification = release(shell.toastNotification);
-    }
-
-    function showToast(entry) {
-        shell.toastNotification = entry;
-        shell.toastVisible = true;
-        shell.toastSeq++;
-        toastTimer.restart();
-    }
-
-    function showBatteryNotification(threshold) {
-        var summary = "Battery low: " + threshold + "%";
-        var body = threshold <= 5
-            ? "Plug in immediately — battery critical."
-            : threshold <= 10
-                ? "Battery very low. Connect a charger soon."
-                : "Battery low. Consider plugging in.";
-        showToast(addNotification("Battery", summary, body, "battery-low", ""));
-    }
-
-    Connections {
-        target: BatteryService
-        function onLowBattery(threshold) { shell.showBatteryNotification(threshold); }
-    }
-
-    NotificationServer {
-        id: notifServer
-        keepOnReload: true
-        bodySupported: true
-        actionsSupported: true
-        imageSupported: true
-
-        // A notification stays tracked only while it's in history: removing
-        // its entry closes it, while the toast timing out leaves it open.
-        onNotification: notification => {
-            notification.tracked = true;
-            notification.closed.connect(() => shell.notificationClosed(notification));
-            var entry = shell.addNotification(notification.appName, notification.summary,
-                notification.body, notification.appIcon, notification.image, notification);
-            // Ones carried over a config reload were already shown.
-            if (!notification.lastGeneration) shell.showToast(entry);
-        }
-    }
-
-    Timer {
-        id: toastTimer
-        interval: 5000
-        onTriggered: shell.toastVisible = false
     }
 
     SystemClock {
@@ -878,18 +753,18 @@ ShellRoot {
                         onClicked: Popups.togglePopupFrom(notifButton, "notif", barWindow.modelData)
 
                         Connections {
-                            target: shell
-                            function onNotifCountChanged() { if (shell.notifCount > 0) notifButton.pulse(); }
+                            target: NotificationService
+                            function onNotifCountChanged() { if (NotificationService.notifCount > 0) notifButton.pulse(); }
                         }
 
                         BellIcon {
                             anchors.centerIn: parent
-                            count: shell.notifCount
+                            count: NotificationService.notifCount
                         }
 
                         // Unread badge
                         Rectangle {
-                            visible: shell.notifCount > 0
+                            visible: NotificationService.notifCount > 0
                             x: parent.width - 10
                             y: 1
                             width: Math.max(12, badgeText.implicitWidth + 4)
@@ -900,7 +775,7 @@ ShellRoot {
                             Text {
                                 id: badgeText
                                 anchors.centerIn: parent
-                                text: shell.notifCount > 99 ? "99+" : shell.notifCount
+                                text: NotificationService.notifCount > 99 ? "99+" : NotificationService.notifCount
                                 color: "#ffffff"
                                 font.pixelSize: 8
                                 font.bold: true
@@ -940,7 +815,7 @@ ShellRoot {
     PowerPopup {}
 
     // Notification center popup - one per screen
-    NotificationCenter { shell: shell }
+    NotificationCenter {}
 
     // Weather forecast popup - one per screen
     WeatherPopup {}
@@ -949,7 +824,7 @@ ShellRoot {
     MediaPlayerPopup { shell: shell }
 
     // Notch notification - one per screen
-    NotchNotification { shell: shell }
+    NotchNotification {}
 
     // === Weather Effects Overlay ===
     WeatherOverlay { shell: shell }
@@ -958,7 +833,7 @@ ShellRoot {
     AppLauncher { shell: shell }
 
     // Notification shade - one per screen, surfaced via IPC from Hyprland
-    NotificationShade { shell: shell }
+    NotificationShade {}
 
     // Polkit authentication agent - password dialog on the focused screen
     AuthDialog {}
