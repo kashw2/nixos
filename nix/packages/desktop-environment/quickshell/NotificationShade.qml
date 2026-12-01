@@ -8,7 +8,8 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    // Built only while open, like the bar's popups (see shell.popupScreens()).
+    model: root.shell.popupScreens("notifshade")
 
     PanelWindow {
         id: shadeWindow
@@ -17,6 +18,26 @@ Variants {
 
         readonly property bool isOnThisScreen: root.shell.activePopup === "notifshade"
             && root.shell.activePopupScreen === modelData
+
+        // The shade is created when it opens, so start hidden and reveal on
+        // the next tick to keep the slide-up. Once it has slid away after
+        // closing, tell the shell so it can destroy this instance.
+        property bool revealed: false
+        readonly property bool shown: isOnThisScreen && revealed
+
+        Component.onCompleted: {
+            if (isOnThisScreen) prepareForOpen();
+            Qt.callLater(() => {
+                shadeWindow.revealed = true;
+                if (!shadeWindow.isOnThisScreen) root.shell.popupHidden("notifshade", shadeWindow.modelData);
+            });
+        }
+
+        onVisibleChanged: {
+            if (visible) return;
+            // Deferred so this instance isn't destroyed inside its own handler.
+            Qt.callLater(() => root.shell.popupHidden("notifshade", shadeWindow.modelData));
+        }
 
         property string searchText: ""
 
@@ -54,13 +75,15 @@ Variants {
             onCleared: root.shell.closePopup()
         }
 
-        onIsOnThisScreenChanged: {
-            if (isOnThisScreen) {
-                searchText = "";
-                searchInput.text = "";
-                searchInput.forceActiveFocus();
-            }
+        // A new instance already starts empty, but one reopened mid slide-out
+        // is reused, so clear the previous search here too.
+        function prepareForOpen() {
+            searchText = "";
+            searchInput.text = "";
+            searchInput.forceActiveFocus();
         }
+
+        onIsOnThisScreenChanged: if (isOnThisScreen) prepareForOpen()
 
         Item {
             id: keyHandler
@@ -72,7 +95,7 @@ Variants {
         Item {
             id: backdrop
             anchors.fill: parent
-            opacity: shadeWindow.isOnThisScreen ? 1 : 0
+            opacity: shadeWindow.shown ? 1 : 0
 
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
@@ -107,12 +130,12 @@ Variants {
             clip: true
 
             Behavior on height {
-                enabled: shadeWindow.isOnThisScreen
+                enabled: shadeWindow.shown
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
             transform: Translate {
-                y: shadeWindow.isOnThisScreen ? 0 : sheet.height + sheet.edgeMargin
+                y: shadeWindow.shown ? 0 : sheet.height + sheet.edgeMargin
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             }
 
