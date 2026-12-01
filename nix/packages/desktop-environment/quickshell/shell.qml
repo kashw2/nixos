@@ -10,18 +10,20 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 
-// Root of the shell: idle inhibit and the bar. Audio, battery, brightness,
-// Bluetooth, launcher stats, media, network, notifications, system stats and
-// weather live in the *Service.qml singletons, and which popup is open in
-// Popups.qml.
+// Root of the shell: the bar, with its idle inhibitor and date toggle, and
+// the popups and windows it opens. Shared state lives in singletons: the
+// accent colour, audio, battery, brightness, Bluetooth, launcher stats,
+// media, network, notifications, system stats and weather in the
+// *Service.qml ones, which popup is open in Popups.qml, and the animation
+// clock in AnimClock.qml.
 ShellRoot {
     id: shell
 
     // Singletons are only created once something reads them. Start these
     // with the shell, as they do work no window asks for: serving
-    // notifications, and loading launcher stats before a launch saves over
-    // them.
-    readonly property list<QtObject> startedServices: [NotificationService, LauncherService]
+    // notifications, loading launcher stats before a launch saves over them,
+    // and setting Theme.accent.
+    readonly property list<QtObject> startedServices: [NotificationService, LauncherService, AccentService]
 
     property bool showFullDate: true
 
@@ -39,31 +41,6 @@ ShellRoot {
     // Services that should only do work while their popup is open.
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
     Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
-
-    property color baseAccent: "#89b4fa"
-
-    readonly property int accentWorkspace: {
-        var w = Hyprland.focusedWorkspace;
-        if (!w || !w.name) return 1;
-        var n = parseInt(w.name, 10);
-        return isNaN(n) || n < 1 ? 1 : n;
-    }
-
-    function shiftHue(c, steps) {
-        if (c.hsvHue < 0 || steps === 0) return c;
-        return Qt.hsva((c.hsvHue + steps / 8) % 1, c.hsvSaturation, c.hsvValue, 1);
-    }
-
-    Binding {
-        target: Theme
-        property: "accent"
-        value: shell.shiftHue(shell.baseAccent, shell.accentWorkspace - 1)
-    }
-
-    readonly property string wallpaperUrl: {
-        var p = Quickshell.env("QS_WALLPAPER");
-        return p ? "file://" + p : "";
-    }
 
     SystemClock {
         id: clock
@@ -90,12 +67,6 @@ ShellRoot {
             }
             implicitHeight: 40
             color: "transparent"
-
-            AlbumArtColor {
-                source: shell.wallpaperUrl
-                fallback: "#89b4fa"
-                onDominantChanged: shell.baseAccent = dominant
-            }
 
             Rectangle {
                 id: leftIsland
