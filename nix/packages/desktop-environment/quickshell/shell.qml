@@ -380,8 +380,10 @@ ShellRoot {
         onNotification: notification => {
             notification.tracked = true;
             notification.closed.connect(() => shell.notificationClosed(notification));
-            shell.showToast(shell.addNotification(notification.appName, notification.summary,
-                notification.body, notification.appIcon, notification.image, notification));
+            var entry = shell.addNotification(notification.appName, notification.summary,
+                notification.body, notification.appIcon, notification.image, notification);
+            // Ones carried over a config reload were already shown.
+            if (!notification.lastGeneration) shell.showToast(entry);
         }
     }
 
