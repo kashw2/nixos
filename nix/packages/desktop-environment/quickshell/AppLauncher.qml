@@ -8,7 +8,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     // Built only while open, like the bar's popups (see Popups.popupScreens()).
     model: Popups.popupScreens("applauncher")
 
@@ -61,8 +60,8 @@ Variants {
             }
             scored.sort(function(a, b) {
                 if (a.score !== b.score) return a.score - b.score;
-                var fa = root.shell.frecency(a.entry.id);
-                var fb = root.shell.frecency(b.entry.id);
+                var fa = LauncherService.frecency(a.entry.id);
+                var fb = LauncherService.frecency(b.entry.id);
                 if (fa !== fb) return fb - fa;
                 return a.entry.name.localeCompare(b.entry.name);
             });
@@ -329,7 +328,7 @@ Variants {
             var row = selected;
             if (!row) return;
             if (row.type === "app") {
-                root.shell.noteLaunch(row.entry.id);
+                LauncherService.noteLaunch(row.entry.id);
                 row.entry.execute();
             } else if (row.type === "file") {
                 Quickshell.execDetached(["kitty", "nvim", "--", row.path]);

@@ -11,15 +11,17 @@ import QtQuick.Layouts
 import "."
 
 // Root of the shell: idle inhibit and the bar. Audio, battery, brightness,
-// Bluetooth, media, network, notifications, system stats and weather live in
-// the *Service.qml singletons, and which popup is open in Popups.qml.
+// Bluetooth, launcher stats, media, network, notifications, system stats and
+// weather live in the *Service.qml singletons, and which popup is open in
+// Popups.qml.
 ShellRoot {
     id: shell
 
-    // Singletons are only created once something reads them. These ones do
-    // work of their own, serving notifications, so start them with the shell
-    // rather than whenever a window first reads them.
-    readonly property list<QtObject> startedServices: [NotificationService]
+    // Singletons are only created once something reads them. Start these
+    // with the shell, as they do work no window asks for: serving
+    // notifications, and loading launcher stats before a launch saves over
+    // them.
+    readonly property list<QtObject> startedServices: [NotificationService, LauncherService]
 
     property bool showFullDate: true
 
@@ -37,38 +39,6 @@ ShellRoot {
     // Services that should only do work while their popup is open.
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
     Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
-
-    property var launchStats: ({})
-
-    FileView {
-        id: frecencyFile
-        path: Quickshell.statePath("launcher-frecency.json")
-        printErrors: false
-        onLoaded: {
-            try {
-                shell.launchStats = JSON.parse(text()) || ({});
-            } catch (e) {
-                shell.launchStats = ({});
-            }
-        }
-    }
-
-    function noteLaunch(id) {
-        if (!id) return;
-        var next = {};
-        for (var k in shell.launchStats) next[k] = shell.launchStats[k];
-        var prev = next[id] || { n: 0, t: 0 };
-        next[id] = { n: prev.n + 1, t: Date.now() };
-        shell.launchStats = next;
-        frecencyFile.setText(JSON.stringify(next));
-    }
-
-    function frecency(id) {
-        var e = shell.launchStats[id];
-        if (!e) return 0;
-        var days = (Date.now() - e.t) / 86400000;
-        return e.n * Math.exp(-days / 14);
-    }
 
     property color baseAccent: "#89b4fa"
 
@@ -793,7 +763,7 @@ ShellRoot {
     WeatherOverlay { shell: shell }
 
     // App launcher - one per screen, surfaced via IPC from Hyprland
-    AppLauncher { shell: shell }
+    AppLauncher {}
 
     // Notification shade - one per screen, surfaced via IPC from Hyprland
     NotificationShade {}
