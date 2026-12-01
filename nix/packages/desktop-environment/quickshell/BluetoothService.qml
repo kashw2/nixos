@@ -29,13 +29,21 @@ Singleton {
     // Set by the shell while the Bluetooth popup is open.
     property bool discover: false
 
+    // `enabled` flips as soon as power-on is requested, before BlueZ has the
+    // adapter up, and discovery started then fails with NotReady. Key off
+    // BlueZ's reported power state instead.
+    readonly property bool ready: adapter !== null && adapter.state === BluetoothAdapterState.Enabled
+
     onDiscoverChanged: syncDiscovery()
-    onPoweredChanged: syncDiscovery()
+    onReadyChanged: syncDiscovery()
     onAdapterChanged: syncDiscovery()
+    // Re-check once BlueZ confirms a start/stop, in case `discover` changed
+    // while that request was in flight.
+    onScanningChanged: syncDiscovery()
 
     function syncDiscovery() {
         if (!adapter) return;
-        var want = discover && powered;
+        var want = discover && ready;
         if (adapter.discovering !== want) adapter.discovering = want;
     }
 
