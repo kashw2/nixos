@@ -7,7 +7,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: root.shell.popupScreens("media")
+    model: Popups.popupScreens("media")
 
     function fmtTime(seconds) {
         if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
@@ -18,7 +18,6 @@ Variants {
 
     BasePopup {
         id: popup
-        shell: root.shell
         popupName: "media"
         popupWidth: 380
         borderColor: root.shell.mediaAccent

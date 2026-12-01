@@ -9,8 +9,8 @@ import "."
 Variants {
     id: root
     required property var shell
-    // Built only while open, like the bar's popups (see shell.popupScreens()).
-    model: root.shell.popupScreens("applauncher")
+    // Built only while open, like the bar's popups (see Popups.popupScreens()).
+    model: Popups.popupScreens("applauncher")
 
     PanelWindow {
         id: launcherWindow
@@ -18,7 +18,7 @@ Variants {
         screen: modelData
 
         property string searchText: ""
-        readonly property bool isOnThisScreen: root.shell.isOpenOn("applauncher", modelData)
+        readonly property bool isOnThisScreen: Popups.isOpenOn("applauncher", modelData)
         readonly property var allEntries: DesktopEntries.applications.values
         readonly property string homeDir: Quickshell.env("HOME") || ""
 
@@ -32,14 +32,14 @@ Variants {
             if (isOnThisScreen) prepareForOpen();
             Qt.callLater(() => {
                 launcherWindow.revealed = true;
-                if (!launcherWindow.isOnThisScreen) root.shell.popupHidden("applauncher", launcherWindow.modelData);
+                if (!launcherWindow.isOnThisScreen) Popups.popupHidden("applauncher", launcherWindow.modelData);
             });
         }
 
         onVisibleChanged: {
             if (visible) return;
             // Deferred so this instance isn't destroyed inside its own handler.
-            Qt.callLater(() => root.shell.popupHidden("applauncher", launcherWindow.modelData));
+            Qt.callLater(() => Popups.popupHidden("applauncher", launcherWindow.modelData));
         }
 
         readonly property var appMatches: {
@@ -340,7 +340,7 @@ Variants {
             } else if (row.type === "calc") {
                 Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", row.result]);
             }
-            root.shell.closePopup();
+            Popups.closePopup();
         }
 
         Timer {
@@ -549,7 +549,7 @@ Variants {
         HyprlandFocusGrab {
             active: launcherWindow.isOnThisScreen
             windows: [launcherWindow]
-            onCleared: root.shell.closePopup()
+            onCleared: Popups.closePopup()
         }
 
         // A new instance already starts empty, but one reopened before it was
@@ -574,7 +574,7 @@ Variants {
         // Click anywhere outside the launcher to dismiss
         MouseArea {
             anchors.fill: parent
-            onClicked: root.shell.closePopup()
+            onClicked: Popups.closePopup()
         }
 
         LauncherInfoCards {
@@ -730,7 +730,7 @@ Variants {
                             cursorDelegate: Item {}
                             focus: launcherWindow.isOnThisScreen
                             onTextChanged: launcherWindow.searchText = text
-                            Keys.onEscapePressed: root.shell.closePopup()
+                            Keys.onEscapePressed: Popups.closePopup()
                             Keys.onReturnPressed: launcherWindow.activateSelected()
                             Keys.onDownPressed: launcherWindow.moveSelection(1)
                             Keys.onUpPressed: launcherWindow.moveSelection(-1)

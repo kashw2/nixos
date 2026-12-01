@@ -6,10 +6,9 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: root.shell.popupScreens("brightness")
+    model: Popups.popupScreens("brightness")
 
     BasePopup {
-        shell: root.shell
         popupName: "brightness"
         popupWidth: 240
 

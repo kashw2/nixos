@@ -8,14 +8,14 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: root.shell.popupScreens("wifi")
+    model: Popups.popupScreens("wifi")
 
     function connectPsk(network) {
         if (root.shell.passwordInput.length === 0) return;
         network.connectWithPsk(root.shell.passwordInput);
         root.shell.selectedNetworkName = "";
         root.shell.passwordInput = "";
-        root.shell.closePopup();
+        Popups.closePopup();
     }
 
     function connectEap(network) {
@@ -28,7 +28,6 @@ Variants {
     }
 
     BasePopup {
-        shell: root.shell
         popupName: "wifi"
 
         onCleared: {
@@ -230,7 +229,7 @@ Variants {
                             onClicked: {
                                 if (modelData.known) {
                                     modelData.connect();
-                                    root.shell.closePopup();
+                                    Popups.closePopup();
                                 } else if (modelData.security === WifiSecurityType.WpaEap || modelData.security === WifiSecurityType.Wpa2Eap) {
                                     root.shell.selectedNetworkName = modelData.name;
                                     root.shell.eapIdentityInput = "";

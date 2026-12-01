@@ -12,19 +12,13 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 
-// Root of the shell: popup state, brightness, idle inhibit, notifications
-// and the bar. Audio, battery, Bluetooth, system stats and weather live in
-// the *Service.qml singletons.
+// Root of the shell: brightness, idle inhibit, notifications and the bar.
+// Audio, battery, Bluetooth, system stats and weather live in the
+// *Service.qml singletons, and which popup is open in Popups.qml.
 ShellRoot {
     id: shell
 
     property bool showFullDate: true
-    // Valid activePopup names: "wifi", "bt", "volume", "brightness", "battery", "notif", "notifshade", "sysMon", "overflow", "weather", "media", "power"
-    // The open popup and its screen. setPopup() replaces both at once, so
-    // nothing ever pairs one popup's name with another's screen.
-    property var popupState: ({ name: "", screen: null })
-    readonly property string activePopup: popupState.name
-    readonly property var activePopupScreen: popupState.screen
     property string selectedNetworkName: ""
     property string passwordInput: ""
     property string eapIdentityInput: ""
@@ -59,13 +53,6 @@ ShellRoot {
     readonly property bool ethernetConnected: wiredDev !== null
     readonly property string ethernetInterface: wiredDev ? wiredDev.name : ""
 
-    property bool batteryHovered: false
-    property var batteryHoveredScreen: null
-    property real batteryIconX: 0
-    property real batteryIconWidth: 0
-    property real popupAnchorX: 0
-    property real popupAnchorWidth: 0
-
     property bool idleInhibited: false
 
     Process {
@@ -83,8 +70,8 @@ ShellRoot {
     property int backlightMax: 0
 
     // Services that should only do work while their popup is open.
-    Binding { target: AudioService; property: "meterEnabled"; value: shell.activePopup === "volume" }
-    Binding { target: BluetoothService; property: "discover"; value: shell.activePopup === "bt" }
+    Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
+    Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
 
     // Shared animation clock for animated icons: the bar's weather, media
     // and idle icons, plus the weather popup and launcher cards.
@@ -293,81 +280,6 @@ ShellRoot {
         brightnessSet.running = true;
     }
 
-    // Popups are only built while open: each popup's Variants uses
-    // popupScreens() as its model. One that was just closed or replaced
-    // lingers until its fade-out ends and it reports back via popupHidden().
-    property var lingeringPopups: []
-
-    function setPopup(name, screen) {
-        var old = shell.popupState;
-        // The popup being replaced lingers. It's added before the switch so
-        // it never drops out of its model.
-        if (old.name !== "" && old.screen && (old.name !== name || old.screen !== screen)) {
-            var kept = shell.lingeringPopups.filter(l => l.name !== old.name || l.screen !== old.screen);
-            kept.push({ name: old.name, screen: old.screen });
-            shell.lingeringPopups = kept;
-        }
-        shell.popupState = { name: name, screen: screen };
-        // Drop the popup being opened from the lingering list only now, in
-        // case it's reopened mid fade-out. Dropping it first would briefly
-        // empty its model, so it'd be rebuilt instead of reused.
-        if (shell.lingeringPopups.some(l => l.name === name && l.screen === screen))
-            shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-    }
-
-    // Whether `name` is the popup open on `screen`. Reads popupState rather
-    // than activePopup and activePopupScreen, which update one at a time.
-    function isOpenOn(name, screen) {
-        var state = shell.popupState;
-        return state.name === name && state.screen === screen;
-    }
-
-    function popupScreens(name) {
-        var out = [];
-        var state = shell.popupState;
-        if (state.name === name && state.screen) out.push(state.screen);
-        for (var i = 0; i < shell.lingeringPopups.length; i++) {
-            var l = shell.lingeringPopups[i];
-            if (l.name === name && l.screen && out.indexOf(l.screen) === -1) out.push(l.screen);
-        }
-        return out;
-    }
-
-    function popupHidden(name, screen) {
-        shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-    }
-
-    function openPopup(name, screen) {
-        shell.setPopup(name, screen);
-    }
-
-    function focusedScreen() {
-        var screens = Quickshell.screens;
-        var monitor = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.monitor : null;
-        if (monitor) {
-            for (var i = 0; i < screens.length; i++) {
-                if (screens[i].name === monitor.name) return screens[i];
-            }
-        }
-        return screens.length > 0 ? screens[0] : null;
-    }
-
-    function togglePopupFrom(item, name, screen) {
-        var pos = item.mapToItem(null, 0, 0);
-        shell.popupAnchorX = pos.x;
-        shell.popupAnchorWidth = item.width;
-        shell.togglePopup(name, screen);
-    }
-
-    function togglePopup(name, screen) {
-        if (shell.activePopup === name) shell.setPopup("", null);
-        else shell.setPopup(name, screen);
-    }
-
-    function closePopup() {
-        shell.setPopup("", null);
-    }
-
     function startEapConnection(ssid, identity, password) {
         // Random v4 UUID for the new profile; it only has to be unique.
         eapConnectionAdd.uuid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
@@ -519,7 +431,7 @@ ShellRoot {
                 shell.eapPasswordInput = "";
                 shell.eapError = "";
                 shell.eapConnecting = false;
-                shell.closePopup();
+                Popups.closePopup();
             } else {
                 shell.eapError = "Authentication failed";
                 shell.eapConnecting = false;
@@ -711,11 +623,11 @@ ShellRoot {
                                         onEntered: wsItem.hovered = true
                                         onExited: wsItem.hovered = false
                                         onClicked: {
-                                            shell.closePopup();
+                                            Popups.closePopup();
                                             wsItem.modelData.activate();
                                         }
                                         onWheel: event => {
-                                            shell.closePopup();
+                                            Popups.closePopup();
                                             Hyprland.dispatch(event.angleDelta.y > 0
                                                 ? 'hl.dsp.focus({ workspace = "e-1" })'
                                                 : 'hl.dsp.focus({ workspace = "e+1" })');
@@ -737,7 +649,7 @@ ShellRoot {
                         implicitWidth: mediaRow.implicitWidth + 16
                         implicitHeight: 22
                         radius: 4
-                        color: shell.activePopup === "media" ? Theme.surfaceActive
+                        color: Popups.activePopup === "media" ? Theme.surfaceActive
                              : hovered ? Theme.buttonHover : "transparent"
 
                         Rectangle {
@@ -831,7 +743,7 @@ ShellRoot {
                             cursorShape: Qt.PointingHandCursor
                             onEntered: parent.hovered = true
                             onExited: parent.hovered = false
-                            onClicked: shell.togglePopupFrom(mediaArea, "media", barWindow.modelData)
+                            onClicked: Popups.togglePopupFrom(mediaArea, "media", barWindow.modelData)
                             onWheel: event => {
                                 var p = shell.mprisPlayer;
                                 if (!p || !p.canSeek || !p.length || p.length <= 0) return;
@@ -906,7 +818,7 @@ ShellRoot {
                         width: weatherRow.implicitWidth + 16
                         height: 22
                         radius: 4
-                        color: shell.activePopup === "weather" ? Theme.surfaceActive
+                        color: Popups.activePopup === "weather" ? Theme.surfaceActive
                              : hovered ? Theme.buttonHover : "transparent"
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -952,7 +864,7 @@ ShellRoot {
                                 if (mouse.button === Qt.RightButton) {
                                     WeatherService.cycleEffect();
                                 } else {
-                                    shell.togglePopup("weather", barWindow.modelData);
+                                    Popups.togglePopup("weather", barWindow.modelData);
                                 }
                             }
                         }
@@ -991,8 +903,8 @@ ShellRoot {
                         id: overflowButton
                         visible: barWindow.trayOverflow
                         implicitWidth: 26
-                        active: shell.activePopup === "overflow"
-                        onClicked: shell.togglePopupFrom(overflowButton, "overflow", barWindow.modelData)
+                        active: Popups.activePopup === "overflow"
+                        onClicked: Popups.togglePopupFrom(overflowButton, "overflow", barWindow.modelData)
 
                         Row {
                             anchors.centerIn: parent
@@ -1018,16 +930,16 @@ ShellRoot {
                         visible: BatteryService.available
                         pulseWhen: [BatteryService.charging]
                         implicitWidth: 34
-                        active: shell.activePopup === "battery"
+                        active: Popups.activePopup === "battery"
                         onEntered: {
-                            shell.batteryHovered = true;
-                            shell.batteryHoveredScreen = barWindow.modelData;
+                            Popups.batteryHovered = true;
+                            Popups.batteryHoveredScreen = barWindow.modelData;
                             var pos = batteryButton.mapToItem(null, 0, 0);
-                            shell.batteryIconX = pos.x;
-                            shell.batteryIconWidth = batteryButton.width;
+                            Popups.batteryIconX = pos.x;
+                            Popups.batteryIconWidth = batteryButton.width;
                         }
-                        onExited: shell.batteryHovered = false
-                        onClicked: shell.togglePopupFrom(batteryButton, "battery", barWindow.modelData)
+                        onExited: Popups.batteryHovered = false
+                        onClicked: Popups.togglePopupFrom(batteryButton, "battery", barWindow.modelData)
                         BatteryIcon {
                             anchors.centerIn: parent
                             percent: BatteryService.percent
@@ -1040,8 +952,8 @@ ShellRoot {
                         id: sysMonButton
                         visible: !barWindow.trayOverflow
                         implicitWidth: 30
-                        active: shell.activePopup === "sysMon"
-                        onClicked: shell.togglePopupFrom(sysMonButton, "sysMon", barWindow.modelData)
+                        active: Popups.activePopup === "sysMon"
+                        onClicked: Popups.togglePopupFrom(sysMonButton, "sysMon", barWindow.modelData)
 
                         SysMonIcon {
                             anchors.centerIn: parent
@@ -1057,8 +969,8 @@ ShellRoot {
                         visible: shell.hasBrightness && !barWindow.trayOverflow
                         pulseWhen: [shell.brightnessPercent]
                         implicitWidth: 30
-                        active: shell.activePopup === "brightness"
-                        onClicked: shell.togglePopupFrom(brightnessButton, "brightness", barWindow.modelData)
+                        active: Popups.activePopup === "brightness"
+                        onClicked: Popups.togglePopupFrom(brightnessButton, "brightness", barWindow.modelData)
                         onWheel: delta => shell.setBrightness(Math.max(1, Math.min(100,
                             shell.brightnessPercent + (delta > 0 ? 5 : -5))))
                         BrightnessIcon {
@@ -1090,8 +1002,8 @@ ShellRoot {
                         id: volumeButton
                         pulseWhen: [AudioService.volumePercent, AudioService.volumeMuted]
                         implicitWidth: 30
-                        active: shell.activePopup === "volume"
-                        onClicked: shell.togglePopupFrom(volumeButton, "volume", barWindow.modelData)
+                        active: Popups.activePopup === "volume"
+                        onClicked: Popups.togglePopupFrom(volumeButton, "volume", barWindow.modelData)
                         onWheel: delta => AudioService.setVolume(Math.max(0, Math.min(100,
                             AudioService.volumePercent + (delta > 0 ? 5 : -5))))
                         VolumeIcon {
@@ -1107,8 +1019,8 @@ ShellRoot {
                         visible: BluetoothService.available
                         pulseWhen: [BluetoothService.powered]
                         implicitWidth: 30
-                        active: shell.activePopup === "bt"
-                        onClicked: shell.togglePopupFrom(btButton, "bt", barWindow.modelData)
+                        active: Popups.activePopup === "bt"
+                        onClicked: Popups.togglePopupFrom(btButton, "bt", barWindow.modelData)
                         BluetoothIcon {
                             anchors.centerIn: parent
                             powered: BluetoothService.powered
@@ -1120,10 +1032,10 @@ ShellRoot {
                         id: wifiButton
                         pulseWhen: [shell.ethernetConnected, shell.connectedNetwork]
                         implicitWidth: 30
-                        active: shell.activePopup === "wifi"
+                        active: Popups.activePopup === "wifi"
                         onClicked: {
-                            shell.togglePopupFrom(wifiButton, "wifi", barWindow.modelData);
-                            if (shell.activePopup === "wifi" && shell.wifiDev) shell.wifiDev.scannerEnabled = true;
+                            Popups.togglePopupFrom(wifiButton, "wifi", barWindow.modelData);
+                            if (Popups.activePopup === "wifi" && shell.wifiDev) shell.wifiDev.scannerEnabled = true;
                             shell.selectedNetworkName = "";
                             shell.passwordInput = "";
                         }
@@ -1144,8 +1056,8 @@ ShellRoot {
                     BarButton {
                         id: powerButton
                         implicitWidth: 26
-                        active: shell.activePopup === "power"
-                        onClicked: shell.togglePopupFrom(powerButton, "power", barWindow.modelData)
+                        active: Popups.activePopup === "power"
+                        onClicked: Popups.togglePopupFrom(powerButton, "power", barWindow.modelData)
 
                         PowerIcon {
                             anchors.centerIn: parent
@@ -1157,8 +1069,8 @@ ShellRoot {
                     BarButton {
                         id: notifButton
                         implicitWidth: 30
-                        active: shell.activePopup === "notif"
-                        onClicked: shell.togglePopupFrom(notifButton, "notif", barWindow.modelData)
+                        active: Popups.activePopup === "notif"
+                        onClicked: Popups.togglePopupFrom(notifButton, "notif", barWindow.modelData)
 
                         Connections {
                             target: shell
@@ -1199,28 +1111,28 @@ ShellRoot {
     WifiPopup { shell: shell }
 
     // Bluetooth popup - one per screen
-    BluetoothPopup { shell: shell }
+    BluetoothPopup {}
 
     // Volume popup - one per screen
-    VolumePopup { shell: shell }
+    VolumePopup {}
 
     // Brightness popup - one per screen
     BrightnessPopup { shell: shell }
 
     // Battery tooltip - one per screen
-    BatteryTooltip { shell: shell }
+    BatteryTooltip {}
 
     // Battery popup - one per screen
-    BatteryPopup { shell: shell }
+    BatteryPopup {}
 
     // Tray overflow menu - one per screen
     TrayOverflowPopup { shell: shell }
 
     // System monitor popup - one per screen
-    SystemMonitorPopup { shell: shell }
+    SystemMonitorPopup {}
 
     // Power menu popup - one per screen
-    PowerPopup { shell: shell }
+    PowerPopup {}
 
     // Notification center popup - one per screen
     NotificationCenter { shell: shell }
@@ -1250,15 +1162,15 @@ ShellRoot {
         target: "applauncher"
 
         function show(): void {
-            shell.openPopup("applauncher", shell.focusedScreen());
+            Popups.openPopup("applauncher", Popups.focusedScreen());
         }
 
         function hide(): void {
-            if (shell.activePopup === "applauncher") shell.closePopup();
+            if (Popups.activePopup === "applauncher") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (shell.activePopup === "applauncher") shell.closePopup();
+            if (Popups.activePopup === "applauncher") Popups.closePopup();
             else show();
         }
     }
@@ -1267,15 +1179,15 @@ ShellRoot {
         target: "notifications"
 
         function show(): void {
-            shell.openPopup("notifshade", shell.focusedScreen());
+            Popups.openPopup("notifshade", Popups.focusedScreen());
         }
 
         function hide(): void {
-            if (shell.activePopup === "notifshade") shell.closePopup();
+            if (Popups.activePopup === "notifshade") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (shell.activePopup === "notifshade") shell.closePopup();
+            if (Popups.activePopup === "notifshade") Popups.closePopup();
             else show();
         }
     }

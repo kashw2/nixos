@@ -8,15 +8,15 @@ import "."
 Variants {
     id: root
     required property var shell
-    // Built only while open, like the bar's popups (see shell.popupScreens()).
-    model: root.shell.popupScreens("notifshade")
+    // Built only while open, like the bar's popups (see Popups.popupScreens()).
+    model: Popups.popupScreens("notifshade")
 
     PanelWindow {
         id: shadeWindow
         required property var modelData
         screen: modelData
 
-        readonly property bool isOnThisScreen: root.shell.isOpenOn("notifshade", modelData)
+        readonly property bool isOnThisScreen: Popups.isOpenOn("notifshade", modelData)
 
         // The shade is created when it opens, so start hidden and reveal on
         // the next tick to keep the slide-up. Once it has slid away after
@@ -28,14 +28,14 @@ Variants {
             if (isOnThisScreen) prepareForOpen();
             Qt.callLater(() => {
                 shadeWindow.revealed = true;
-                if (!shadeWindow.isOnThisScreen) root.shell.popupHidden("notifshade", shadeWindow.modelData);
+                if (!shadeWindow.isOnThisScreen) Popups.popupHidden("notifshade", shadeWindow.modelData);
             });
         }
 
         onVisibleChanged: {
             if (visible) return;
             // Deferred so this instance isn't destroyed inside its own handler.
-            Qt.callLater(() => root.shell.popupHidden("notifshade", shadeWindow.modelData));
+            Qt.callLater(() => Popups.popupHidden("notifshade", shadeWindow.modelData));
         }
 
         property string searchText: ""
@@ -71,7 +71,7 @@ Variants {
         HyprlandFocusGrab {
             active: shadeWindow.isOnThisScreen
             windows: [shadeWindow]
-            onCleared: root.shell.closePopup()
+            onCleared: Popups.closePopup()
         }
 
         // A new instance already starts empty, but one reopened mid slide-out
@@ -88,7 +88,7 @@ Variants {
             id: keyHandler
             anchors.fill: parent
             focus: true
-            Keys.onEscapePressed: root.shell.closePopup()
+            Keys.onEscapePressed: Popups.closePopup()
         }
 
         Item {
@@ -100,7 +100,7 @@ Variants {
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.shell.closePopup()
+                onClicked: Popups.closePopup()
             }
         }
 
@@ -200,7 +200,7 @@ Variants {
                             clip: true
                             focus: shadeWindow.isOnThisScreen
                             onTextChanged: shadeWindow.searchText = text
-                            Keys.onEscapePressed: root.shell.closePopup()
+                            Keys.onEscapePressed: Popups.closePopup()
 
                             Text {
                                 anchors.fill: parent

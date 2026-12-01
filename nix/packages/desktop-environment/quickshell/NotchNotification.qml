@@ -22,7 +22,7 @@ Variants {
         readonly property var live: notif ? notif.notification : null
         readonly property var content: live || notif
         property bool expanded: false
-        readonly property bool wantVisible: (root.shell.toastVisible || expanded) && notif !== null && root.shell.activePopup !== "notif"
+        readonly property bool wantVisible: (root.shell.toastVisible || expanded) && notif !== null && Popups.activePopup !== "notif"
 
         visible: wantVisible || notch.y > -notch.height
 

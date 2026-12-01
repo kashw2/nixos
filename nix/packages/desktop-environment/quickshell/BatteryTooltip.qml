@@ -4,7 +4,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
 
     model: Quickshell.screens
 
@@ -13,7 +12,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: root.shell.batteryHovered && root.shell.activePopup !== "battery" && BatteryService.timeRemaining !== "" && root.shell.batteryHoveredScreen === modelData
+        visible: Popups.batteryHovered && Popups.activePopup !== "battery" && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
 
         anchors {
             top: true
@@ -21,7 +20,7 @@ Variants {
         }
         margins {
             top: 39
-            left: root.shell.batteryIconX + root.shell.batteryIconWidth / 2 - (batteryTooltipText.implicitWidth + 16) / 2
+            left: Popups.batteryIconX + Popups.batteryIconWidth / 2 - (batteryTooltipText.implicitWidth + 16) / 2
         }
         implicitWidth: batteryTooltipText.implicitWidth + 16
         implicitHeight: batteryTooltipText.implicitHeight + 10

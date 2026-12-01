@@ -6,10 +6,9 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: root.shell.popupScreens("overflow")
+    model: Popups.popupScreens("overflow")
 
     BasePopup {
-        shell: root.shell
         popupName: "overflow"
         popupWidth: 200
         spacing: 4
@@ -80,7 +79,7 @@ Variants {
                 cursorShape: Qt.PointingHandCursor
                 onEntered: row.hovered = true
                 onExited: row.hovered = false
-                onClicked: root.shell.openPopup(row.modelData.id, root.shell.activePopupScreen)
+                onClicked: Popups.openPopup(row.modelData.id, Popups.activePopupScreen)
             }
         }
     }
