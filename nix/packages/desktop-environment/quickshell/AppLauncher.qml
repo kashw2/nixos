@@ -9,7 +9,8 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    // Built only while open, like the bar's popups (see shell.popupScreens()).
+    model: root.shell.popupScreens("applauncher")
 
     PanelWindow {
         id: launcherWindow
@@ -21,6 +22,26 @@ Variants {
         readonly property bool isOnThisScreen: isActive && root.shell.activePopupScreen === modelData
         readonly property var allEntries: DesktopEntries.applications.values
         readonly property string homeDir: Quickshell.env("HOME") || ""
+
+        // The launcher is created when it opens, so start hidden and reveal on
+        // the next tick to keep the open animation. It hides as soon as it's
+        // closed; tell the shell then so it can destroy this instance.
+        property bool revealed: false
+        readonly property bool shown: isOnThisScreen && revealed
+
+        Component.onCompleted: {
+            if (isOnThisScreen) prepareForOpen();
+            Qt.callLater(() => {
+                launcherWindow.revealed = true;
+                if (!launcherWindow.isOnThisScreen) root.shell.popupHidden("applauncher", launcherWindow.modelData);
+            });
+        }
+
+        onVisibleChanged: {
+            if (visible) return;
+            // Deferred so this instance isn't destroyed inside its own handler.
+            Qt.callLater(() => root.shell.popupHidden("applauncher", launcherWindow.modelData));
+        }
 
         readonly property var appMatches: {
             if (searchText === "") return [];
@@ -532,22 +553,24 @@ Variants {
             onCleared: root.shell.closePopup()
         }
 
-        onIsOnThisScreenChanged: {
-            if (isOnThisScreen) {
-                searchText = "";
-                searchField.text = "";
-                fileMatches = [];
-                selectedRow = -1;
-                previewMode = "";
-                previewBody = "";
-                placeholderIndex = Math.floor(Math.random() * Math.max(1, placeholderExamples.length));
-                placeholderText.displayed = currentPlaceholder;
-                placeholderSwap.stop();
-                placeholderText.opacity = 1;
-                placeholderTranslate.y = 0;
-                searchField.forceActiveFocus();
-            }
+        // A new instance already starts empty, but one reopened before it was
+        // destroyed is reused, so clear the previous search here too.
+        function prepareForOpen() {
+            searchText = "";
+            searchField.text = "";
+            fileMatches = [];
+            selectedRow = -1;
+            previewMode = "";
+            previewBody = "";
+            placeholderIndex = Math.floor(Math.random() * Math.max(1, placeholderExamples.length));
+            placeholderText.displayed = currentPlaceholder;
+            placeholderSwap.stop();
+            placeholderText.opacity = 1;
+            placeholderTranslate.y = 0;
+            searchField.forceActiveFocus();
         }
+
+        onIsOnThisScreenChanged: if (isOnThisScreen) prepareForOpen()
 
         // Click anywhere outside the launcher to dismiss
         MouseArea {
@@ -557,7 +580,7 @@ Variants {
 
         LauncherInfoCards {
             shell: root.shell
-            shown: launcherWindow.isOnThisScreen && launcherWindow.searchText === ""
+            shown: launcherWindow.shown && launcherWindow.searchText === ""
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: launcherBox.top
@@ -572,11 +595,11 @@ Variants {
             anchors.topMargin: parent.height * 0.12
             width: Math.min(parent.width - 80, 1100)
 
-            opacity: launcherWindow.isOnThisScreen ? 1 : 0
+            opacity: launcherWindow.shown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             transform: Translate {
-                y: launcherWindow.isOnThisScreen ? 0 : -32
+                y: launcherWindow.shown ? 0 : -32
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             }
 
