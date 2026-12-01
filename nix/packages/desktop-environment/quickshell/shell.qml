@@ -76,6 +76,8 @@ ShellRoot {
 
     property bool hasBrightness: false
     property int brightnessPercent: 0
+    property string backlightDevice: ""
+    property int backlightMax: 0
 
     // Services that should only do work while their popup is open.
     Binding { target: AudioService; property: "meterEnabled"; value: shell.activePopup === "volume" }
@@ -336,39 +338,57 @@ ShellRoot {
         onTriggered: shell.toastVisible = false
     }
 
+    // Brightness is read from sysfs. The backlight is the one brightnessctl
+    // uses by default, the first entry of /sys/class/backlight in directory
+    // order (`ls -U`), found once at startup. Without one nothing below runs.
     Process {
-        id: brightnessCheck
-        command: ["sh", "-c", "brightnessctl -m | head -1"]
+        command: ["ls", "-U", "/sys/class/backlight"]
         running: true
         stdout: SplitParser {
             onRead: data => {
-                var line = data.toString().trim();
-                var parts = line.split(",");
-                if (parts.length >= 4) {
-                    shell.hasBrightness = true;
-                    var pct = parseInt(parts[3]);
-                    if (!isNaN(pct)) shell.brightnessPercent = pct;
-                }
+                if (shell.backlightDevice === "") shell.backlightDevice = data;
             }
         }
     }
 
+    FileView {
+        path: shell.backlightDevice ? "/sys/class/backlight/" + shell.backlightDevice + "/max_brightness" : ""
+        onLoaded: shell.backlightMax = parseInt(text()) || 0
+    }
+
+    FileView {
+        id: backlightFile
+        path: shell.backlightMax > 0 ? "/sys/class/backlight/" + shell.backlightDevice + "/brightness" : ""
+        onLoaded: {
+            var raw = parseInt(text());
+            if (isNaN(raw)) return;
+            // Rounded in single precision like brightnessctl, so a half-way
+            // value gives the same percentage as `brightnessctl -m`.
+            var pct = Math.round(Math.fround(Math.fround(raw / shell.backlightMax) * 100));
+            if (pct !== shell.brightnessPercent) shell.brightnessPercent = pct;
+            shell.hasBrightness = true;
+        }
+        onLoadFailed: shell.hasBrightness = false
+    }
+
+    // Setting still goes through brightnessctl, which falls back to logind
+    // when the sysfs file isn't writable.
     Process {
         id: brightnessSet
         property int target: 0
-        command: ["brightnessctl", "set", target + "%"]
+        command: ["brightnessctl", "--class=backlight", "--device=" + shell.backlightDevice, "set", target + "%"]
         onRunningChanged: {
-            if (!running) brightnessCheck.running = true;
+            if (!running) backlightFile.reload();
         }
     }
 
-    // Brightness has no D-Bus change signal, so keep polling it, but only
-    // once the startup check has found a backlight.
+    // sysfs attributes don't send inotify events, so poll. It's one small
+    // read, cheap enough to do every second so brightness keys show up fast.
     Timer {
-        interval: 5000
+        interval: 1000
         running: shell.hasBrightness
         repeat: true
-        onTriggered: brightnessCheck.running = true
+        onTriggered: backlightFile.reload()
     }
 
     Process {
