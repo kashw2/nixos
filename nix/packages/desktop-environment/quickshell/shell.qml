@@ -1721,6 +1721,9 @@ ShellRoot {
     // Notification shade - one per screen, surfaced via IPC from Hyprland
     NotificationShade { shell: shell }
 
+    // Polkit authentication agent - password dialog on the focused screen
+    AuthDialog {}
+
     IpcHandler {
         target: "applauncher"
 
