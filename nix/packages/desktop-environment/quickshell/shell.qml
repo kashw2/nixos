@@ -20,8 +20,11 @@ ShellRoot {
 
     property bool showFullDate: true
     // Valid activePopup names: "wifi", "bt", "volume", "brightness", "battery", "notif", "notifshade", "sysMon", "overflow", "weather", "media", "power"
-    property string activePopup: ""
-    property var activePopupScreen: null
+    // The open popup and its screen. setPopup() replaces both at once, so
+    // nothing ever pairs one popup's name with another's screen.
+    property var popupState: ({ name: "", screen: null })
+    readonly property string activePopup: popupState.name
+    readonly property var activePopupScreen: popupState.screen
     property string selectedNetworkName: ""
     property string passwordInput: ""
     property string eapIdentityInput: ""
@@ -296,24 +299,33 @@ ShellRoot {
     property var lingeringPopups: []
 
     function setPopup(name, screen) {
-        var oldName = shell.activePopup;
-        var oldScreen = shell.activePopupScreen;
-        if (oldName !== "" && oldScreen && (oldName !== name || oldScreen !== screen)) {
-            var kept = shell.lingeringPopups.filter(l => l.name !== oldName || l.screen !== oldScreen);
-            kept.push({ name: oldName, screen: oldScreen });
+        var old = shell.popupState;
+        // The popup being replaced lingers. It's added before the switch so
+        // it never drops out of its model.
+        if (old.name !== "" && old.screen && (old.name !== name || old.screen !== screen)) {
+            var kept = shell.lingeringPopups.filter(l => l.name !== old.name || l.screen !== old.screen);
+            kept.push({ name: old.name, screen: old.screen });
             shell.lingeringPopups = kept;
         }
-        shell.activePopup = name;
-        shell.activePopupScreen = screen;
+        shell.popupState = { name: name, screen: screen };
         // Drop the popup being opened from the lingering list only now, in
         // case it's reopened mid fade-out. Dropping it first would briefly
         // empty its model, so it'd be rebuilt instead of reused.
-        shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
+        if (shell.lingeringPopups.some(l => l.name === name && l.screen === screen))
+            shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
+    }
+
+    // Whether `name` is the popup open on `screen`. Reads popupState rather
+    // than activePopup and activePopupScreen, which update one at a time.
+    function isOpenOn(name, screen) {
+        var state = shell.popupState;
+        return state.name === name && state.screen === screen;
     }
 
     function popupScreens(name) {
         var out = [];
-        if (shell.activePopup === name && shell.activePopupScreen) out.push(shell.activePopupScreen);
+        var state = shell.popupState;
+        if (state.name === name && state.screen) out.push(state.screen);
         for (var i = 0; i < shell.lingeringPopups.length; i++) {
             var l = shell.lingeringPopups[i];
             if (l.name === name && l.screen && out.indexOf(l.screen) === -1) out.push(l.screen);

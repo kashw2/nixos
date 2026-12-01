@@ -18,8 +18,7 @@ Variants {
         screen: modelData
 
         property string searchText: ""
-        readonly property bool isActive: root.shell.activePopup === "applauncher"
-        readonly property bool isOnThisScreen: isActive && root.shell.activePopupScreen === modelData
+        readonly property bool isOnThisScreen: root.shell.isOpenOn("applauncher", modelData)
         readonly property var allEntries: DesktopEntries.applications.values
         readonly property string homeDir: Quickshell.env("HOME") || ""
 

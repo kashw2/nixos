@@ -16,8 +16,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        readonly property bool isOnThisScreen: root.shell.activePopup === "notifshade"
-            && root.shell.activePopupScreen === modelData
+        readonly property bool isOnThisScreen: root.shell.isOpenOn("notifshade", modelData)
 
         // The shade is created when it opens, so start hidden and reveal on
         // the next tick to keep the slide-up. Once it has slid away after

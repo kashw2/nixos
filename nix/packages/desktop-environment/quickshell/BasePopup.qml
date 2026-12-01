@@ -25,8 +25,7 @@ PanelWindow {
     property Component backdrop: null
 
     default property alias contentData: contentColumn.data
-    readonly property bool isActive: root.shell.activePopup === popupName
-    readonly property bool shown: isActive && root.shell.activePopupScreen === modelData
+    readonly property bool shown: root.shell.isOpenOn(popupName, modelData)
 
     signal cleared()
 
@@ -50,7 +49,7 @@ PanelWindow {
     }
 
     HyprlandFocusGrab {
-        active: root.isActive && root.shell.activePopupScreen === modelData
+        active: root.shown
         windows: [root]
         onCleared: {
             root.shell.closePopup();
