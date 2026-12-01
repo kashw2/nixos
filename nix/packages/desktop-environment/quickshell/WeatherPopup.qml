@@ -5,7 +5,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("weather")
 
     // Tinted backdrop color, derived from the current condition. Subtle so the
     // content still reads cleanly; the alpha keeps it translucent like other popups.
@@ -28,11 +28,11 @@ Variants {
         followAnchor: false
         margins.left: popup.screen ? Math.max(8, (popup.screen.width - popup.popupWidth) / 2) : 8
 
-        backgroundColor: root.backdropFor(root.shell.conditionToIconType(root.shell.weatherCondition))
+        backgroundColor: root.backdropFor(WeatherService.iconType)
 
         backdrop: Component {
             WeatherBackdrop {
-                iconType: root.shell.conditionToIconType(root.shell.weatherCondition)
+                iconType: WeatherService.iconType
                 phase: root.shell.weatherAnimTime
                 cornerRadius: 12
             }
@@ -49,11 +49,11 @@ Variants {
             onTriggered: popup.animTime += 0.05
         }
 
-        readonly property var upcoming: root.shell.weatherForecast.length > 1
-            ? root.shell.weatherForecast.slice(1)
+        readonly property var upcoming: WeatherService.forecast.length > 1
+            ? WeatherService.forecast.slice(1)
             : []
-        readonly property var today: root.shell.weatherForecast.length > 0
-            ? root.shell.weatherForecast[0]
+        readonly property var today: WeatherService.forecast.length > 0
+            ? WeatherService.forecast[0]
             : null
 
         // Header
@@ -91,8 +91,8 @@ Variants {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.shell.weatherLocationName !== ""
-                            ? root.shell.weatherLocationName
+                        text: WeatherService.locationName !== ""
+                            ? WeatherService.locationName
                             : "Set city"
                         color: Theme.textDim
                         font.pixelSize: Theme.fontLabel
@@ -101,7 +101,7 @@ Variants {
 
                     Text {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: root.shell.weatherCustomCity !== "" ? "★" : "✎"
+                        text: WeatherService.customCity !== "" ? "★" : "✎"
                         color: Theme.iconDim
                         font.pixelSize: Theme.fontCaption
                     }
@@ -116,7 +116,7 @@ Variants {
                     onClicked: {
                         popup.editingCity = !popup.editingCity;
                         if (popup.editingCity) {
-                            cityInput.text = root.shell.weatherCustomCity;
+                            cityInput.text = WeatherService.customCity;
                             cityInput.forceActiveFocus();
                         }
                     }
@@ -162,7 +162,7 @@ Variants {
                     Keys.onReturnPressed: {
                         var t = cityInput.text.trim();
                         if (t.length > 0) {
-                            root.shell.setWeatherCity(t);
+                            WeatherService.setCity(t);
                             popup.editingCity = false;
                         }
                     }
@@ -171,7 +171,7 @@ Variants {
                 Rectangle {
                     id: resetBtn
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.shell.weatherCustomCity !== ""
+                    visible: WeatherService.customCity !== ""
                     width: visible ? 48 : 0
                     height: 22
                     radius: 4
@@ -192,7 +192,7 @@ Variants {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.shell.setWeatherCity("");
+                            WeatherService.setCity("");
                             cityInput.text = "";
                             popup.editingCity = false;
                         }
@@ -226,7 +226,7 @@ Variants {
                         onClicked: {
                             var t = cityInput.text.trim();
                             if (t.length > 0) {
-                                root.shell.setWeatherCity(t);
+                                WeatherService.setCity(t);
                                 popup.editingCity = false;
                             }
                         }
@@ -248,13 +248,13 @@ Variants {
                 WeatherIcon {
                     anchors.verticalCenter: parent.verticalCenter
                     iconSize: 40
-                    iconType: root.shell.conditionToIconType(root.shell.weatherCondition)
+                    iconType: WeatherService.iconType
                     animTime: popup.animTime
                 }
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: root.shell.weatherTemp !== "" ? root.shell.weatherTemp : "—"
+                    text: WeatherService.temp !== "" ? WeatherService.temp : "—"
                     color: Theme.text
                     font.pixelSize: 26
                     font.bold: true
@@ -262,9 +262,9 @@ Variants {
 
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    visible: root.shell.weatherCondition !== ""
+                    visible: WeatherService.condition !== ""
                     text: {
-                        var c = root.shell.weatherCondition;
+                        var c = WeatherService.condition;
                         return c.length > 0 ? c.charAt(0).toUpperCase() + c.slice(1) : "";
                     }
                     color: Theme.textDim
@@ -311,11 +311,11 @@ Variants {
         // Next 24 hours: temperature line with hour ticks.
         Item {
             id: hourlyStrip
-            visible: root.shell.weatherHourly.length > 1
+            visible: WeatherService.hourly.length > 1
             width: parent.width
             height: 62
 
-            readonly property var hours: root.shell.weatherHourly
+            readonly property var hours: WeatherService.hourly
             readonly property real minTemp: {
                 var m = 1e9;
                 for (var i = 0; i < hours.length; i++) m = Math.min(m, hours[i].temp);
@@ -429,7 +429,7 @@ Variants {
                         anchors.top: parent.top
                         anchors.topMargin: 4
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: root.shell.dayNameFor(card.modelData.date)
+                        text: WeatherService.dayNameFor(card.modelData.date)
                         color: Theme.text
                         font.pixelSize: Theme.fontBody
                         font.bold: true
@@ -445,7 +445,7 @@ Variants {
                         WeatherIcon {
                             anchors.horizontalCenter: parent.horizontalCenter
                             iconSize: 40
-                            iconType: root.shell.weatherCodeToIconType(card.modelData.weatherCode)
+                            iconType: WeatherService.weatherCodeToIconType(card.modelData.weatherCode)
                             animTime: popup.animTime + card.index * 0.37
                         }
 

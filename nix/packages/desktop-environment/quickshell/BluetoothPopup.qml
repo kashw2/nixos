@@ -7,7 +7,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("bt")
 
     BasePopup {
         shell: root.shell
@@ -15,8 +15,8 @@ Variants {
 
     HeaderWithToggle {
         title: "Bluetooth"
-        active: root.shell.bluetoothPowered
-        onToggled: root.shell.toggleBluetooth()
+        active: BluetoothService.powered
+        onToggled: BluetoothService.toggle()
     }
 
     SectionSeparator { color: Theme.surfaceSubtle }
@@ -27,16 +27,16 @@ Variants {
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         font.bold: true
-        visible: root.shell.bluetoothPowered && root.shell.btConnectedDevices.length > 0
+        visible: BluetoothService.powered && BluetoothService.connected.length > 0
     }
 
     // Connected devices list
     Repeater {
-        model: root.shell.bluetoothPowered ? root.shell.btPairedDevices : []
+        model: BluetoothService.powered ? BluetoothService.paired : []
 
         delegate: Rectangle {
             required property var modelData
-            property bool isConnected: root.shell.btConnectedDevices.indexOf(modelData.mac) !== -1
+            property bool isConnected: modelData.connected
             property bool hovered: false
 
             visible: isConnected
@@ -62,7 +62,7 @@ Variants {
                 }
 
                 Text {
-                    readonly property var level: root.shell.btBatteryLevels[modelData.mac]
+                    readonly property var level: modelData.batteryAvailable ? Math.round(modelData.battery * 100) : undefined
                     text: level !== undefined ? level + "%" : "Connected"
                     color: level !== undefined && level <= 20 ? Theme.accentDanger : Theme.textDim
                     font.pixelSize: Theme.fontLabel
@@ -75,13 +75,13 @@ Variants {
                 cursorShape: Qt.PointingHandCursor
                 onEntered: parent.hovered = true
                 onExited: parent.hovered = false
-                onClicked: root.shell.disconnectBluetoothDevice(modelData.mac)
+                onClicked: BluetoothService.disconnectDevice(modelData)
             }
         }
     }
 
     SectionSeparator {
-        visible: root.shell.bluetoothPowered && root.shell.btConnectedDevices.length > 0
+        visible: BluetoothService.powered && BluetoothService.connected.length > 0
         color: Theme.surfaceSubtle
     }
 
@@ -91,13 +91,13 @@ Variants {
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         font.bold: true
-        visible: root.shell.bluetoothPowered && root.shell.btPairedDevices.length > 0
+        visible: BluetoothService.powered && BluetoothService.paired.length > 0
     }
 
     // Paired devices list
     Flickable {
         ScrollBar.vertical: ThinScrollBar {}
-        visible: root.shell.bluetoothPowered
+        visible: BluetoothService.powered
         width: parent.width
         height: Math.min(contentHeight, 250)
         contentHeight: btDeviceColumn.implicitHeight
@@ -109,11 +109,11 @@ Variants {
             spacing: 2
 
             Repeater {
-                model: root.shell.btPairedDevices
+                model: BluetoothService.paired
 
                 delegate: Rectangle {
                     required property var modelData
-                    property bool isConnected: root.shell.btConnectedDevices.indexOf(modelData.mac) !== -1
+                    property bool isConnected: modelData.connected
                     property bool hovered: false
 
                     visible: !isConnected
@@ -150,7 +150,7 @@ Variants {
                         cursorShape: Qt.PointingHandCursor
                         onEntered: parent.hovered = true
                         onExited: parent.hovered = false
-                        onClicked: root.shell.connectBluetoothDevice(modelData.mac)
+                        onClicked: BluetoothService.connectDevice(modelData)
                     }
                 }
             }
@@ -158,14 +158,14 @@ Variants {
     }
 
     SectionSeparator {
-        visible: root.shell.bluetoothPowered && root.shell.btDiscoveredDevices.length > 0
+        visible: BluetoothService.powered && BluetoothService.discovered.length > 0
         color: Theme.surfaceSubtle
     }
 
     // Available devices header
     RowLayout {
         width: parent.width
-        visible: root.shell.bluetoothPowered
+        visible: BluetoothService.powered
         spacing: 6
 
         Text {
@@ -177,7 +177,7 @@ Variants {
         }
 
         Text {
-            text: root.shell.btScanning ? "Scanning…" : ""
+            text: BluetoothService.scanning ? "Scanning…" : ""
             color: Theme.iconDim
             font.pixelSize: Theme.fontCaption
             font.italic: true
@@ -187,7 +187,7 @@ Variants {
     // Available (discovered, unpaired) devices list
     Flickable {
         ScrollBar.vertical: ThinScrollBar {}
-        visible: root.shell.bluetoothPowered
+        visible: BluetoothService.powered
         width: parent.width
         height: Math.min(contentHeight, 180)
         contentHeight: btAvailableColumn.implicitHeight
@@ -199,7 +199,7 @@ Variants {
             spacing: 2
 
             Repeater {
-                model: root.shell.btDiscoveredDevices
+                model: BluetoothService.discovered
 
                 delegate: Rectangle {
                     required property var modelData
@@ -239,14 +239,14 @@ Variants {
                         cursorShape: Qt.PointingHandCursor
                         onEntered: parent.hovered = true
                         onExited: parent.hovered = false
-                        onClicked: root.shell.pairBluetoothDevice(modelData.mac)
+                        onClicked: BluetoothService.pairDevice(modelData)
                     }
                 }
             }
 
             Text {
-                visible: root.shell.btDiscoveredDevices.length === 0
-                text: root.shell.btScanning ? "Searching for devices…" : "No devices found"
+                visible: BluetoothService.discovered.length === 0
+                text: BluetoothService.scanning ? "Searching for devices…" : "No devices found"
                 color: Theme.iconDim
                 font.pixelSize: Theme.fontBody
                 font.italic: true
@@ -257,7 +257,7 @@ Variants {
 
     // Bluetooth off message
     Text {
-        visible: !root.shell.bluetoothPowered
+        visible: !BluetoothService.powered
         text: "Bluetooth is disabled"
         color: Theme.textDim
         font.pixelSize: Theme.fontBody

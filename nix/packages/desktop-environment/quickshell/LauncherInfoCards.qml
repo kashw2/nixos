@@ -12,7 +12,7 @@ Item {
     readonly property int collapsedHeight: 148
     readonly property int expandedHeight: 320
     readonly property bool mediaVisible: shell.mprisPlayer !== null
-    readonly property int cardCount: 3 + (mediaVisible ? 1 : 0) + (shell.hasBattery ? 1 : 0)
+    readonly property int cardCount: 3 + (mediaVisible ? 1 : 0) + (BatteryService.available ? 1 : 0)
     readonly property real cardWidth: (width - (cardCount - 1) * spacing) / cardCount
 
     // -1 when every card is collapsed, otherwise the open card's slot.
@@ -239,8 +239,8 @@ Item {
 
             readonly property string caption: {
                 var parts = [];
-                if (root.shell.weatherCondition !== "") parts.push(root.titleCase(root.shell.weatherCondition));
-                if (root.shell.weatherLocationName !== "") parts.push(root.shell.weatherLocationName);
+                if (WeatherService.condition !== "") parts.push(root.titleCase(WeatherService.condition));
+                if (WeatherService.locationName !== "") parts.push(WeatherService.locationName);
                 return parts.join(" · ");
             }
 
@@ -256,7 +256,7 @@ Item {
                     WeatherIcon {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSize: 34
-                        iconType: root.shell.conditionToIconType(root.shell.weatherCondition)
+                        iconType: WeatherService.iconType
                         animTime: root.shell.weatherAnimTime
                     }
 
@@ -266,7 +266,7 @@ Item {
                         spacing: 1
 
                         Text {
-                            text: root.shell.weatherTemp !== "" ? root.shell.weatherTemp : "—"
+                            text: WeatherService.temp !== "" ? WeatherService.temp : "—"
                             color: Theme.text
                             font.pixelSize: 22
                             font.bold: true
@@ -288,7 +288,7 @@ Item {
                     visible: !weatherCard.expanded
 
                     Repeater {
-                        model: root.shell.weatherForecast.slice(1, 4)
+                        model: WeatherService.forecast.slice(1, 4)
 
                         Rectangle {
                             id: forecastCell
@@ -306,7 +306,7 @@ Item {
 
                                 Text {
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                    text: root.shell.dayNameFor(forecastCell.modelData.date)
+                                    text: WeatherService.dayNameFor(forecastCell.modelData.date)
                                     color: Theme.textDim
                                     font.pixelSize: Theme.fontCaption
                                     font.bold: true
@@ -315,7 +315,7 @@ Item {
                                 WeatherIcon {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     iconSize: 22
-                                    iconType: root.shell.weatherCodeToIconType(forecastCell.modelData.weatherCode)
+                                    iconType: WeatherService.weatherCodeToIconType(forecastCell.modelData.weatherCode)
                                     animTime: root.shell.weatherAnimTime + forecastCell.index * 0.37
                                 }
 
@@ -336,7 +336,7 @@ Item {
                     visible: weatherCard.expanded
 
                     Repeater {
-                        model: weatherCard.expanded ? root.shell.weatherForecast : []
+                        model: weatherCard.expanded ? WeatherService.forecast : []
 
                         Item {
                             id: dayRow
@@ -350,7 +350,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 30
-                                text: dayRow.index === 0 ? "Today" : root.shell.dayNameFor(dayRow.modelData.date)
+                                text: dayRow.index === 0 ? "Today" : WeatherService.dayNameFor(dayRow.modelData.date)
                                 color: dayRow.index === 0 ? Theme.text : Theme.textDim
                                 font.pixelSize: Theme.fontCaption
                                 font.bold: dayRow.index === 0
@@ -362,7 +362,7 @@ Item {
                                 anchors.leftMargin: 34
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 18
-                                iconType: root.shell.weatherCodeToIconType(dayRow.modelData.weatherCode)
+                                iconType: WeatherService.weatherCodeToIconType(dayRow.modelData.weatherCode)
                                 animTime: root.shell.weatherAnimTime + dayRow.index * 0.37
                             }
 
@@ -384,7 +384,7 @@ Item {
                                     if (m.precipChance > 0) bits.push(m.precipChance + "%");
                                     if (m.humidity !== null && m.humidity !== undefined) bits.push(m.humidity + "rh");
                                     if (m.windSpeed !== null && m.windSpeed !== undefined)
-                                        bits.push(m.windSpeed + " " + root.shell.compassFor(m.windDir));
+                                        bits.push(m.windSpeed + " " + WeatherService.compassFor(m.windDir));
                                     return bits.join("  ");
                                 }
                                 color: Theme.textDim
@@ -561,7 +561,7 @@ Item {
             expandable: true
 
             readonly property color diskColor: Qt.rgba(0.6, 0.5, 0.8, 0.7)
-            readonly property real netTop: Math.max(1, root.shell.netRxPeak)
+            readonly property real netTop: Math.max(1, SystemStatsService.netRxPeak)
 
             Column {
                 anchors.fill: parent
@@ -570,25 +570,25 @@ Item {
 
                 Meter {
                     label: "CPU"
-                    value: root.shell.cpuPercent.toFixed(0) + "%"
-                        + (root.shell.cpuTemp > 0 ? "  " + root.shell.cpuTemp + "°C" : "")
-                    fraction: root.shell.cpuPercent / 100
-                    history: root.shell.cpuHistoryCount >= 2 ? root.shell.cpuHistory : null
+                    value: SystemStatsService.cpuPercent.toFixed(0) + "%"
+                        + (SystemStatsService.cpuTemp > 0 ? "  " + SystemStatsService.cpuTemp + "°C" : "")
+                    fraction: SystemStatsService.cpuPercent / 100
+                    history: SystemStatsService.cpuHistoryCount >= 2 ? SystemStatsService.cpuHistory : null
                     barColor: Theme.graphCpu
                 }
 
                 Meter {
                     label: "RAM"
-                    value: root.shell.ramUsedGb.toFixed(1) + " / " + root.shell.ramTotalGb.toFixed(1) + " GB"
-                    fraction: root.shell.ramPercent / 100
-                    history: root.shell.ramHistoryCount >= 2 ? root.shell.ramHistory : null
+                    value: SystemStatsService.ramUsedGb.toFixed(1) + " / " + SystemStatsService.ramTotalGb.toFixed(1) + " GB"
+                    fraction: SystemStatsService.ramPercent / 100
+                    history: SystemStatsService.ramHistoryCount >= 2 ? SystemStatsService.ramHistory : null
                     barColor: Theme.graphRam
                 }
 
                 Meter {
                     label: "DISK"
-                    value: root.shell.diskUsed + " / " + root.shell.diskTotal
-                    fraction: root.shell.diskPercent / 100
+                    value: SystemStatsService.diskUsed + " / " + SystemStatsService.diskTotal
+                    fraction: SystemStatsService.diskPercent / 100
                     barColor: systemCard.diskColor
                 }
 
@@ -598,7 +598,7 @@ Item {
 
                     Text {
                         anchors.left: parent.left
-                        text: "↓ " + root.shell.formatBytesPerSec(root.shell.netRxRate)
+                        text: "↓ " + SystemStatsService.formatBytesPerSec(SystemStatsService.netRxRate)
                         color: Qt.rgba(0.4, 0.8, 0.4, 1.0)
                         font.pixelSize: Theme.fontCaption
                         font.bold: true
@@ -606,7 +606,7 @@ Item {
 
                     Text {
                         anchors.right: parent.right
-                        text: "↑ " + root.shell.formatBytesPerSec(root.shell.netTxRate)
+                        text: "↑ " + SystemStatsService.formatBytesPerSec(SystemStatsService.netTxRate)
                         color: Qt.rgba(0.95, 0.6, 0.3, 1.0)
                         font.pixelSize: Theme.fontCaption
                         font.bold: true
@@ -629,7 +629,7 @@ Item {
                     HistoryGraph {
                         width: parent.width
                         height: 40
-                        history: systemCard.expanded ? root.shell.netRxHistory : []
+                        history: systemCard.expanded ? SystemStatsService.netRxHistory : []
                         maxValue: systemCard.netTop
                         lineColor: Qt.rgba(0.4, 0.8, 0.4, 0.9)
                     }
@@ -637,14 +637,14 @@ Item {
                     HistoryGraph {
                         width: parent.width
                         height: 40
-                        history: systemCard.expanded ? root.shell.netTxHistory : []
+                        history: systemCard.expanded ? SystemStatsService.netTxHistory : []
                         maxValue: systemCard.netTop
                         lineColor: Qt.rgba(0.95, 0.6, 0.3, 0.9)
                     }
 
                     DetailRow {
                         label: "Peak down"
-                        value: root.shell.formatBytesPerSec(root.shell.netRxPeak)
+                        value: SystemStatsService.formatBytesPerSec(SystemStatsService.netRxPeak)
                     }
                 }
             }
@@ -653,11 +653,11 @@ Item {
         InfoCard {
             id: batteryCard
             slot: 4
-            visible: root.shell.hasBattery
+            visible: BatteryService.available
 
-            readonly property color levelColor: root.shell.batteryCharging ? Theme.toggleGreen
-                : root.shell.batteryPercent <= 10 ? Theme.accentDanger
-                : root.shell.batteryPercent <= 20 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
+            readonly property color levelColor: BatteryService.charging ? Theme.toggleGreen
+                : BatteryService.percent <= 10 ? Theme.accentDanger
+                : BatteryService.percent <= 20 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
                 : Theme.graphRam
 
             Column {
@@ -671,8 +671,8 @@ Item {
 
                     BatteryIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        percent: root.shell.batteryPercent
-                        charging: root.shell.batteryCharging
+                        percent: BatteryService.percent
+                        charging: BatteryService.charging
                     }
 
                     Column {
@@ -681,7 +681,7 @@ Item {
                         spacing: 1
 
                         Text {
-                            text: root.shell.batteryPercent + "%"
+                            text: BatteryService.percent + "%"
                             color: Theme.text
                             font.pixelSize: 22
                             font.bold: true
@@ -689,7 +689,7 @@ Item {
 
                         Text {
                             width: parent.width
-                            text: root.shell.batteryCharging ? "Charging" : root.titleCase(root.shell.batteryStatus)
+                            text: BatteryService.charging ? "Charging" : root.titleCase(BatteryService.status)
                             color: Theme.textDim
                             font.pixelSize: Theme.fontCaption
                             elide: Text.ElideRight
@@ -704,7 +704,7 @@ Item {
                     color: Theme.surfaceStrong
 
                     Rectangle {
-                        width: parent.width * Math.max(0, Math.min(1, root.shell.batteryPercent / 100))
+                        width: parent.width * Math.max(0, Math.min(1, BatteryService.percent / 100))
                         height: parent.height
                         radius: 2
                         color: batteryCard.levelColor
@@ -717,18 +717,18 @@ Item {
                     spacing: 2
 
                     DetailRow {
-                        label: root.shell.batteryCharging ? "Time to full" : "Time left"
-                        value: root.shell.batteryTimeRemaining !== "" ? root.shell.batteryTimeRemaining : "—"
+                        label: BatteryService.charging ? "Time to full" : "Time left"
+                        value: BatteryService.timeRemaining !== "" ? BatteryService.timeRemaining : "—"
                     }
 
                     DetailRow {
                         label: "Power draw"
-                        value: root.shell.batteryPowerDraw !== "" ? root.shell.batteryPowerDraw : "—"
+                        value: BatteryService.powerDraw !== "" ? BatteryService.powerDraw : "—"
                     }
 
                     DetailRow {
                         label: "Health"
-                        value: root.shell.batteryHealthPercent + "%"
+                        value: BatteryService.healthPercent + "%"
                     }
                 }
             }

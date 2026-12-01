@@ -13,7 +13,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: root.shell.batteryHovered && root.shell.activePopup !== "battery" && root.shell.batteryTimeRemaining !== "" && root.shell.batteryHoveredScreen === modelData
+        visible: root.shell.batteryHovered && root.shell.activePopup !== "battery" && BatteryService.timeRemaining !== "" && root.shell.batteryHoveredScreen === modelData
 
         anchors {
             top: true
@@ -36,7 +36,7 @@ Variants {
             Text {
                 id: batteryTooltipText
                 anchors.centerIn: parent
-                text: (root.shell.batteryCharging ? "Full in " : "") + root.shell.batteryTimeRemaining + (root.shell.batteryCharging ? "" : " remaining")
+                text: (BatteryService.charging ? "Full in " : "") + BatteryService.timeRemaining + (BatteryService.charging ? "" : " remaining")
                 color: Theme.text
                 font.pixelSize: Theme.fontLabel
             }

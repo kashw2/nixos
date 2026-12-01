@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Services.UPower
 import QtQuick
 import "."
 
@@ -13,7 +14,10 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: root.shell.weatherEffectType !== "none"
+        // A full-screen canvas redrawn every 16 ms is costly on battery, so it
+        // pauses while unplugged unless an effect was forced via the override.
+        visible: WeatherService.effectType !== "none"
+            && (!UPower.onBattery || WeatherService.effectOverride !== "")
 
         anchors {
             top: true
@@ -33,8 +37,8 @@ Variants {
 
             property var particles: []
             property var splashes: []
-            property bool isSnow: root.shell.weatherEffectType === "snow"
-            property bool isThunder: root.shell.weatherEffectType === "thunder"
+            property bool isSnow: WeatherService.effectType === "snow"
+            property bool isThunder: WeatherService.effectType === "thunder"
             property int baseParticleCount: isSnow ? 200 : 300
             property real intensityMultiplier: 1.0
             property real intensityTarget: 1.0

@@ -6,7 +6,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("volume")
 
     BasePopup {
         shell: root.shell
@@ -25,8 +25,8 @@ Variants {
         }
 
         ToggleSwitch {
-            active: !root.shell.volumeMuted
-            onClicked: root.shell.toggleVolumeMute()
+            active: !AudioService.volumeMuted
+            onClicked: AudioService.toggleVolumeMute()
         }
     }
 
@@ -61,12 +61,9 @@ Variants {
         Slider {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            value: Math.min(root.shell.volumePercent, 100)
-            dimmed: root.shell.volumeMuted
-            onMoved: v => {
-                root.shell.volumePercent = v;
-                root.shell.setVolume(v);
-            }
+            value: Math.min(AudioService.volumePercent, 100)
+            dimmed: AudioService.volumeMuted
+            onMoved: v => AudioService.setVolume(v)
         }
 
         // Speaker icon (loud)
@@ -105,7 +102,7 @@ Variants {
 
     // Percentage label
     Text {
-        text: root.shell.volumePercent + "%"
+        text: AudioService.volumePercent + "%"
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         anchors.horizontalCenter: parent.horizontalCenter
@@ -114,7 +111,7 @@ Variants {
     Column {
         width: parent.width
         spacing: 2
-        visible: root.shell.audioSinks.length > 0
+        visible: AudioService.sinks.length > 0
 
         Text {
             text: "Output"
@@ -123,10 +120,10 @@ Variants {
         }
 
         Repeater {
-            model: root.shell.audioSinks
+            model: AudioService.sinks
 
             AudioDeviceItem {
-                onActivated: id => root.shell.setDefaultAudioDevice(id)
+                onActivated: id => AudioService.setDefaultDevice(id)
             }
         }
     }
@@ -146,8 +143,8 @@ Variants {
         }
 
         ToggleSwitch {
-            active: !root.shell.micMuted
-            onClicked: root.shell.toggleMicMute()
+            active: !AudioService.micMuted
+            onClicked: AudioService.toggleMicMute()
         }
     }
 
@@ -186,12 +183,9 @@ Variants {
         Slider {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            value: Math.min(root.shell.micGainPercent, 100)
-            dimmed: root.shell.micMuted
-            onMoved: v => {
-                root.shell.micGainPercent = v;
-                root.shell.setMicGain(v);
-            }
+            value: Math.min(AudioService.micGainPercent, 100)
+            dimmed: AudioService.micMuted
+            onMoved: v => AudioService.setMicGain(v)
         }
 
         // Mic icon (loud)
@@ -229,7 +223,7 @@ Variants {
 
     // Mic percentage label
     Text {
-        text: root.shell.micGainPercent + "%"
+        text: AudioService.micGainPercent + "%"
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         anchors.horizontalCenter: parent.horizontalCenter
@@ -251,7 +245,7 @@ Variants {
                 Rectangle {
                     required property int index
                     property real threshold: (index + 0.5) / 20
-                    property bool active: !root.shell.micMuted && root.shell.micLevel >= threshold
+                    property bool active: !AudioService.micMuted && AudioService.micLevel >= threshold
 
                     width: 7
                     height: index < 10 ? 7 : (index < 16 ? 10 : 13)
@@ -271,7 +265,7 @@ Variants {
 
     // Caption shown when muted, otherwise show "Input"
     Text {
-        text: root.shell.micMuted ? "input muted" : "input level"
+        text: AudioService.micMuted ? "input muted" : "input level"
         color: Theme.iconDim
         font.pixelSize: 9
         anchors.horizontalCenter: parent.horizontalCenter
@@ -280,7 +274,7 @@ Variants {
     Column {
         width: parent.width
         spacing: 2
-        visible: root.shell.audioSources.length > 0
+        visible: AudioService.sources.length > 0
 
         Text {
             text: "Input"
@@ -289,10 +283,10 @@ Variants {
         }
 
         Repeater {
-            model: root.shell.audioSources
+            model: AudioService.sources
 
             AudioDeviceItem {
-                onActivated: id => root.shell.setDefaultAudioDevice(id)
+                onActivated: id => AudioService.setDefaultDevice(id)
             }
         }
     }

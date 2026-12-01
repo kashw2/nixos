@@ -33,6 +33,22 @@ PanelWindow {
     screen: modelData
     visible: root.shown || card.opacity > 0.01
 
+    // The popup is created when it opens, so start hidden and reveal on the
+    // next tick to keep the open animation. Once fully faded out after
+    // closing, tell the shell so it can destroy this instance.
+    property bool revealed: false
+
+    Component.onCompleted: Qt.callLater(() => {
+        root.revealed = true;
+        if (!root.shown) root.shell.popupHidden(root.popupName, root.modelData);
+    })
+
+    onVisibleChanged: {
+        if (visible || root.shown) return;
+        // Deferred so this instance isn't destroyed inside its own handler.
+        Qt.callLater(() => root.shell.popupHidden(root.popupName, root.modelData));
+    }
+
     HyprlandFocusGrab {
         active: root.isActive && root.shell.activePopupScreen === modelData
         windows: [root]
@@ -75,8 +91,8 @@ PanelWindow {
         Behavior on border.color { ColorAnimation { duration: 320 } }
 
         transformOrigin: Item.Top
-        opacity: root.shown ? 1 : 0
-        scale: root.shown ? 1 : 0.96
+        opacity: root.shown && root.revealed ? 1 : 0
+        scale: root.shown && root.revealed ? 1 : 0.96
 
         Behavior on opacity { NumberAnimation { duration: Theme.animPopup; easing.type: Easing.OutCubic } }
         Behavior on scale { NumberAnimation { duration: Theme.animPopup; easing.type: Easing.OutCubic } }

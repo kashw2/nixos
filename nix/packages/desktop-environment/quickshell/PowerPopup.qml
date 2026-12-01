@@ -7,7 +7,7 @@ Variants {
     id: root
     required property var shell
 
-    model: Quickshell.screens
+    model: root.shell.popupScreens("power")
 
     BasePopup {
         id: popup
