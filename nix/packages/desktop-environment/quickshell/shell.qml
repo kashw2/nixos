@@ -1,3 +1,7 @@
+//@ pragma ShellId desktop-shell
+// Fixed id so Quickshell.statePath() stays put. Without it the id is a hash
+// of the config path, which is a Nix store path that changes on every edit,
+// so saved state such as launcher frecency reset on each rebuild.
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Networking
