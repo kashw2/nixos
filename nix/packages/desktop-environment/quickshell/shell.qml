@@ -12,6 +12,9 @@ import QtQuick
 import QtQuick.Layouts
 import "."
 
+// Root of the shell: popup state, brightness, idle inhibit, notifications
+// and the bar. Audio, battery, Bluetooth, system stats and weather live in
+// the *Service.qml singletons.
 ShellRoot {
     id: shell
 
@@ -43,34 +46,22 @@ ShellRoot {
         return null;
     }
 
-    property bool ethernetConnected: false
-    property string ethernetInterface: ""
+    readonly property var wiredDev: {
+        var devs = Networking.devices.values;
+        for (var i = 0; i < devs.length; i++) {
+            if (devs[i].type === DeviceType.Wired && devs[i].connected) return devs[i];
+        }
+        return null;
+    }
+    readonly property bool ethernetConnected: wiredDev !== null
+    readonly property string ethernetInterface: wiredDev ? wiredDev.name : ""
 
-    property bool hasBluetooth: false
-    property bool bluetoothPowered: false
-    property var btPairedDevices: []
-    property var btConnectedDevices: []
-    property var btBatteryLevels: ({})
-    property var btDiscoveredDevices: []
-    property bool btScanning: false
-
-    property bool hasBattery: false
-    property int batteryPercent: 0
-    property bool batteryCharging: false
-    property string batteryStatus: ""
-    property string batteryTimeRemaining: ""
-    property string batteryPowerDraw: ""
-    property int batteryHealthPercent: 100
-    property var batteryHistory: []
-    property int batteryHistoryCount: 0
     property bool batteryHovered: false
     property var batteryHoveredScreen: null
     property real batteryIconX: 0
     property real batteryIconWidth: 0
     property real popupAnchorX: 0
     property real popupAnchorWidth: 0
-    property int batteryLastNotifiedThreshold: 0
-    readonly property var batteryThresholds: [20, 10, 5]
 
     property bool idleInhibited: false
 
@@ -86,112 +77,12 @@ ShellRoot {
     property bool hasBrightness: false
     property int brightnessPercent: 0
 
-    property int volumePercent: 0
-    property bool volumeMuted: false
+    // Services that should only do work while their popup is open.
+    Binding { target: AudioService; property: "meterEnabled"; value: shell.activePopup === "volume" }
+    Binding { target: BluetoothService; property: "discover"; value: shell.activePopup === "bt" }
 
-    property int micGainPercent: 0
-    property bool micMuted: false
-    property real micLevel: 0
-
-    // Audio devices for the volume popup's output/input selectors.
-    // Each entry: { id: int, name: string, isDefault: bool }
-    property var audioSinks: []
-    property var audioSources: []
-
-    property string weatherCondition: ""
-    property string weatherTemp: ""
-    property string weatherCustomCity: ""
-    property bool weatherEffectsEnabled: true
-    property string weatherEffectOverride: ""
-    property string weatherEffectType: {
-        if (!weatherEffectsEnabled) return "none";
-        var c = weatherEffectOverride !== "" ? weatherEffectOverride : weatherCondition;
-        if (c === "") return "none";
-        if (c.indexOf("thunder") !== -1) return "thunder";
-        if (c.indexOf("snow") !== -1 || c.indexOf("sleet") !== -1 || c.indexOf("blizzard") !== -1 || c.indexOf("ice") !== -1) return "snow";
-        if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1 || c.indexOf("shower") !== -1) return "rain";
-        return "none";
-    }
-    function cycleWeatherEffect() {
-        var modes = ["", "none", "rain", "snow", "thunder"];
-        var idx = modes.indexOf(weatherEffectOverride);
-        weatherEffectOverride = modes[(idx + 1) % modes.length];
-    }
-
-    function conditionToIconType(c) {
-        if (!c) return "cloudy";
-        if (c.indexOf("thunder") !== -1) return "thunder";
-        if (c.indexOf("snow") !== -1 || c.indexOf("sleet") !== -1 || c.indexOf("blizzard") !== -1 || c.indexOf("ice") !== -1) return "snow";
-        if (c.indexOf("rain") !== -1 || c.indexOf("drizzle") !== -1 || c.indexOf("shower") !== -1) return "rain";
-        if (c.indexOf("mist") !== -1 || c.indexOf("fog") !== -1 || c.indexOf("haze") !== -1) return "fog";
-        if (c.indexOf("partly") !== -1 || c.indexOf("patchy") !== -1) return "partlycloudy";
-        if (c.indexOf("cloud") !== -1 || c.indexOf("overcast") !== -1) return "cloudy";
-        if (c.indexOf("sunny") !== -1 || c.indexOf("clear") !== -1) return "sunny";
-        return "cloudy";
-    }
-
-    function weatherCodeToIconType(code) {
-        if (code === 0) return "sunny";
-        if (code === 1 || code === 2) return "partlycloudy";
-        if (code === 3) return "cloudy";
-        if (code === 45 || code === 48) return "fog";
-        if (code === 95 || code === 96 || code === 99) return "thunder";
-        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
-        if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) return "rain";
-        return "cloudy";
-    }
-
-    function dayNameFor(dateStr) {
-        var parts = dateStr.split("-");
-        var dt = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
-        var names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-        return names[dt.getDay()];
-    }
-
-    function compassFor(deg) {
-        if (deg === null || deg === undefined) return "";
-        var dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
-        return dirs[Math.round(deg / 45) % 8];
-    }
-
-    function setWeatherCity(name) {
-        var trimmed = (name || "").trim();
-        var changed = trimmed !== shell.weatherCustomCity;
-        shell.weatherCustomCity = trimmed;
-        weatherCitySave.city = trimmed;
-        weatherCitySave.running = true;
-        // If the value didn't change, onWeatherCustomCityChanged won't fire —
-        // refetch manually so re-applying the same city still retries the fetch.
-        if (!changed) refetchWeather();
-    }
-
-    function refetchWeather() {
-        shell.weatherForecast = [];
-        shell.weatherCondition = "";
-        shell.weatherTemp = "";
-        shell.weatherLocationName = "";
-        weatherCheck.running = false;
-        weatherForecastCheck.running = false;
-        // Defer running=true to the next event loop tick. Setting false→true
-        // in the same call stack races: the `command` binding may not have
-        // re-evaluated yet, and Process can treat the rapid toggle as a no-op
-        // — leaving the fetch using the previous city.
-        Qt.callLater(weatherRestart);
-    }
-
-    function weatherRestart() {
-        weatherCheck.running = true;
-        weatherForecastCheck.running = true;
-    }
-
-    onWeatherCustomCityChanged: refetchWeather()
-
-    // Each entry: { date, weatherCode, tempMax, tempMin, precipChance }
-    property var weatherForecast: []
-    property var weatherHourly: []
-    property string weatherLocationName: ""
-
-    // Shared animation clock for weather icons.
+    // Shared animation clock for animated icons: the bar's weather, media
+    // and idle icons, plus the weather popup and launcher cards.
     property real weatherAnimTime: 0
     Timer {
         interval: 50
@@ -231,12 +122,11 @@ ShellRoot {
         onTriggered: if (shell.mprisPlayer) shell.mprisPlayer.positionChanged()
     }
 
-    readonly property string frecencyPath: Quickshell.statePath("launcher-frecency.json")
     property var launchStats: ({})
 
     FileView {
-        path: shell.frecencyPath
-        preload: true
+        id: frecencyFile
+        path: Quickshell.statePath("launcher-frecency.json")
         printErrors: false
         onLoaded: {
             try {
@@ -254,9 +144,7 @@ ShellRoot {
         var prev = next[id] || { n: 0, t: 0 };
         next[id] = { n: prev.n + 1, t: Date.now() };
         shell.launchStats = next;
-        Quickshell.execDetached(["sh", "-c",
-            "mkdir -p \"$(dirname \"$1\")\" && printf %s \"$2\" > \"$1\"",
-            "sh", shell.frecencyPath, JSON.stringify(next)]);
+        frecencyFile.setText(JSON.stringify(next));
     }
 
     function frecency(id) {
@@ -296,55 +184,6 @@ ShellRoot {
     property int toastSeq: 0
     property var notifHistory: []
     property int notifCount: 0
-
-    // System monitor
-    property real cpuPercent: 0
-    property var cpuHistory: []
-    property int cpuHistoryCount: 0
-    property real cpuPrevIdle: 0
-    property real cpuPrevTotal: 0
-    property real ramPercent: 0
-    property real ramUsedGb: 0
-    property real ramTotalGb: 0
-    property var ramHistory: []
-    property int ramHistoryCount: 0
-    property int cpuTemp: 0
-    property string diskUsed: ""
-    property string diskTotal: ""
-    property int diskPercent: 0
-    property real netRxBytes: 0
-    property real netTxBytes: 0
-    property real netPrevRx: 0
-    property real netPrevTx: 0
-    property real netPrevTime: 0
-    property real netRxRate: 0
-    property real netTxRate: 0
-    property var netRxHistory: []
-    property var netTxHistory: []
-
-    readonly property var netTotalHistory: {
-        var rx = netRxHistory, tx = netTxHistory;
-        var n = Math.min(rx.length, tx.length);
-        var out = [];
-        for (var i = 0; i < n; i++) out.push(rx[rx.length - n + i] + tx[tx.length - n + i]);
-        return out;
-    }
-    property int netHistoryCount: 0
-    property real netRxPeak: 1
-
-    function formatBytesPerSec(bps) {
-        if (bps < 1024) return bps.toFixed(0) + " B/s";
-        if (bps < 1024 * 1024) return (bps / 1024).toFixed(1) + " KB/s";
-        if (bps < 1024 * 1024 * 1024) return (bps / (1024 * 1024)).toFixed(1) + " MB/s";
-        return (bps / (1024 * 1024 * 1024)).toFixed(2) + " GB/s";
-    }
-
-    function pushHistory(arr, value, maxLen) {
-        var copy = arr.slice();
-        copy.push(value);
-        if (copy.length > maxLen) copy = copy.slice(copy.length - maxLen);
-        return copy;
-    }
 
     function addNotification(appName, summary, body, appIcon, image) {
         var list = shell.notifHistory.slice();
@@ -393,43 +232,15 @@ ShellRoot {
         toastTimer.restart();
     }
 
-    function checkBatteryNotifications() {
-        if (!hasBattery) return;
-        if (batteryCharging) {
-            batteryLastNotifiedThreshold = 0;
-            return;
-        }
-        if (batteryPercent > batteryThresholds[0]) {
-            batteryLastNotifiedThreshold = 0;
-            return;
-        }
-        for (var i = 0; i < batteryThresholds.length; i++) {
-            var t = batteryThresholds[i];
-            if (batteryPercent <= t && batteryLastNotifiedThreshold < t) {
-                batteryLastNotifiedThreshold = t;
-                showBatteryNotification(t);
-                break;
-            }
-        }
+    Connections {
+        target: BatteryService
+        function onLowBattery(threshold) { shell.showBatteryNotification(threshold); }
     }
 
     function setBrightness(pct) {
         brightnessSet.target = pct;
         brightnessSet.running = true;
     }
-
-    function setVolume(pct) { audioCtrl.setVolume(pct); }
-    function toggleVolumeMute() { audioCtrl.toggleVolumeMute(); }
-    function setMicGain(pct) { audioCtrl.setMicGain(pct); }
-    function toggleMicMute() { audioCtrl.toggleMicMute(); }
-    function setDefaultAudioDevice(id) { audioCtrl.setDefaultDevice(id); }
-
-    onActivePopupChanged: {
-        if (activePopup === "volume") audioCtrl.refreshDevices();
-    }
-
-    onBatteryPercentChanged: checkBatteryNotifications()
-    onBatteryChargingChanged: checkBatteryNotifications()
 
     function openPopup(name, screen) {
         shell.activePopup = name;
@@ -468,12 +279,6 @@ ShellRoot {
         shell.activePopupScreen = null;
     }
 
-    function toggleBluetooth() { btCtrl.toggle(); }
-    function connectBluetoothDevice(mac) { btCtrl.connectDevice(mac); }
-    function disconnectBluetoothDevice(mac) { btCtrl.disconnectDevice(mac); }
-    function pairBluetoothDevice(mac) { btCtrl.pairDevice(mac); }
-    function refreshBluetooth() { btCtrl.refresh(); }
-
     function startEapConnection(ssid, identity, password) {
         eapConnectionAdd.ssid = ssid;
         eapConnectionAdd.identity = identity;
@@ -505,112 +310,6 @@ ShellRoot {
     }
 
     Process {
-        id: batCheck
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/capacity 2>/dev/null && echo STATUS:$(cat /sys/class/power_supply/BAT*/status 2>/dev/null)"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (line.startsWith("STATUS:")) {
-                    var status = line.substring(7);
-                    shell.batteryStatus = status;
-                    shell.batteryCharging = (status === "Charging" || status === "Full");
-                } else {
-                    var val = parseInt(line);
-                    if (!isNaN(val)) {
-                        shell.hasBattery = true;
-                        shell.batteryPercent = val;
-                    }
-                }
-            }
-        }
-    }
-
-    Process {
-        id: batteryTimeCheck
-        command: ["upower", "-i", "/org/freedesktop/UPower/devices/battery_BAT0"]
-        running: true
-        property bool found: false
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (line.startsWith("time to empty:") || line.startsWith("time to full:")) {
-                    shell.batteryTimeRemaining = line.split(":").slice(1).join(":").trim();
-                    batteryTimeCheck.found = true;
-                }
-            }
-        }
-        onExited: {
-            if (!found) shell.batteryTimeRemaining = "";
-            found = false;
-        }
-    }
-
-    Process {
-        id: batteryPowerCheck
-        command: ["sh", "-c", "cat /sys/class/power_supply/BAT*/power_now 2>/dev/null || (echo CALC && cat /sys/class/power_supply/BAT*/current_now /sys/class/power_supply/BAT*/voltage_now 2>/dev/null)"]
-        running: true
-        property var values: []
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (line === "CALC") {
-                    batteryPowerCheck.values = ["CALC"];
-                } else {
-                    batteryPowerCheck.values.push(line);
-                }
-            }
-        }
-        onExited: {
-            var v = values;
-            if (v.length > 0 && v[0] !== "CALC") {
-                var uw = parseInt(v[0]);
-                if (!isNaN(uw) && uw > 0) {
-                    shell.batteryPowerDraw = (uw / 1000000).toFixed(1) + "W";
-                } else {
-                    shell.batteryPowerDraw = "";
-                }
-            } else if (v.length >= 3 && v[0] === "CALC") {
-                var ua = parseInt(v[1]);
-                var uv = parseInt(v[2]);
-                if (!isNaN(ua) && !isNaN(uv) && ua > 0 && uv > 0) {
-                    shell.batteryPowerDraw = (ua * uv / 1e12).toFixed(1) + "W";
-                } else {
-                    shell.batteryPowerDraw = "";
-                }
-            } else {
-                shell.batteryPowerDraw = "";
-            }
-            values = [];
-        }
-    }
-
-    Process {
-        id: batteryHealthCheck
-        command: ["sh", "-c", "echo DESIGN:$(cat /sys/class/power_supply/BAT*/energy_full_design 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full_design 2>/dev/null) && echo FULL:$(cat /sys/class/power_supply/BAT*/energy_full 2>/dev/null || cat /sys/class/power_supply/BAT*/charge_full 2>/dev/null)"]
-        running: true
-        property int designEnergy: 0
-        property int fullEnergy: 0
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (line.startsWith("DESIGN:")) {
-                    batteryHealthCheck.designEnergy = parseInt(line.substring(7)) || 0;
-                } else if (line.startsWith("FULL:")) {
-                    batteryHealthCheck.fullEnergy = parseInt(line.substring(5)) || 0;
-                }
-            }
-        }
-        onExited: {
-            if (designEnergy > 0 && fullEnergy > 0) {
-                shell.batteryHealthPercent = Math.round(fullEnergy / designEnergy * 100);
-            }
-            designEnergy = 0;
-            fullEnergy = 0;
-        }
-    }
-
-    Process {
         id: brightnessCheck
         command: ["sh", "-c", "brightnessctl -m | head -1"]
         running: true
@@ -636,24 +335,13 @@ ShellRoot {
         }
     }
 
-    AudioController {
-        id: audioCtrl
-        shell: shell
-    }
-
-    Process {
-        id: ethCheck
-        command: ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "device"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var parts = data.toString().split(":");
-                if (parts.length >= 3 && parts[1] === "ethernet" && parts[2] === "connected") {
-                    shell.ethernetConnected = true;
-                    shell.ethernetInterface = parts[0];
-                }
-            }
-        }
+    // Brightness has no D-Bus change signal, so keep polling it, but only
+    // once the startup check has found a backlight.
+    Timer {
+        interval: 5000
+        running: shell.hasBrightness
+        repeat: true
+        onTriggered: brightnessCheck.running = true
     }
 
     Process {
@@ -698,318 +386,6 @@ ShellRoot {
         id: eapConnectionDelete
         property string ssid: ""
         command: ["nmcli", "connection", "delete", ssid]
-    }
-
-    Timer {
-        interval: 5000
-        running: true
-        repeat: true
-        onTriggered: {
-            shell.ethernetConnected = false;
-            shell.ethernetInterface = "";
-            ethCheck.running = true;
-            batCheck.running = true;
-            batteryTimeCheck.running = true;
-            batteryPowerCheck.running = true;
-            batteryHealthCheck.running = true;
-            brightnessCheck.running = true;
-            audioCtrl.refresh();
-            if (shell.activePopup === "volume") audioCtrl.refreshDevices();
-            btCtrl.refresh();
-            cpuCheck.running = true;
-            ramCheck.running = true;
-            tempCheck.running = true;
-            netCheck.running = true;
-            shell.cpuHistory = pushHistory(shell.cpuHistory, shell.cpuPercent, 60);
-            shell.cpuHistoryCount = shell.cpuHistory.length;
-            shell.ramHistory = pushHistory(shell.ramHistory, shell.ramPercent, 60);
-            shell.ramHistoryCount = shell.ramHistory.length;
-            if (shell.hasBattery) {
-                shell.batteryHistory = pushHistory(shell.batteryHistory, shell.batteryPercent, 720);
-                shell.batteryHistoryCount = shell.batteryHistory.length;
-            }
-        }
-    }
-
-    BluetoothController {
-        id: btCtrl
-        shell: shell
-    }
-
-    Process {
-        id: weatherCityLoad
-        command: ["sh", "-c", "cat \"$HOME/.config/quickshell/weather-city\" 2>/dev/null"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var s = data.toString().trim();
-                if (s !== "") shell.weatherCustomCity = s;
-            }
-        }
-    }
-
-    Process {
-        id: weatherCitySave
-        property string city: ""
-        command: ["sh", "-c", "mkdir -p \"$HOME/.config/quickshell\" && printf '%s' \"$1\" > \"$HOME/.config/quickshell/weather-city\"", "sh", city]
-    }
-
-    Process {
-        id: weatherCheck
-        command: shell.weatherCustomCity !== ""
-            ? ["curl", "-sf", "--max-time", "5", "wttr.in/" + encodeURIComponent(shell.weatherCustomCity) + "?format=%C"]
-            : ["curl", "-sf", "--max-time", "5", "wttr.in/?format=%C"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                // wttr.in supplies only the textual condition (drives the icon);
-                // the displayed temperature comes from Open-Meteo's `current`.
-                var cond = data.toString().trim();
-                if (cond !== "") shell.weatherCondition = cond.toLowerCase();
-            }
-        }
-    }
-
-    Timer {
-        interval: 600000
-        running: true
-        repeat: true
-        onTriggered: weatherCheck.running = true
-    }
-
-    // 7-day forecast via Open-Meteo. If a custom city is set, geocode it via
-    // Open-Meteo; otherwise resolve from IP via ipinfo.io.
-    Process {
-        id: weatherForecastCheck
-        command: ["sh", "-c", "enc=\"$1\"; if [ -n \"$enc\" ]; then geo=$(curl -sf --max-time 5 \"https://geocoding-api.open-meteo.com/v1/search?name=$enc&count=1\"); [ -z \"$geo\" ] && exit 0; lat=$(printf '%s' \"$geo\" | grep -oE '\"latitude\":[^,}]*' | head -1 | sed 's/.*://' | tr -d ' '); lon=$(printf '%s' \"$geo\" | grep -oE '\"longitude\":[^,}]*' | head -1 | sed 's/.*://' | tr -d ' '); city=$(printf '%s' \"$geo\" | grep -oE '\"name\":\"[^\"]*\"' | head -1 | sed -E 's/.*\"([^\"]*)\"$/\\1/'); { [ -z \"$lat\" ] || [ -z \"$lon\" ]; } && exit 0; else info=$(curl -sf --max-time 5 https://ipinfo.io/json); [ -z \"$info\" ] && exit 0; loc=$(printf '%s' \"$info\" | grep -oE '\"loc\": *\"[^\"]*\"' | sed -E 's/.*\"([^\"]*)\"$/\\1/'); city=$(printf '%s' \"$info\" | grep -oE '\"city\": *\"[^\"]*\"' | sed -E 's/.*\"([^\"]*)\"$/\\1/'); [ -z \"$loc\" ] && exit 0; lat=${loc%,*}; lon=${loc#*,}; fi; data=$(curl -sf --max-time 5 \"https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant&hourly=relative_humidity_2m,temperature_2m,weather_code&timezone=auto&forecast_days=7\" | tr -d '\\n'); [ -z \"$data\" ] && exit 0; printf '%s|%s\\n' \"$city\" \"$data\"", "sh", shell.weatherCustomCity !== "" ? encodeURIComponent(shell.weatherCustomCity) : ""]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString();
-                var sep = line.indexOf("|");
-                if (sep < 0) return;
-                var city = line.substring(0, sep);
-                var json = line.substring(sep + 1).trim();
-                if (json === "") return;
-                try {
-                    var parsed = JSON.parse(json);
-                    if (!parsed.daily) return;
-                    var d = parsed.daily;
-
-                    // Aggregate hourly humidity into a daily mean keyed by date.
-                    var humByDate = {};
-                    var h = parsed.hourly;
-                    if (h && h.time && h.relative_humidity_2m) {
-                        for (var hi = 0; hi < h.time.length; hi++) {
-                            var dk = h.time[hi].substring(0, 10);
-                            if (!humByDate[dk]) humByDate[dk] = { sum: 0, n: 0 };
-                            humByDate[dk].sum += h.relative_humidity_2m[hi];
-                            humByDate[dk].n += 1;
-                        }
-                    }
-
-                    var days = [];
-                    for (var i = 0; i < d.time.length; i++) {
-                        var bucket = humByDate[d.time[i]];
-                        var humAvg = bucket && bucket.n > 0 ? Math.round(bucket.sum / bucket.n) : null;
-                        days.push({
-                            date: d.time[i],
-                            weatherCode: d.weather_code[i],
-                            tempMax: Math.round(d.temperature_2m_max[i]),
-                            tempMin: Math.round(d.temperature_2m_min[i]),
-                            precipChance: d.precipitation_probability_max[i] != null ? d.precipitation_probability_max[i] : 0,
-                            windSpeed: d.wind_speed_10m_max && d.wind_speed_10m_max[i] != null ? Math.round(d.wind_speed_10m_max[i]) : null,
-                            windDir: d.wind_direction_10m_dominant && d.wind_direction_10m_dominant[i] != null ? d.wind_direction_10m_dominant[i] : null,
-                            humidity: humAvg
-                        });
-                    }
-                    // Current temperature comes from Open-Meteo's `current`
-                    // block — the authoritative observation. wttr.in only feeds
-                    // the textual condition (which drives the icon).
-                    if (parsed.current && parsed.current.temperature_2m != null)
-                        shell.weatherTemp = Math.round(parsed.current.temperature_2m) + "°C";
-                    shell.weatherLocationName = city;
-                    shell.weatherForecast = days;
-
-                    // Next 24 hours from now, for the hourly strip.
-                    var hourly = [];
-                    if (h && h.time && h.temperature_2m) {
-                        var n = new Date();
-                        var p2 = function(v) { return (v < 10 ? "0" : "") + v; };
-                        var nowIso = n.getFullYear() + "-" + p2(n.getMonth() + 1) + "-"
-                            + p2(n.getDate()) + "T" + p2(n.getHours());
-                        var start = -1;
-                        for (var si = 0; si < h.time.length; si++) {
-                            if (h.time[si].substring(0, 13) >= nowIso) { start = si; break; }
-                        }
-                        if (start >= 0) {
-                            for (var oi = start; oi < Math.min(start + 24, h.time.length); oi++) {
-                                hourly.push({
-                                    time: h.time[oi],
-                                    hour: parseInt(h.time[oi].substring(11, 13)),
-                                    temp: Math.round(h.temperature_2m[oi]),
-                                    weatherCode: h.weather_code ? h.weather_code[oi] : 0
-                                });
-                            }
-                        }
-                    }
-                    shell.weatherHourly = hourly;
-                } catch(e) {}
-            }
-        }
-    }
-
-    Timer {
-        interval: 3600000
-        running: true
-        repeat: true
-        onTriggered: weatherForecastCheck.running = true
-    }
-
-    Process {
-        id: cpuCheck
-        command: ["sh", "-c", "head -1 /proc/stat"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                var parts = line.split(/\s+/);
-                if (parts.length < 5) return;
-                var idle = parseInt(parts[4]) + (parseInt(parts[5]) || 0);
-                var total = 0;
-                for (var i = 1; i < parts.length; i++) total += parseInt(parts[i]) || 0;
-                if (shell.cpuPrevTotal > 0) {
-                    var diffIdle = idle - shell.cpuPrevIdle;
-                    var diffTotal = total - shell.cpuPrevTotal;
-                    if (diffTotal > 0) {
-                        shell.cpuPercent = Math.round((1 - diffIdle / diffTotal) * 100);
-                    }
-                }
-                shell.cpuPrevIdle = idle;
-                shell.cpuPrevTotal = total;
-            }
-        }
-    }
-
-    Process {
-        id: ramCheck
-        command: ["sh", "-c", "grep -E '^(MemTotal|MemAvailable):' /proc/meminfo"]
-        running: true
-        property real memTotal: 0
-        property real memAvail: 0
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (line.startsWith("MemTotal:")) {
-                    ramCheck.memTotal = parseInt(line.split(/\s+/)[1]) || 0;
-                } else if (line.startsWith("MemAvailable:")) {
-                    ramCheck.memAvail = parseInt(line.split(/\s+/)[1]) || 0;
-                }
-            }
-        }
-        onExited: {
-            if (memTotal > 0) {
-                shell.ramTotalGb = Math.round(memTotal / 1048576 * 10) / 10;
-                var used = memTotal - memAvail;
-                shell.ramUsedGb = Math.round(used / 1048576 * 10) / 10;
-                shell.ramPercent = Math.round(used / memTotal * 100);
-            }
-            memTotal = 0;
-            memAvail = 0;
-        }
-    }
-
-    Process {
-        id: tempCheck
-        // Desktop AMD boards often expose no ACPI thermal zones; fall back to
-        // the CPU hwmon driver, matched by name since hwmon indices aren't stable.
-        command: ["sh", "-c", "t=$(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -rn | head -1); if [ -z \"$t\" ]; then for h in /sys/class/hwmon/hwmon*; do case $(cat $h/name) in k10temp|zenpower|coretemp) t=$(cat $h/temp1_input); break;; esac; done; fi; echo $t"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var val = parseInt(data.toString().trim());
-                if (!isNaN(val)) shell.cpuTemp = Math.round(val / 1000);
-            }
-        }
-    }
-
-    Process {
-        id: diskCheck
-        command: ["df", "-h", "/"]
-        running: true
-        property bool headerSkipped: false
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                if (!diskCheck.headerSkipped) { diskCheck.headerSkipped = true; return; }
-                var parts = line.split(/\s+/);
-                if (parts.length >= 5) {
-                    shell.diskTotal = parts[1];
-                    shell.diskUsed = parts[2];
-                    shell.diskPercent = parseInt(parts[4]) || 0;
-                }
-            }
-        }
-        onExited: { headerSkipped = false; }
-    }
-
-    Timer {
-        interval: 60000
-        running: true
-        repeat: true
-        onTriggered: diskCheck.running = true
-    }
-
-    Process {
-        id: netCheck
-        command: ["sh", "-c", "cat /proc/net/dev"]
-        running: true
-        property real accRx: 0
-        property real accTx: 0
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                var idx = line.indexOf(":");
-                if (idx < 0) return;
-                var iface = line.substring(0, idx).trim();
-                if (iface === "lo" || iface.indexOf("docker") === 0
-                    || iface.indexOf("veth") === 0 || iface.indexOf("br-") === 0
-                    || iface.indexOf("virbr") === 0 || iface.indexOf("tun") === 0
-                    || iface.indexOf("tap") === 0) return;
-                var parts = line.substring(idx + 1).trim().split(/\s+/);
-                if (parts.length < 16) return;
-                netCheck.accRx += parseFloat(parts[0]) || 0;
-                netCheck.accTx += parseFloat(parts[8]) || 0;
-            }
-        }
-        onExited: {
-            var now = Date.now() / 1000;
-            if (shell.netPrevTime > 0 && now > shell.netPrevTime) {
-                var dt = now - shell.netPrevTime;
-                var rxR = Math.max(0, (accRx - shell.netPrevRx) / dt);
-                var txR = Math.max(0, (accTx - shell.netPrevTx) / dt);
-                shell.netRxRate = rxR;
-                shell.netTxRate = txR;
-                var rxH = pushHistory(shell.netRxHistory, rxR, 60);
-                var txH = pushHistory(shell.netTxHistory, txR, 60);
-                shell.netRxHistory = rxH;
-                shell.netTxHistory = txH;
-                shell.netHistoryCount = rxH.length;
-                var peak = 1;
-                for (var i = 0; i < rxH.length; i++) {
-                    if (rxH[i] > peak) peak = rxH[i];
-                    if (txH[i] > peak) peak = txH[i];
-                }
-                shell.netRxPeak = peak;
-            }
-            shell.netPrevRx = accRx;
-            shell.netPrevTx = accTx;
-            shell.netPrevTime = now;
-            shell.netRxBytes = accRx;
-            shell.netTxBytes = accTx;
-            accRx = 0;
-            accTx = 0;
-        }
     }
 
     SystemClock {
@@ -1381,7 +757,7 @@ ShellRoot {
                         id: weatherArea
                         property bool hovered: false
 
-                        visible: shell.weatherCondition !== ""
+                        visible: WeatherService.condition !== ""
                         width: weatherRow.implicitWidth + 16
                         height: 22
                         radius: 4
@@ -1400,20 +776,20 @@ ShellRoot {
                                 id: weatherCanvas
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 14
-                                iconType: shell.conditionToIconType(shell.weatherCondition)
+                                iconType: WeatherService.iconType
                                 animTime: shell.weatherAnimTime
                             }
 
                             Text {
-                                text: shell.weatherTemp
+                                text: WeatherService.temp
                                 color: Theme.text
                                 font.pixelSize: Theme.fontTitle
                                 anchors.verticalCenter: parent.verticalCenter
                             }
 
                             Text {
-                                visible: shell.weatherEffectOverride !== ""
-                                text: "(" + (shell.weatherEffectOverride === "none" ? "off" : shell.weatherEffectOverride) + ")"
+                                visible: WeatherService.effectOverride !== ""
+                                text: "(" + (WeatherService.effectOverride === "none" ? "off" : WeatherService.effectOverride) + ")"
                                 color: Theme.textDim
                                 font.pixelSize: Theme.fontLabel
                                 anchors.verticalCenter: parent.verticalCenter
@@ -1429,7 +805,7 @@ ShellRoot {
                             onExited: parent.hovered = false
                             onClicked: function(mouse) {
                                 if (mouse.button === Qt.RightButton) {
-                                    shell.cycleWeatherEffect();
+                                    WeatherService.cycleEffect();
                                 } else {
                                     shell.togglePopup("weather", barWindow.modelData);
                                 }
@@ -1494,8 +870,8 @@ ShellRoot {
                     // === Battery icon ===
                     BarButton {
                         id: batteryButton
-                        visible: shell.hasBattery
-                        pulseWhen: [shell.batteryCharging]
+                        visible: BatteryService.available
+                        pulseWhen: [BatteryService.charging]
                         implicitWidth: 34
                         active: shell.activePopup === "battery"
                         onEntered: {
@@ -1509,8 +885,8 @@ ShellRoot {
                         onClicked: shell.togglePopupFrom(batteryButton, "battery", barWindow.modelData)
                         BatteryIcon {
                             anchors.centerIn: parent
-                            percent: shell.batteryPercent
-                            charging: shell.batteryCharging
+                            percent: BatteryService.percent
+                            charging: BatteryService.charging
                         }
                     }
 
@@ -1524,9 +900,9 @@ ShellRoot {
 
                         SysMonIcon {
                             anchors.centerIn: parent
-                            cpuHistory: shell.cpuHistory
-                            ramHistory: shell.ramHistory
-                            netHistory: shell.netTotalHistory
+                            cpuHistory: SystemStatsService.cpuHistory
+                            ramHistory: SystemStatsService.ramHistory
+                            netHistory: SystemStatsService.netTotalHistory
                         }
                     }
 
@@ -1567,33 +943,30 @@ ShellRoot {
                     // === Volume icon ===
                     BarButton {
                         id: volumeButton
-                        pulseWhen: [shell.volumePercent, shell.volumeMuted]
+                        pulseWhen: [AudioService.volumePercent, AudioService.volumeMuted]
                         implicitWidth: 30
                         active: shell.activePopup === "volume"
                         onClicked: shell.togglePopupFrom(volumeButton, "volume", barWindow.modelData)
-                        onWheel: delta => shell.setVolume(Math.max(0, Math.min(100,
-                            shell.volumePercent + (delta > 0 ? 5 : -5))))
+                        onWheel: delta => AudioService.setVolume(Math.max(0, Math.min(100,
+                            AudioService.volumePercent + (delta > 0 ? 5 : -5))))
                         VolumeIcon {
                             anchors.centerIn: parent
-                            volume: shell.volumePercent
-                            muted: shell.volumeMuted
+                            volume: AudioService.volumePercent
+                            muted: AudioService.volumeMuted
                         }
                     }
 
                     // === Bluetooth icon ===
                     BarButton {
                         id: btButton
-                        visible: shell.hasBluetooth
-                        pulseWhen: [shell.bluetoothPowered]
+                        visible: BluetoothService.available
+                        pulseWhen: [BluetoothService.powered]
                         implicitWidth: 30
                         active: shell.activePopup === "bt"
-                        onClicked: {
-                            shell.togglePopupFrom(btButton, "bt", barWindow.modelData);
-                            if (shell.activePopup === "bt") shell.refreshBluetooth();
-                        }
+                        onClicked: shell.togglePopupFrom(btButton, "bt", barWindow.modelData)
                         BluetoothIcon {
                             anchors.centerIn: parent
-                            powered: shell.bluetoothPowered
+                            powered: BluetoothService.powered
                         }
                     }
 

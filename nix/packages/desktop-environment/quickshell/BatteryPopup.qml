@@ -22,7 +22,7 @@ Variants {
 
     // Large percentage
     Text {
-        text: root.shell.batteryPercent + "%"
+        text: BatteryService.percent + "%"
         color: Theme.text
         font.pixelSize: 28
         font.bold: true
@@ -31,7 +31,7 @@ Variants {
 
     // Status text
     Text {
-        text: root.shell.batteryStatus
+        text: BatteryService.status
         color: Theme.textDim
         font.pixelSize: Theme.fontBody
         anchors.horizontalCenter: parent.horizontalCenter
@@ -45,14 +45,14 @@ Variants {
         color: Theme.surfaceStrong
 
         Rectangle {
-            width: parent.width * root.shell.batteryPercent / 100
+            width: parent.width * BatteryService.percent / 100
             height: parent.height
             radius: 3
             color: {
-                if (root.shell.batteryCharging) return Qt.rgba(0.4, 0.8, 0.4, 0.7);
-                if (root.shell.batteryPercent <= 10) return Qt.rgba(0.9, 0.2, 0.2, 0.9);
-                if (root.shell.batteryPercent <= 25) return Qt.rgba(0.95, 0.5, 0.15, 0.85);
-                if (root.shell.batteryPercent <= 50) return Qt.rgba(0.95, 0.85, 0.2, 0.8);
+                if (BatteryService.charging) return Qt.rgba(0.4, 0.8, 0.4, 0.7);
+                if (BatteryService.percent <= 10) return Qt.rgba(0.9, 0.2, 0.2, 0.9);
+                if (BatteryService.percent <= 25) return Qt.rgba(0.95, 0.5, 0.15, 0.85);
+                if (BatteryService.percent <= 50) return Qt.rgba(0.95, 0.85, 0.2, 0.8);
                 return Qt.rgba(0.4, 0.8, 0.4, 0.7);
             }
 
@@ -62,7 +62,7 @@ Variants {
 
     // Power draw
     RowLayout {
-        visible: root.shell.batteryPowerDraw !== ""
+        visible: BatteryService.powerDraw !== ""
         width: parent.width
 
         Text {
@@ -73,7 +73,7 @@ Variants {
         }
 
         Text {
-            text: root.shell.batteryPowerDraw
+            text: BatteryService.powerDraw
             color: Theme.textDim
             font.pixelSize: Theme.fontLabel
         }
@@ -93,19 +93,19 @@ Variants {
         }
 
         Text {
-            text: root.shell.batteryHealthPercent + "%"
+            text: BatteryService.healthPercent + "%"
             color: Theme.textDim
             font.pixelSize: Theme.fontLabel
         }
     }
 
     SectionSeparator {
-        visible: root.shell.batteryHistoryCount >= 2
+        visible: BatteryService.historyCount >= 2
     }
 
     // History header
     Text {
-        visible: root.shell.batteryHistoryCount >= 2
+        visible: BatteryService.historyCount >= 2
         text: "Last Hour"
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
@@ -113,10 +113,10 @@ Variants {
 
     // Charge history sparkline
     HistoryGraph {
-        visible: root.shell.batteryHistoryCount >= 2
+        visible: BatteryService.historyCount >= 2
         width: parent.width
         height: 60
-        history: root.shell.batteryHistory
+        history: BatteryService.history
         maxPoints: 720
         fillArea: false
         lineColor: Theme.textDim

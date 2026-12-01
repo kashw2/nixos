@@ -13,7 +13,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: root.shell.weatherEffectType !== "none"
+        visible: WeatherService.effectType !== "none"
 
         anchors {
             top: true
@@ -33,8 +33,8 @@ Variants {
 
             property var particles: []
             property var splashes: []
-            property bool isSnow: root.shell.weatherEffectType === "snow"
-            property bool isThunder: root.shell.weatherEffectType === "thunder"
+            property bool isSnow: WeatherService.effectType === "snow"
+            property bool isThunder: WeatherService.effectType === "thunder"
             property int baseParticleCount: isSnow ? 200 : 300
             property real intensityMultiplier: 1.0
             property real intensityTarget: 1.0

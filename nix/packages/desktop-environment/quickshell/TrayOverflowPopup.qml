@@ -54,9 +54,9 @@ Variants {
                     SysMonIcon {
                         anchors.centerIn: parent
                         visible: row.modelData.id === "sysMon"
-                        cpuHistory: root.shell.cpuHistory
-                        ramHistory: root.shell.ramHistory
-                        netHistory: root.shell.netTotalHistory
+                        cpuHistory: SystemStatsService.cpuHistory
+                        ramHistory: SystemStatsService.ramHistory
+                        netHistory: SystemStatsService.netTotalHistory
                     }
 
                     BrightnessIcon {

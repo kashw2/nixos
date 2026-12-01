@@ -24,11 +24,7 @@
         package = inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default;
         runtimePkgs = [
           pkgs.networkmanager
-          pkgs.bluez
           pkgs.jq
-          pkgs.curl
-          pkgs.upower
-          pkgs.pipewire
           pkgs.playerctl
           pkgs.fd
           pkgs.chroma

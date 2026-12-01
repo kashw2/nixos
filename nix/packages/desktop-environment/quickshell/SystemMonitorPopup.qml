@@ -28,7 +28,7 @@ Variants {
             Layout.fillWidth: true
         }
         Text {
-            text: root.shell.cpuPercent + "%"
+            text: SystemStatsService.cpuPercent + "%"
             color: Theme.text
             font.pixelSize: Theme.fontLabel
             font.bold: true
@@ -42,21 +42,21 @@ Variants {
         color: Theme.surfaceStrong
 
         Rectangle {
-            width: parent.width * root.shell.cpuPercent / 100
+            width: parent.width * SystemStatsService.cpuPercent / 100
             height: parent.height
             radius: 3
-            color: root.shell.cpuPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                 : root.shell.cpuPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
+            color: SystemStatsService.cpuPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
+                 : SystemStatsService.cpuPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
                  : Qt.rgba(0.4, 0.8, 0.4, 0.7)
             Behavior on width { NumberAnimation { duration: 300 } }
         }
     }
 
     HistoryGraph {
-        visible: root.shell.cpuHistoryCount >= 2
+        visible: SystemStatsService.cpuHistoryCount >= 2
         width: parent.width
         height: 40
-        history: root.shell.cpuHistory
+        history: SystemStatsService.cpuHistory
         lineColor: Theme.graphCpu
     }
 
@@ -71,7 +71,7 @@ Variants {
             Layout.fillWidth: true
         }
         Text {
-            text: root.shell.ramUsedGb + " / " + root.shell.ramTotalGb + " GB (" + root.shell.ramPercent + "%)"
+            text: SystemStatsService.ramUsedGb + " / " + SystemStatsService.ramTotalGb + " GB (" + SystemStatsService.ramPercent + "%)"
             color: Theme.text
             font.pixelSize: Theme.fontLabel
             font.bold: true
@@ -85,21 +85,21 @@ Variants {
         color: Theme.surfaceStrong
 
         Rectangle {
-            width: parent.width * root.shell.ramPercent / 100
+            width: parent.width * SystemStatsService.ramPercent / 100
             height: parent.height
             radius: 3
-            color: root.shell.ramPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                 : root.shell.ramPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
+            color: SystemStatsService.ramPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
+                 : SystemStatsService.ramPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
                  : Qt.rgba(0.3, 0.6, 0.9, 0.7)
             Behavior on width { NumberAnimation { duration: 300 } }
         }
     }
 
     HistoryGraph {
-        visible: root.shell.ramHistoryCount >= 2
+        visible: SystemStatsService.ramHistoryCount >= 2
         width: parent.width
         height: 40
-        history: root.shell.ramHistory
+        history: SystemStatsService.ramHistory
         lineColor: Qt.rgba(0.3, 0.6, 0.9, 0.8)
     }
 
@@ -114,9 +114,9 @@ Variants {
             Layout.fillWidth: true
         }
         Text {
-            text: root.shell.cpuTemp + "\u00b0C"
-            color: root.shell.cpuTemp > 85 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                 : root.shell.cpuTemp > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
+            text: SystemStatsService.cpuTemp + "\u00b0C"
+            color: SystemStatsService.cpuTemp > 85 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
+                 : SystemStatsService.cpuTemp > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
                  : Theme.text
             font.pixelSize: Theme.fontLabel
             font.bold: true
@@ -134,7 +134,7 @@ Variants {
             Layout.fillWidth: true
         }
         Text {
-            text: root.shell.diskUsed + " / " + root.shell.diskTotal + " (" + root.shell.diskPercent + "%)"
+            text: SystemStatsService.diskUsed + " / " + SystemStatsService.diskTotal + " (" + SystemStatsService.diskPercent + "%)"
             color: Theme.text
             font.pixelSize: Theme.fontLabel
             font.bold: true
@@ -148,11 +148,11 @@ Variants {
         color: Theme.surfaceStrong
 
         Rectangle {
-            width: parent.width * root.shell.diskPercent / 100
+            width: parent.width * SystemStatsService.diskPercent / 100
             height: parent.height
             radius: 3
-            color: root.shell.diskPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                 : root.shell.diskPercent > 80 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
+            color: SystemStatsService.diskPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
+                 : SystemStatsService.diskPercent > 80 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
                  : Qt.rgba(0.6, 0.5, 0.8, 0.7)
             Behavior on width { NumberAnimation { duration: 300 } }
         }
@@ -174,14 +174,14 @@ Variants {
         width: parent.width
         spacing: 8
         Text {
-            text: "\u2193 " + root.shell.formatBytesPerSec(root.shell.netRxRate)
+            text: "\u2193 " + SystemStatsService.formatBytesPerSec(SystemStatsService.netRxRate)
             color: Qt.rgba(0.4, 0.8, 0.4, 1.0)
             font.pixelSize: Theme.fontLabel
             font.bold: true
             Layout.fillWidth: true
         }
         Text {
-            text: "\u2191 " + root.shell.formatBytesPerSec(root.shell.netTxRate)
+            text: "\u2191 " + SystemStatsService.formatBytesPerSec(SystemStatsService.netTxRate)
             color: Qt.rgba(0.95, 0.6, 0.3, 1.0)
             font.pixelSize: Theme.fontLabel
             font.bold: true
@@ -190,12 +190,12 @@ Variants {
     }
 
     HistoryGraph {
-        visible: root.shell.netHistoryCount >= 2
+        visible: SystemStatsService.netHistoryCount >= 2
         width: parent.width
         height: 40
-        history: root.shell.netRxHistory
-        secondaryHistory: root.shell.netTxHistory
-        maxValue: root.shell.netRxPeak
+        history: SystemStatsService.netRxHistory
+        secondaryHistory: SystemStatsService.netTxHistory
+        maxValue: SystemStatsService.netRxPeak
         lineColor: Qt.rgba(0.4, 0.8, 0.4, 0.9)
         secondaryColor: Qt.rgba(0.95, 0.6, 0.3, 0.9)
     }
