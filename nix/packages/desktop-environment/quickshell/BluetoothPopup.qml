@@ -7,7 +7,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("bt")
 
     BasePopup {
         shell: root.shell

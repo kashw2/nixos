@@ -7,7 +7,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("media")
 
     function fmtTime(seconds) {
         if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";

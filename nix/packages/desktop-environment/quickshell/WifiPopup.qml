@@ -8,7 +8,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("wifi")
 
     function connectPsk(network) {
         if (root.shell.passwordInput.length === 0) return;

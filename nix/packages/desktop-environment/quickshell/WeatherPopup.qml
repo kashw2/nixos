@@ -5,7 +5,7 @@ import "."
 Variants {
     id: root
     required property var shell
-    model: Quickshell.screens
+    model: root.shell.popupScreens("weather")
 
     // Tinted backdrop color, derived from the current condition. Subtle so the
     // content still reads cleanly; the alpha keeps it translucent like other popups.

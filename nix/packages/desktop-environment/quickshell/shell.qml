@@ -242,9 +242,41 @@ ShellRoot {
         brightnessSet.running = true;
     }
 
-    function openPopup(name, screen) {
+    // Popups are only built while open: each popup's Variants uses
+    // popupScreens() as its model. One that was just closed or replaced
+    // lingers until its fade-out ends and it reports back via popupHidden().
+    property var lingeringPopups: []
+
+    function setPopup(name, screen) {
+        var oldName = shell.activePopup;
+        var oldScreen = shell.activePopupScreen;
+        // Drop the popup being opened, in case it's reopened mid fade-out.
+        var kept = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
+        if (oldName !== "" && oldScreen && (oldName !== name || oldScreen !== screen)) {
+            kept = kept.filter(l => l.name !== oldName || l.screen !== oldScreen);
+            kept.push({ name: oldName, screen: oldScreen });
+        }
+        shell.lingeringPopups = kept;
         shell.activePopup = name;
         shell.activePopupScreen = screen;
+    }
+
+    function popupScreens(name) {
+        var out = [];
+        if (shell.activePopup === name && shell.activePopupScreen) out.push(shell.activePopupScreen);
+        for (var i = 0; i < shell.lingeringPopups.length; i++) {
+            var l = shell.lingeringPopups[i];
+            if (l.name === name && l.screen && out.indexOf(l.screen) === -1) out.push(l.screen);
+        }
+        return out;
+    }
+
+    function popupHidden(name, screen) {
+        shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
+    }
+
+    function openPopup(name, screen) {
+        shell.setPopup(name, screen);
     }
 
     function focusedScreen() {
@@ -266,17 +298,12 @@ ShellRoot {
     }
 
     function togglePopup(name, screen) {
-        if (shell.activePopup === name) {
-            shell.activePopup = "";
-            shell.activePopupScreen = null;
-        } else {
-            openPopup(name, screen);
-        }
+        if (shell.activePopup === name) shell.setPopup("", null);
+        else shell.setPopup(name, screen);
     }
 
     function closePopup() {
-        shell.activePopup = "";
-        shell.activePopupScreen = null;
+        shell.setPopup("", null);
     }
 
     function startEapConnection(ssid, identity, password) {
