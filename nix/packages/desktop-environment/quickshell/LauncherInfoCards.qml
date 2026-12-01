@@ -257,7 +257,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSize: 34
                         iconType: WeatherService.iconType
-                        animTime: root.shell.weatherAnimTime
+                        animTime: AnimClock.time
                     }
 
                     Column {
@@ -316,7 +316,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     iconSize: 22
                                     iconType: WeatherService.weatherCodeToIconType(forecastCell.modelData.weatherCode)
-                                    animTime: root.shell.weatherAnimTime + forecastCell.index * 0.37
+                                    animTime: AnimClock.time + forecastCell.index * 0.37
                                 }
 
                                 Text {
@@ -363,7 +363,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 18
                                 iconType: WeatherService.weatherCodeToIconType(dayRow.modelData.weatherCode)
-                                animTime: root.shell.weatherAnimTime + dayRow.index * 0.37
+                                animTime: AnimClock.time + dayRow.index * 0.37
                             }
 
                             Text {
@@ -489,7 +489,7 @@ Item {
                             iconSize: 26
                             iconType: mediaCard.isPlaying ? "playing" : "paused"
                             iconColor: Theme.iconDim
-                            animTime: root.shell.weatherAnimTime
+                            animTime: AnimClock.time
                         }
                     }
 

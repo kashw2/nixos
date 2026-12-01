@@ -73,16 +73,6 @@ ShellRoot {
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
     Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
 
-    // Shared animation clock for animated icons: the bar's weather, media
-    // and idle icons, plus the weather popup and launcher cards.
-    property real weatherAnimTime: 0
-    Timer {
-        interval: 50
-        running: true
-        repeat: true
-        onTriggered: shell.weatherAnimTime += 0.05
-    }
-
     // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
     property string preferredMprisPlayerDbusName: ""
 
@@ -677,7 +667,7 @@ ShellRoot {
                                 iconColor: shell.mediaAccent
                                 iconType: !shell.mprisPlayer ? "stopped"
                                     : shell.mprisPlayer.isPlaying ? "playing" : "paused"
-                                animTime: shell.weatherAnimTime
+                                animTime: AnimClock.time
                             }
 
                             Item {
@@ -834,7 +824,7 @@ ShellRoot {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 14
                                 iconType: WeatherService.iconType
-                                animTime: shell.weatherAnimTime
+                                animTime: AnimClock.time
                             }
 
                             Text {
@@ -993,7 +983,7 @@ ShellRoot {
                             anchors.centerIn: parent
                             inhibited: shell.idleInhibited
                             iconColor: shell.idleInhibited ? Theme.accent : Theme.iconPrimary
-                            steam: shell.weatherAnimTime
+                            steam: AnimClock.time
                         }
                     }
 
@@ -1138,7 +1128,7 @@ ShellRoot {
     NotificationCenter { shell: shell }
 
     // Weather forecast popup - one per screen
-    WeatherPopup { shell: shell }
+    WeatherPopup {}
 
     // Media player popup - one per screen
     MediaPlayerPopup { shell: shell }

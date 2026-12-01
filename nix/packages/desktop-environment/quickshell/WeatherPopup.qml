@@ -4,7 +4,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     model: Popups.popupScreens("weather")
 
     // Tinted backdrop color, derived from the current condition. Subtle so the
@@ -32,7 +31,7 @@ Variants {
         backdrop: Component {
             WeatherBackdrop {
                 iconType: WeatherService.iconType
-                phase: root.shell.weatherAnimTime
+                phase: AnimClock.time
                 cornerRadius: 12
             }
         }
