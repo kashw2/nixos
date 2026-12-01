@@ -13,45 +13,12 @@ import QtQuick.Layouts
 import "."
 
 // Root of the shell: idle inhibit, notifications and the bar. Audio,
-// battery, brightness, Bluetooth, system stats and weather live in the
-// *Service.qml singletons, and which popup is open in Popups.qml.
+// battery, brightness, Bluetooth, network, system stats and weather live in
+// the *Service.qml singletons, and which popup is open in Popups.qml.
 ShellRoot {
     id: shell
 
     property bool showFullDate: true
-    property string selectedNetworkName: ""
-    property string passwordInput: ""
-    property string eapIdentityInput: ""
-    property string eapPasswordInput: ""
-    property bool eapConnecting: false
-    property string eapError: ""
-
-    property var wifiDev: {
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi) return devs[i];
-        }
-        return null;
-    }
-
-    property var connectedNetwork: {
-        if (!wifiDev) return null;
-        var nets = wifiDev.networks.values;
-        for (var i = 0; i < nets.length; i++) {
-            if (nets[i].connected) return nets[i];
-        }
-        return null;
-    }
-
-    readonly property var wiredDev: {
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wired && devs[i].connected) return devs[i];
-        }
-        return null;
-    }
-    readonly property bool ethernetConnected: wiredDev !== null
-    readonly property string ethernetInterface: wiredDev ? wiredDev.name : ""
 
     property bool idleInhibited: false
 
@@ -260,18 +227,6 @@ ShellRoot {
         function onLowBattery(threshold) { shell.showBatteryNotification(threshold); }
     }
 
-    function startEapConnection(ssid, identity, password) {
-        // Random v4 UUID for the new profile; it only has to be unique.
-        eapConnectionAdd.uuid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
-            var r = Math.floor(Math.random() * 16);
-            return (c === "x" ? r : (r & 3) | 8).toString(16);
-        });
-        eapConnectionAdd.ssid = ssid;
-        eapConnectionAdd.identity = identity;
-        eapPasswordSet.password = password;
-        eapConnectionAdd.running = true;
-    }
-
     NotificationServer {
         id: notifServer
         keepOnReload: true
@@ -295,83 +250,6 @@ ShellRoot {
         id: toastTimer
         interval: 5000
         onTriggered: shell.toastVisible = false
-    }
-
-    // The profile is created without its password, which is then set over
-    // nmcli's stdin: other users can read a process's arguments from
-    // /proc/<pid>/cmdline, but not its stdin. Every step names the profile by
-    // UUID, so one that shares its name is never touched.
-    Process {
-        id: eapConnectionAdd
-        property string uuid: ""
-        property string ssid: ""
-        property string identity: ""
-        command: ["nmcli", "connection", "add", "type", "wifi", "connection.uuid", uuid, "con-name", ssid, "ssid", ssid, "wifi-sec.key-mgmt", "wpa-eap", "802-1x.eap", "peap", "802-1x.phase2-auth", "mschapv2", "802-1x.identity", identity]
-        onExited: (code, status) => {
-            if (code === 0) {
-                eapPasswordSet.uuid = uuid;
-                eapPasswordSet.stdinEnabled = true;
-                eapPasswordSet.running = true;
-            } else {
-                eapPasswordSet.password = "";
-                shell.eapError = "Failed to create connection profile";
-                shell.eapConnecting = false;
-            }
-        }
-    }
-
-    Process {
-        id: eapPasswordSet
-        property string uuid: ""
-        property string password: ""
-        command: ["nmcli", "connection", "edit", "uuid", uuid]
-        // `set` without a value makes nmcli prompt for it and take the next
-        // line verbatim; an inline value would lose surrounding spaces.
-        // stdin is then closed, so if nmcli wants more input it fails
-        // instead of waiting.
-        onStarted: {
-            write("set 802-1x.password\n" + password + "\nsave\nquit\n");
-            password = "";
-            stdinEnabled = false;
-        }
-        onExited: (code, status) => {
-            if (code === 0) {
-                eapConnectionUp.uuid = uuid;
-                eapConnectionUp.running = true;
-            } else {
-                shell.eapError = "Failed to create connection profile";
-                shell.eapConnecting = false;
-                eapConnectionDelete.uuid = uuid;
-                eapConnectionDelete.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: eapConnectionUp
-        property string uuid: ""
-        command: ["nmcli", "connection", "up", "uuid", uuid]
-        onExited: (code, status) => {
-            if (code === 0) {
-                shell.selectedNetworkName = "";
-                shell.eapIdentityInput = "";
-                shell.eapPasswordInput = "";
-                shell.eapError = "";
-                shell.eapConnecting = false;
-                Popups.closePopup();
-            } else {
-                shell.eapError = "Authentication failed";
-                shell.eapConnecting = false;
-                eapConnectionDelete.uuid = uuid;
-                eapConnectionDelete.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: eapConnectionDelete
-        property string uuid: ""
-        command: ["nmcli", "connection", "delete", "uuid", uuid]
     }
 
     SystemClock {
@@ -957,24 +835,24 @@ ShellRoot {
                     // === Right: WiFi icon ===
                     BarButton {
                         id: wifiButton
-                        pulseWhen: [shell.ethernetConnected, shell.connectedNetwork]
+                        pulseWhen: [NetworkService.ethernetConnected, NetworkService.connectedNetwork]
                         implicitWidth: 30
                         active: Popups.activePopup === "wifi"
                         onClicked: {
                             Popups.togglePopupFrom(wifiButton, "wifi", barWindow.modelData);
-                            if (Popups.activePopup === "wifi" && shell.wifiDev) shell.wifiDev.scannerEnabled = true;
-                            shell.selectedNetworkName = "";
-                            shell.passwordInput = "";
+                            if (Popups.activePopup === "wifi" && NetworkService.wifiDev) NetworkService.wifiDev.scannerEnabled = true;
+                            NetworkService.selectedNetworkName = "";
+                            NetworkService.passwordInput = "";
                         }
                         WifiIcon {
                             anchors.centerIn: parent
-                            visible: !shell.ethernetConnected
+                            visible: !NetworkService.ethernetConnected
                             wifiEnabled: Networking.wifiEnabled
                         }
 
                         EthernetIcon {
                             anchors.centerIn: parent
-                            visible: shell.ethernetConnected
+                            visible: NetworkService.ethernetConnected
                             active: Networking.wifiEnabled
                         }
                     }
@@ -1035,7 +913,7 @@ ShellRoot {
     }
 
     // WiFi popup - one per screen
-    WifiPopup { shell: shell }
+    WifiPopup {}
 
     // Bluetooth popup - one per screen
     BluetoothPopup {}

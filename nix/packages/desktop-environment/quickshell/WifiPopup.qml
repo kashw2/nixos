@@ -7,36 +7,35 @@ import "."
 
 Variants {
     id: root
-    required property var shell
     model: Popups.popupScreens("wifi")
 
     function connectPsk(network) {
-        if (root.shell.passwordInput.length === 0) return;
-        network.connectWithPsk(root.shell.passwordInput);
-        root.shell.selectedNetworkName = "";
-        root.shell.passwordInput = "";
+        if (NetworkService.passwordInput.length === 0) return;
+        network.connectWithPsk(NetworkService.passwordInput);
+        NetworkService.selectedNetworkName = "";
+        NetworkService.passwordInput = "";
         Popups.closePopup();
     }
 
     function connectEap(network) {
-        if (root.shell.eapIdentityInput.length === 0
-            || root.shell.eapPasswordInput.length === 0
-            || root.shell.eapConnecting) return;
-        root.shell.eapConnecting = true;
-        root.shell.eapError = "";
-        root.shell.startEapConnection(network.name, root.shell.eapIdentityInput, root.shell.eapPasswordInput);
+        if (NetworkService.eapIdentityInput.length === 0
+            || NetworkService.eapPasswordInput.length === 0
+            || NetworkService.eapConnecting) return;
+        NetworkService.eapConnecting = true;
+        NetworkService.eapError = "";
+        NetworkService.startEapConnection(network.name, NetworkService.eapIdentityInput, NetworkService.eapPasswordInput);
     }
 
     BasePopup {
         popupName: "wifi"
 
         onCleared: {
-            root.shell.selectedNetworkName = "";
-            root.shell.passwordInput = "";
-            root.shell.eapIdentityInput = "";
-            root.shell.eapPasswordInput = "";
-            root.shell.eapError = "";
-            root.shell.eapConnecting = false;
+            NetworkService.selectedNetworkName = "";
+            NetworkService.passwordInput = "";
+            NetworkService.eapIdentityInput = "";
+            NetworkService.eapPasswordInput = "";
+            NetworkService.eapError = "";
+            NetworkService.eapConnecting = false;
         }
 
     HeaderWithToggle {
@@ -53,11 +52,11 @@ Variants {
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         font.bold: true
-        visible: root.shell.ethernetConnected
+        visible: NetworkService.ethernetConnected
     }
 
     Rectangle {
-        visible: root.shell.ethernetConnected
+        visible: NetworkService.ethernetConnected
         width: parent.width
         height: 36
         radius: 6
@@ -72,7 +71,7 @@ Variants {
             spacing: 8
 
             Text {
-                text: root.shell.ethernetInterface ? root.shell.ethernetInterface : "Ethernet"
+                text: NetworkService.ethernetInterface ? NetworkService.ethernetInterface : "Ethernet"
                 color: Theme.text
                 font.pixelSize: Theme.fontTitle
                 font.bold: true
@@ -94,7 +93,7 @@ Variants {
     }
 
     SectionSeparator {
-        visible: root.shell.ethernetConnected
+        visible: NetworkService.ethernetConnected
         color: Theme.surfaceSubtle
     }
 
@@ -104,11 +103,11 @@ Variants {
         color: Theme.textDim
         font.pixelSize: Theme.fontLabel
         font.bold: true
-        visible: Networking.wifiEnabled && root.shell.connectedNetwork !== null
+        visible: Networking.wifiEnabled && NetworkService.connectedNetwork !== null
     }
 
     Rectangle {
-        visible: Networking.wifiEnabled && root.shell.connectedNetwork !== null
+        visible: Networking.wifiEnabled && NetworkService.connectedNetwork !== null
         width: parent.width
         height: 36
         radius: 6
@@ -123,7 +122,7 @@ Variants {
             spacing: 8
 
             Text {
-                text: root.shell.connectedNetwork ? root.shell.connectedNetwork.name : ""
+                text: NetworkService.connectedNetwork ? NetworkService.connectedNetwork.name : ""
                 color: Theme.text
                 font.pixelSize: Theme.fontTitle
                 font.bold: true
@@ -131,7 +130,7 @@ Variants {
             }
 
             Text {
-                text: root.shell.connectedNetwork ? Math.round(root.shell.connectedNetwork.signalStrength * 100) + "%" : ""
+                text: NetworkService.connectedNetwork ? Math.round(NetworkService.connectedNetwork.signalStrength * 100) + "%" : ""
                 color: Theme.textDim
                 font.pixelSize: Theme.fontLabel
             }
@@ -145,7 +144,7 @@ Variants {
     }
 
     SectionSeparator {
-        visible: Networking.wifiEnabled && root.shell.connectedNetwork !== null
+        visible: Networking.wifiEnabled && NetworkService.connectedNetwork !== null
         color: Theme.surfaceSubtle
     }
 
@@ -173,7 +172,7 @@ Variants {
             spacing: 2
 
             Repeater {
-                model: root.shell.wifiDev ? root.shell.wifiDev.networks : []
+                model: NetworkService.wifiDev ? NetworkService.wifiDev.networks : []
 
                 delegate: Column {
                     required property var modelData
@@ -183,7 +182,7 @@ Variants {
                     Rectangle {
                         id: netItem
                         property bool hovered: false
-                        property bool isSelected: root.shell.selectedNetworkName === modelData.name
+                        property bool isSelected: NetworkService.selectedNetworkName === modelData.name
 
                         width: parent.width
                         height: 36
@@ -231,15 +230,15 @@ Variants {
                                     modelData.connect();
                                     Popups.closePopup();
                                 } else if (modelData.security === WifiSecurityType.WpaEap || modelData.security === WifiSecurityType.Wpa2Eap) {
-                                    root.shell.selectedNetworkName = modelData.name;
-                                    root.shell.eapIdentityInput = "";
-                                    root.shell.eapPasswordInput = "";
-                                    root.shell.eapError = "";
-                                    root.shell.eapConnecting = false;
+                                    NetworkService.selectedNetworkName = modelData.name;
+                                    NetworkService.eapIdentityInput = "";
+                                    NetworkService.eapPasswordInput = "";
+                                    NetworkService.eapError = "";
+                                    NetworkService.eapConnecting = false;
                                     eapIdentityField.forceActiveFocus();
                                 } else {
-                                    root.shell.selectedNetworkName = modelData.name;
-                                    root.shell.passwordInput = "";
+                                    NetworkService.selectedNetworkName = modelData.name;
+                                    NetworkService.passwordInput = "";
                                     pskField.forceActiveFocus();
                                 }
                             }
@@ -248,7 +247,7 @@ Variants {
 
                     // Password input row
                     Rectangle {
-                        visible: root.shell.selectedNetworkName === modelData.name && !modelData.known && modelData.security !== WifiSecurityType.WpaEap && modelData.security !== WifiSecurityType.Wpa2Eap
+                        visible: NetworkService.selectedNetworkName === modelData.name && !modelData.known && modelData.security !== WifiSecurityType.WpaEap && modelData.security !== WifiSecurityType.Wpa2Eap
                         width: parent.width
                         height: visible ? 36 : 0
                         radius: 6
@@ -265,7 +264,7 @@ Variants {
                             InputField {
                                 Layout.fillWidth: true
                                 echoMode: TextInput.Password
-                                onTextChanged: root.shell.passwordInput = text
+                                onTextChanged: NetworkService.passwordInput = text
                                 onAccepted: root.connectPsk(modelData)
                             }
 
@@ -278,7 +277,7 @@ Variants {
 
                     // EAP credentials form
                     Rectangle {
-                        visible: root.shell.selectedNetworkName === modelData.name && !modelData.known && (modelData.security === WifiSecurityType.WpaEap || modelData.security === WifiSecurityType.Wpa2Eap)
+                        visible: NetworkService.selectedNetworkName === modelData.name && !modelData.known && (modelData.security === WifiSecurityType.WpaEap || modelData.security === WifiSecurityType.Wpa2Eap)
                         width: parent.width
                         height: visible ? eapColumn.implicitHeight + 16 : 0
                         radius: 6
@@ -299,7 +298,7 @@ Variants {
                             InputField {
                                 width: parent.width
                                 placeholder: "Identity"
-                                onTextChanged: root.shell.eapIdentityInput = text
+                                onTextChanged: NetworkService.eapIdentityInput = text
                                 onAccepted: eapPasswordField.focusInput()
                             }
 
@@ -309,7 +308,7 @@ Variants {
                                 width: parent.width
                                 echoMode: TextInput.Password
                                 placeholder: "Password"
-                                onTextChanged: root.shell.eapPasswordInput = text
+                                onTextChanged: NetworkService.eapPasswordInput = text
                                 onAccepted: root.connectEap(modelData)
                             }
 
@@ -319,7 +318,7 @@ Variants {
                                 spacing: 6
 
                                 Text {
-                                    visible: root.shell.eapConnecting
+                                    visible: NetworkService.eapConnecting
                                     text: "Connecting..."
                                     color: Theme.textDim
                                     font.pixelSize: Theme.fontLabel
@@ -327,21 +326,21 @@ Variants {
                                 }
 
                                 Text {
-                                    visible: root.shell.eapError !== "" && !root.shell.eapConnecting
-                                    text: root.shell.eapError
+                                    visible: NetworkService.eapError !== "" && !NetworkService.eapConnecting
+                                    text: NetworkService.eapError
                                     color: "#ff6b6b"
                                     font.pixelSize: Theme.fontLabel
                                     Layout.fillWidth: true
                                 }
 
                                 Item {
-                                    visible: !root.shell.eapConnecting && root.shell.eapError === ""
+                                    visible: !NetworkService.eapConnecting && NetworkService.eapError === ""
                                     Layout.fillWidth: true
                                 }
 
                                 ActionButton {
                                     label: "Connect"
-                                    busy: root.shell.eapConnecting
+                                    busy: NetworkService.eapConnecting
                                     onClicked: root.connectEap(modelData)
                                 }
                             }
@@ -354,7 +353,7 @@ Variants {
 
     // WiFi disabled message
     Text {
-        visible: root.shell.wifiDev !== null && !Networking.wifiEnabled
+        visible: NetworkService.wifiDev !== null && !Networking.wifiEnabled
         text: "WiFi is disabled"
         color: Theme.textDim
         font.pixelSize: Theme.fontBody
@@ -362,7 +361,7 @@ Variants {
 
     // No wifi device message
     Text {
-        visible: root.shell.wifiDev === null
+        visible: NetworkService.wifiDev === null
         text: "No WiFi adapter found"
         color: Theme.textDim
         font.pixelSize: Theme.fontBody
