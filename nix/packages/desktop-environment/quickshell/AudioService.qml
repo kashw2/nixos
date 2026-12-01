@@ -73,13 +73,23 @@ Singleton {
     property real micLevel: 0
 
     PwNodePeakMonitor {
+        id: micPeak
         node: root.source
         enabled: root.meterEnabled && root.source !== null
-        onPeakChanged: {
-            var v = Math.min(1, peak);
+        onEnabledChanged: if (!enabled) root.micLevel = 0
+    }
+
+    // `peak` updates per audio buffer (~47 Hz) on a cube-root scale and only
+    // signals on change. Sample it at 10 Hz and cube it back to a linear
+    // level so the meter's scale and decay match the old pw-cat meter.
+    Timer {
+        interval: 100
+        repeat: true
+        running: micPeak.enabled
+        onTriggered: {
+            var v = Math.min(1, Math.pow(micPeak.peak, 3));
             // Fast attack, gentle decay so the meter feels analog.
             root.micLevel = v > root.micLevel ? v : root.micLevel * 0.7 + v * 0.3;
         }
-        onEnabledChanged: if (!enabled) root.micLevel = 0
     }
 }
