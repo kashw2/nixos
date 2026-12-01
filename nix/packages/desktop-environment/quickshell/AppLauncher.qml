@@ -578,7 +578,6 @@ Variants {
         }
 
         LauncherInfoCards {
-            shell: root.shell
             shown: launcherWindow.shown && launcherWindow.searchText === ""
 
             anchors.horizontalCenter: parent.horizontalCenter

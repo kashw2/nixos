@@ -4,14 +4,13 @@ import "."
 
 Item {
     id: root
-    required property var shell
     property bool shown: false
     property real travel: 40
 
     readonly property int spacing: 10
     readonly property int collapsedHeight: 148
     readonly property int expandedHeight: 320
-    readonly property bool mediaVisible: shell.mprisPlayer !== null
+    readonly property bool mediaVisible: MediaService.mprisPlayer !== null
     readonly property int cardCount: 3 + (mediaVisible ? 1 : 0) + (BatteryService.available ? 1 : 0)
     readonly property real cardWidth: (width - (cardCount - 1) * spacing) / cardCount
 
@@ -453,7 +452,7 @@ Item {
             slot: 2
             visible: root.mediaVisible
 
-            readonly property var player: root.shell.mprisPlayer
+            readonly property var player: MediaService.mprisPlayer
             readonly property bool hasPlayer: player !== null
             readonly property bool isPlaying: hasPlayer && player.isPlaying
 

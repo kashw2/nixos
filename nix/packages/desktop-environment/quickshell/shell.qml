@@ -5,15 +5,14 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Networking
-import Quickshell.Services.Mpris
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "."
 
 // Root of the shell: idle inhibit and the bar. Audio, battery, brightness,
-// Bluetooth, network, notifications, system stats and weather live in the
-// *Service.qml singletons, and which popup is open in Popups.qml.
+// Bluetooth, media, network, notifications, system stats and weather live in
+// the *Service.qml singletons, and which popup is open in Popups.qml.
 ShellRoot {
     id: shell
 
@@ -38,37 +37,6 @@ ShellRoot {
     // Services that should only do work while their popup is open.
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
     Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
-
-    // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
-    property string preferredMprisPlayerDbusName: ""
-
-    readonly property var mprisPlayer: {
-        var players = Mpris.players ? Mpris.players.values : [];
-        if (players.length === 0) return null;
-        if (preferredMprisPlayerDbusName !== "") {
-            for (var i = 0; i < players.length; i++) {
-                if (players[i].dbusName === preferredMprisPlayerDbusName) return players[i];
-            }
-        }
-        for (var j = 0; j < players.length; j++) {
-            if (players[j].isPlaying) return players[j];
-        }
-        return players[0];
-    }
-
-    property color mediaAccent: Theme.accent
-
-    readonly property real mediaProgress: {
-        if (!mprisPlayer || !mprisPlayer.length || mprisPlayer.length <= 0) return 0;
-        return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
-    }
-
-    Timer {
-        interval: 1000
-        running: shell.mprisPlayer !== null
-        repeat: true
-        onTriggered: if (shell.mprisPlayer) shell.mprisPlayer.positionChanged()
-    }
 
     property var launchStats: ({})
 
@@ -157,11 +125,6 @@ ShellRoot {
                 source: shell.wallpaperUrl
                 fallback: "#89b4fa"
                 onDominantChanged: shell.baseAccent = dominant
-            }
-
-            AlbumArtColor {
-                source: shell.mprisPlayer && shell.mprisPlayer.trackArtUrl !== "" ? shell.mprisPlayer.trackArtUrl : ""
-                onDominantChanged: shell.mediaAccent = dominant
             }
 
             Rectangle {
@@ -323,7 +286,7 @@ ShellRoot {
                         id: mediaArea
                         property bool hovered: false
 
-                        visible: shell.mprisPlayer !== null
+                        visible: MediaService.mprisPlayer !== null
                         Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                         Layout.leftMargin: 8
                         implicitWidth: mediaRow.implicitWidth + 16
@@ -339,9 +302,9 @@ ShellRoot {
                             anchors.leftMargin: 8
                             height: 2
                             radius: 1
-                            width: Math.max(0, parent.width - 16) * shell.mediaProgress
-                            color: shell.mediaAccent
-                            visible: shell.mediaProgress > 0
+                            width: Math.max(0, parent.width - 16) * MediaService.mediaProgress
+                            color: MediaService.mediaAccent
+                            visible: MediaService.mediaProgress > 0
                         }
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -354,9 +317,9 @@ ShellRoot {
                             MediaPlayerIcon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 14
-                                iconColor: shell.mediaAccent
-                                iconType: !shell.mprisPlayer ? "stopped"
-                                    : shell.mprisPlayer.isPlaying ? "playing" : "paused"
+                                iconColor: MediaService.mediaAccent
+                                iconType: !MediaService.mprisPlayer ? "stopped"
+                                    : MediaService.mprisPlayer.isPlaying ? "playing" : "paused"
                                 animTime: AnimClock.time
                             }
 
@@ -374,8 +337,8 @@ ShellRoot {
 
                                 Text {
                                     id: mediaTitle
-                                    text: shell.mprisPlayer && shell.mprisPlayer.trackTitle !== ""
-                                        ? shell.mprisPlayer.trackTitle : ""
+                                    text: MediaService.mprisPlayer && MediaService.mprisPlayer.trackTitle !== ""
+                                        ? MediaService.mprisPlayer.trackTitle : ""
                                     color: Theme.text
                                     font.pixelSize: Theme.fontTitle
                                 }
@@ -425,7 +388,7 @@ ShellRoot {
                             onExited: parent.hovered = false
                             onClicked: Popups.togglePopupFrom(mediaArea, "media", barWindow.modelData)
                             onWheel: event => {
-                                var p = shell.mprisPlayer;
+                                var p = MediaService.mprisPlayer;
                                 if (!p || !p.canSeek || !p.length || p.length <= 0) return;
                                 var step = event.angleDelta.y > 0 ? 5 : -5;
                                 p.position = Math.max(0, Math.min(p.length, p.position + step));
@@ -821,7 +784,7 @@ ShellRoot {
     WeatherPopup {}
 
     // Media player popup - one per screen
-    MediaPlayerPopup { shell: shell }
+    MediaPlayerPopup {}
 
     // Notch notification - one per screen
     NotchNotification {}
