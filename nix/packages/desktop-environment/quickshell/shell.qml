@@ -309,9 +309,14 @@ ShellRoot {
     }
 
     function startEapConnection(ssid, identity, password) {
+        // Random v4 UUID for the new profile; it only has to be unique.
+        eapConnectionAdd.uuid = "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, c => {
+            var r = Math.floor(Math.random() * 16);
+            return (c === "x" ? r : (r & 3) | 8).toString(16);
+        });
         eapConnectionAdd.ssid = ssid;
         eapConnectionAdd.identity = identity;
-        eapConnectionAdd.password = password;
+        eapPasswordSet.password = password;
         eapConnectionAdd.running = true;
     }
 
@@ -391,17 +396,23 @@ ShellRoot {
         onTriggered: backlightFile.reload()
     }
 
+    // The profile is created without its password, which is then set over
+    // nmcli's stdin: other users can read a process's arguments from
+    // /proc/<pid>/cmdline, but not its stdin. Every step names the profile by
+    // UUID, so one that shares its name is never touched.
     Process {
         id: eapConnectionAdd
+        property string uuid: ""
         property string ssid: ""
         property string identity: ""
-        property string password: ""
-        command: ["nmcli", "connection", "add", "type", "wifi", "con-name", ssid, "ssid", ssid, "wifi-sec.key-mgmt", "wpa-eap", "802-1x.eap", "peap", "802-1x.phase2-auth", "mschapv2", "802-1x.identity", identity, "802-1x.password", password]
+        command: ["nmcli", "connection", "add", "type", "wifi", "connection.uuid", uuid, "con-name", ssid, "ssid", ssid, "wifi-sec.key-mgmt", "wpa-eap", "802-1x.eap", "peap", "802-1x.phase2-auth", "mschapv2", "802-1x.identity", identity]
         onExited: (code, status) => {
             if (code === 0) {
-                eapConnectionUp.ssid = ssid;
-                eapConnectionUp.running = true;
+                eapPasswordSet.uuid = uuid;
+                eapPasswordSet.stdinEnabled = true;
+                eapPasswordSet.running = true;
             } else {
+                eapPasswordSet.password = "";
                 shell.eapError = "Failed to create connection profile";
                 shell.eapConnecting = false;
             }
@@ -409,9 +420,36 @@ ShellRoot {
     }
 
     Process {
+        id: eapPasswordSet
+        property string uuid: ""
+        property string password: ""
+        command: ["nmcli", "connection", "edit", "uuid", uuid]
+        // `set` without a value makes nmcli prompt for it and take the next
+        // line verbatim; an inline value would lose surrounding spaces.
+        // stdin is then closed, so if nmcli wants more input it fails
+        // instead of waiting.
+        onStarted: {
+            write("set 802-1x.password\n" + password + "\nsave\nquit\n");
+            password = "";
+            stdinEnabled = false;
+        }
+        onExited: (code, status) => {
+            if (code === 0) {
+                eapConnectionUp.uuid = uuid;
+                eapConnectionUp.running = true;
+            } else {
+                shell.eapError = "Failed to create connection profile";
+                shell.eapConnecting = false;
+                eapConnectionDelete.uuid = uuid;
+                eapConnectionDelete.running = true;
+            }
+        }
+    }
+
+    Process {
         id: eapConnectionUp
-        property string ssid: ""
-        command: ["nmcli", "connection", "up", ssid]
+        property string uuid: ""
+        command: ["nmcli", "connection", "up", "uuid", uuid]
         onExited: (code, status) => {
             if (code === 0) {
                 shell.selectedNetworkName = "";
@@ -423,7 +461,7 @@ ShellRoot {
             } else {
                 shell.eapError = "Authentication failed";
                 shell.eapConnecting = false;
-                eapConnectionDelete.ssid = ssid;
+                eapConnectionDelete.uuid = uuid;
                 eapConnectionDelete.running = true;
             }
         }
@@ -431,8 +469,8 @@ ShellRoot {
 
     Process {
         id: eapConnectionDelete
-        property string ssid: ""
-        command: ["nmcli", "connection", "delete", ssid]
+        property string uuid: ""
+        command: ["nmcli", "connection", "delete", "uuid", uuid]
     }
 
     SystemClock {
