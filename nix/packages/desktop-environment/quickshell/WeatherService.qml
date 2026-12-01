@@ -108,8 +108,10 @@ Singleton {
         path: Quickshell.statePath("weather.json")
         printErrors: false
         onAdapterUpdated: writeAdapter()
-        onLoaded: root.init()
-        onLoadFailed: root.init()
+        // Deferred: saving from inside the load handler confuses FileView's
+        // operation tracking and logs a spurious warning.
+        onLoaded: Qt.callLater(root.init, false)
+        onLoadFailed: error => Qt.callLater(root.init, error === FileViewError.FileNotFound)
 
         JsonAdapter {
             id: store
@@ -125,9 +127,11 @@ Singleton {
         printErrors: false
     }
 
-    function init() {
+    // Only migrate when no state file exists yet; otherwise a city the user
+    // reset to "" would be restored from the old file on every start.
+    function init(firstRun) {
         if (initialised) return;
-        if (store.city === "") {
+        if (firstRun) {
             var legacy = legacyCityFile.text().trim();
             if (legacy !== "") store.city = legacy;
         }
