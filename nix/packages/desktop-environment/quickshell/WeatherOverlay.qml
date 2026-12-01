@@ -1,4 +1,5 @@
 import Quickshell
+import Quickshell.Services.UPower
 import QtQuick
 import "."
 
@@ -13,7 +14,10 @@ Variants {
         required property var modelData
         screen: modelData
 
+        // A full-screen canvas redrawn every 16 ms is costly on battery, so it
+        // pauses while unplugged unless an effect was forced via the override.
         visible: WeatherService.effectType !== "none"
+            && (!UPower.onBattery || WeatherService.effectOverride !== "")
 
         anchors {
             top: true
