@@ -60,6 +60,7 @@
               pkgs.gh
               pkgs.infracost
               pkgs.opentofu
+              pkgs.trufflehog
               pkgs.prettier
               pkgs.nodejs_24
               pkgs.go
