@@ -455,6 +455,27 @@
                 };
               };
             };
+            # Offer every local llama-swap model in opencode's /models. opencode
+            # itself is installed through home.packages, so only its config is
+            # written here.
+            opencode = lib.mkIf config.services.llama-swap.enable {
+              enable = true;
+              package = null;
+              settings.provider.llama-swap = {
+                npm = "@ai-sdk/openai-compatible";
+                name = "llama-swap (local)";
+                options.baseURL = "http://localhost:${toString config.services.llama-swap.port}/v1";
+                models = lib.mapAttrs (_: _: {
+                  tool_call = true;
+                  # No vision projector is loaded, so images would fail the request.
+                  attachment = false;
+                  limit = {
+                    context = 65536;
+                    output = 16384;
+                  };
+                }) config.services.llama-swap.settings.models;
+              };
+            };
           };
         };
 
