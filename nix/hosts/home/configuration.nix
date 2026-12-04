@@ -10,6 +10,7 @@
         self.nixosModules.impermanence
         self.nixosModules.desktopTemplate
         self.nixosModules.keanu
+        self.nixosModules.llm
       ];
 
       impermanence.enable = false;
