@@ -128,9 +128,9 @@
           "bitbucket/api_token" = lib.mkIf (!config.isServer) {
             owner = "keanu";
           };
-          "github_kashw2_pat" = { };
-          "github_tablogs_classic_pat" = { };
-          "github_classic_pat" = { };
+          "github/kashw2_pat" = { };
+          "github/tablogs_pat" = { };
+          "github/testlab360_pat" = { };
           "aws_access_key_id" = { };
           "aws_access_key_secret" = { };
           "keanu_password".neededForUsers = true;
@@ -195,7 +195,11 @@
         };
 
         templates."nix-access-tokens" = {
-          content = "access-tokens = github.com=${config.sops.placeholder.github_kashw2_pat} github.com/tablogs=${config.sops.placeholder.github_tablogs_classic_pat}";
+          content = "access-tokens = github.com=${
+            config.sops.placeholder."github/kashw2_pat"
+          } github.com/tablogs=${config.sops.placeholder."github/tablogs_pat"} github.com/testlab360=${
+            config.sops.placeholder."github/testlab360_pat"
+          }";
           group = "wheel";
           mode = "0440";
         };
@@ -235,7 +239,7 @@
             @testlab360:registry=https://npm.pkg.github.com/
             @tablogs:registry=https://npm.pkg.github.com/
             @kashw2:registry=https://npm.pkg.github.com/
-            //npm.pkg.github.com/:_authToken=${config.sops.placeholder.github_classic_pat}
+            //npm.pkg.github.com/:_authToken=${config.sops.placeholder."github/kashw2_pat"}
           '';
           owner = "keanu";
           mode = "0600";
