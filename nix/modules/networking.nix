@@ -21,7 +21,7 @@
         enable = true;
         openFirewall = true;
         extraSetFlags = [
-          "--accept-dns=false"
+          "--accept-dns=true"
         ];
         authKeyFile = config.sops.secrets."tailscale".path;
         # The secret is an OAuth client secret, which never expires. Nodes it
