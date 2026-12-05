@@ -1194,11 +1194,11 @@
     "i-have-adhd": {
       "flake": false,
       "locked": {
-        "lastModified": 1791821500,
-        "narHash": "sha256-wE6QeIAclilf/vUxkbGtNTBmB5+Mg+8dn5uGVherDXU=",
+        "lastModified": 1795631780,
+        "narHash": "sha256-iUwacxvDZT/9Ck0gUWOlmUxrZlieVZEYOeyEJJOk650=",
         "owner": "ayghri",
         "repo": "i-have-adhd",
-        "rev": "655c687054ceef952b2699fc959a2a0bc4326abc",
+        "rev": "f3e783bae5f4820416492091b3abeb670616c23a",
         "type": "github"
       },
       "original": {
