@@ -11,6 +11,8 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+env:
+  NIXPKGS_ALLOW_UNFREE: 1
 jobs:
   nixfmt:
     name: Nixfmt
@@ -60,8 +62,6 @@ jobs:
           cache: nixos
           token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix flake check --impure
-        env:
-          NIXPKGS_ALLOW_UNFREE: 1
   detect-hosts:
     name: Detect Hosts
     runs-on: ubuntu-latest
@@ -110,8 +110,6 @@ jobs:
           cache: nixos
           token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix build .#deploy.nodes.${{ matrix.host }}.profiles.system.path --impure -L
-        env:
-          NIXPKGS_ALLOW_UNFREE: 1
   vm-tests:
     name: VM Test ${{ matrix.test }}
     runs-on: ubuntu-latest
@@ -154,5 +152,3 @@ jobs:
           cache: nixos
           token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix build .#${{ matrix.test }} --impure -L
-        env:
-          NIXPKGS_ALLOW_UNFREE: 1
