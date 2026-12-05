@@ -8,8 +8,6 @@ on:
       - nix/**
       - secrets/**
       - tests/**
-  schedule:
-    - cron: 0 0 * * 0 # runs every week
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
