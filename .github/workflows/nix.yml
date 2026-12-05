@@ -64,6 +64,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
+          args: --accept-dns
       - uses: ryanccn/attic-action@v0
         continue-on-error: true
         with:
@@ -113,6 +114,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
+          args: --accept-dns
       - uses: ryanccn/attic-action@v0
         continue-on-error: true
         with:
@@ -159,13 +161,14 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
+          args: --accept-dns
       - uses: ryanccn/attic-action@v0
         continue-on-error: true
         with:
           endpoint: http://100.116.38.8:8080
           cache: nixos
           token: ${{ secrets.ATTIC_TOKEN }}
-      - run: tailscale ping --timeout=10s ${{ matrix.host }}
+      - run: tailscale ping --timeout=10s ${{ matrix.host }}.tail0b27e2.ts.net
         id: ping
         continue-on-error: true
       - run: echo "::notice::${{ matrix.host }} is offline, skipping deployment"
@@ -207,6 +210,7 @@ jobs:
           oauth-client-id: ${{ secrets.TS_OIDC_CLIENT_ID }}
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
+          args: --accept-dns
       - uses: ryanccn/attic-action@v0
         continue-on-error: true
         with:
