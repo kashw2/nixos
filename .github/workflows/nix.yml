@@ -164,7 +164,7 @@ jobs:
           endpoint: http://100.116.38.8:8080
           cache: nixos
           token: ${{ secrets.ATTIC_TOKEN }}
-      - run: tailscale ping --timeout=10s ${{ matrix.host }}.tail0b27e2.ts.net
+      - run: tailscale ping -c 2 --until-direct=false --timeout=5s ${{ matrix.host }}.tail0b27e2.ts.net
         id: ping
         continue-on-error: true
       - run: echo "::notice::${{ matrix.host }} is offline, skipping deployment"
