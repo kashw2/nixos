@@ -209,7 +209,7 @@
             '';
             virtualHosts =
               mkVirtualHost "jellyfin" 8096
-              // mkVirtualHost "alloy" 12345
+              // lib.optionalAttrs config.services.alloy.enable (mkVirtualHost "alloy" 12345)
               // lib.recursiveUpdate (mkVirtualHost "oneuptime" config.oneuptime.port) {
                 oneuptime.locations = {
                   "/otlp" = {

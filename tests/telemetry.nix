@@ -18,6 +18,7 @@
               ];
 
               telemetry.role = role;
+              telemetry.export.enable = true;
               telemetry.agent.enable = false;
 
               sops = {

@@ -24,6 +24,8 @@
         description = "Whether this machine is a telemetry host (runs the Alloy collector) or a client (only exports metrics).";
       };
 
+      options.telemetry.export.enable = lib.mkEnableOption "shipping telemetry to the OneUptime instance at telemetry.agent.url, via the infrastructure agent, the OTel hostmetrics collector and (on the host) Alloy";
+
       config = {
         networking.firewall.allowedTCPPorts =
           [ ]
