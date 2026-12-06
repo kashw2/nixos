@@ -181,6 +181,7 @@ jobs:
   vm-tests:
     name: VM Test ${{ matrix.test }}
     runs-on: ubuntu-latest
+    if: github.event_name != 'push'
     permissions:
       contents: read
       id-token: write
