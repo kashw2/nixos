@@ -9,10 +9,12 @@
 
       # Each model's GGUF is fetched from Hugging Face into llama-swap's cache
       # directory on its first start, so model weights never enter the store.
+      # Without a file, repo carries a quant tag (repo:Q4_K_M) and llama.cpp
+      # also fetches the repo's vision projector.
       serve =
         {
           repo,
-          file,
+          file ? null,
           flags,
         }:
         lib.concatStringsSep " " (
@@ -20,7 +22,9 @@
             (lib.getExe' llama-cpp "llama-server")
             "--port \${PORT}"
             "--hf-repo ${repo}"
-            "--hf-file ${file}"
+          ]
+          ++ lib.optional (file != null) "--hf-file ${file}"
+          ++ [
             "--n-gpu-layers 99"
             "--flash-attn on"
             "--parallel 1"
@@ -88,6 +92,21 @@
                   "--temp 1.0"
                   "--top-p 0.95"
                   "--top-k 20"
+                ];
+              };
+              ttl = 900;
+            };
+            # The craft apps: sees their previews and screenshots. 16.8 GB at
+            # Q4_K_M plus a 1.2 GB vision projector, so 12 layers of experts
+            # stay in system RAM. Models that take images end in -vision.
+            "gemma-4-26b-a4b-vision" = {
+              cmd = serve {
+                repo = "HauhauCS/Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP:Q4_K_M";
+                flags = [
+                  "--ctx-size 65536"
+                  "--n-cpu-moe 12"
+                  "--cache-type-k q8_0"
+                  "--cache-type-v q8_0"
                 ];
               };
               ttl = 900;

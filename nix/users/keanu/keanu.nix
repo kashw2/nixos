@@ -476,15 +476,26 @@
                   npm = "@ai-sdk/openai-compatible";
                   name = "llama-swap (local)";
                   options.baseURL = "http://localhost:${toString config.services.llama-swap.port}/v1";
-                  models = lib.mapAttrs (_: _: {
-                    tool_call = true;
-                    # No vision projector is loaded, so images would fail the request.
-                    attachment = false;
-                    limit = {
-                      context = 65536;
-                      output = 16384;
-                    };
-                  }) config.services.llama-swap.settings.models;
+                  models = lib.mapAttrs (
+                    name: _:
+                    let
+                      # llm.nix loads a vision projector only for models named *-vision;
+                      # the others fail any request that carries an image.
+                      vision = lib.hasSuffix "-vision" name;
+                    in
+                    {
+                      tool_call = true;
+                      attachment = vision;
+                      modalities = {
+                        input = [ "text" ] ++ lib.optional vision "image";
+                        output = [ "text" ];
+                      };
+                      limit = {
+                        context = 65536;
+                        output = 16384;
+                      };
+                    }
+                  ) config.services.llama-swap.settings.models;
                 };
               };
             };
