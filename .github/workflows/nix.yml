@@ -9,6 +9,8 @@ on:
       - secrets/**
       - tests/**
   push:
+    branches:
+      - main
     paths:
       - '*.nix'
       - flake.lock
