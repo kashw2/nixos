@@ -149,12 +149,6 @@ jobs:
           extra_nix_config: |
             extra-substituters = https://nix-community.cachix.org
             extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
-      - name: configure ssh
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "${{ matrix.host }}.tail0b27e2.ts.net" > ~/.ssh/known_hosts
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -173,6 +167,13 @@ jobs:
         continue-on-error: true
       - run: echo "::notice::${{ matrix.host }} is offline, skipping deployment"
         if: steps.ping.outcome != 'success'
+      - name: configure ssh
+        if: steps.ping.outcome == 'success'
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "${{ matrix.host }}.tail0b27e2.ts.net" > ~/.ssh/known_hosts
       - run: nix develop --command deploy .#${{ matrix.host }}
         if: steps.ping.outcome == 'success'
   vm-tests:
