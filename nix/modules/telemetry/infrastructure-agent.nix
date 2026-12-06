@@ -25,7 +25,8 @@
       options.telemetry.agent = {
         enable = lib.mkOption {
           type = lib.types.bool;
-          default = true;
+          default = config.telemetry.export.enable;
+          defaultText = lib.literalExpression "config.telemetry.export.enable";
           description = "Report host metrics to OneUptime via its infrastructure agent.";
         };
         url = lib.mkOption {

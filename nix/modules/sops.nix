@@ -96,8 +96,9 @@
           "oneuptime/homelab/agent_key/${config.networking.hostName}" =
             lib.mkIf config.telemetry.agent.enable
               { };
-          "oneuptime/homelab/ingestion_token".restartUnits =
-            lib.optional config.services.alloy.enable "alloy.service";
+          "oneuptime/homelab/ingestion_token" = lib.mkIf config.telemetry.export.enable {
+            restartUnits = lib.optional config.services.alloy.enable "alloy.service";
+          };
           "sonarr/api_key" = lib.mkIf config.services.prometheus.exporters.exportarr-sonarr.enable { };
           "radarr/api_key" = lib.mkIf config.services.prometheus.exporters.exportarr-radarr.enable { };
           "prowlarr/api_key" = lib.mkIf config.services.prometheus.exporters.exportarr-prowlarr.enable { };
@@ -174,7 +175,7 @@
           group = "oneuptime";
         };
 
-        templates."opentelemetry-collector.env" = {
+        templates."opentelemetry-collector.env" = lib.mkIf config.services.opentelemetry-collector.enable {
           content = ''
             ONEUPTIME_INGESTION_TOKEN=${config.sops.placeholder."oneuptime/homelab/ingestion_token"}
           '';

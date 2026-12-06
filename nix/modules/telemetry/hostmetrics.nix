@@ -41,7 +41,7 @@
       # under `alloy otel`, which services.alloy can't launch. Recheck for a
       # native otelcol.receiver.hostmetrics and drop otelcol-contrib if it lands.
       services.opentelemetry-collector = {
-        enable = true;
+        enable = config.telemetry.export.enable;
         # 0.155.0 vendors cockroachdb/swiss b0f6560f979b, gated `!go1.27`, so it
         # fails on nixpkgs' default Go 1.27. Drop once nixpkgs ships a newer one.
         package =
@@ -165,7 +165,7 @@
         };
       };
 
-      systemd.services.opentelemetry-collector = {
+      systemd.services.opentelemetry-collector = lib.mkIf config.services.opentelemetry-collector.enable {
         after = [ "network-online.target" ];
         wants = [ "network-online.target" ];
         serviceConfig = {

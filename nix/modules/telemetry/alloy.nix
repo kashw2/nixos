@@ -41,7 +41,7 @@
     {
 
       services.alloy = {
-        enable = config.telemetry.role == "host";
+        enable = config.telemetry.role == "host" && config.telemetry.export.enable;
         configPath = pkgs.writeText "config.alloy" (
           ''
             logging {
