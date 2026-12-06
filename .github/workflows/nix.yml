@@ -174,7 +174,7 @@ jobs:
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
           ssh-keyscan -H "${{ matrix.host }}.tail0b27e2.ts.net" > ~/.ssh/known_hosts
-      - run: nix develop --command deploy .#${{ matrix.host }}
+      - run: nix develop --command deploy --skip-checks .#${{ matrix.host }}
         if: steps.ping.outcome == 'success'
   vm-tests:
     name: VM Test ${{ matrix.test }}
