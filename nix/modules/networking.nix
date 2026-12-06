@@ -53,7 +53,6 @@
             "jellyfin.media.tailscale"
             "prowlarr.media.tailscale"
             "alloy.media.tailscale"
-            "oneuptime.media.tailscale"
             "flood.media.tailscale"
             "flaresolverr.media.tailscale"
           ];

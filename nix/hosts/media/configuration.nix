@@ -20,25 +20,6 @@
 
       telemetry.role = "host";
 
-      oneuptime = {
-        enable = true;
-        runner.enable = true;
-
-        settings = {
-          DATABASE_HOST = "127.0.0.1";
-          DATABASE_NAME = "oneuptime";
-          DATABASE_USERNAME = "oneuptime";
-        };
-
-        probe.settings = {
-          PROBE_ID = "e1a57509-9539-4e1e-ad60-f1378ae1a105";
-          PROBE_NAME = "Probe-1";
-          PROBE_DESCRIPTION = "Private probe to monitor oneuptime resources";
-        };
-
-        runner.settings.ONEUPTIME_RUNNER_ID = "3ac93117-92ed-4874-a9bb-0b4c6b594b2d";
-      };
-
       # `/mnt/torrents` is owned `rtorrent:rtorrent`; group members can read the
       # tree. Jellyfin and the *arr stack join the `rtorrent` group (the shared
       # media group) so they can read/write downloads and import targets.
@@ -65,15 +46,7 @@
           ++ lib.optionals config.services.sonarr.enable [ "/var/lib/sonarr" ]
           ++ lib.optionals config.services.radarr.enable [ "/var/lib/radarr" ]
           ++ lib.optionals config.services.bazarr.enable [ "/var/lib/bazarr" ]
-          ++ lib.optionals config.services.flood.enable [ "/var/lib/private/flood" ]
-          ++ lib.optionals config.services.postgresql.enable [ "/var/lib/postgresql" ]
-          ++ lib.optionals config.services.clickhouse.enable [ "/var/lib/clickhouse" ]
-          ++ lib.optionals config.oneuptime.enable [
-            "/var/lib/redis-oneuptime"
-            "/var/lib/oneuptime"
-          ]
-          ++ lib.optionals config.oneuptime.probe.enable [ "/var/lib/oneuptime-probe" ]
-          ++ lib.optionals config.oneuptime.runner.enable [ "/var/lib/oneuptime-runner" ];
+          ++ lib.optionals config.services.flood.enable [ "/var/lib/private/flood" ];
       };
 
       networking = {
@@ -182,12 +155,6 @@
                 };
               };
             };
-            mkOneUptimeRewrite = pattern: {
-              proxyPass = "http://127.0.0.1:${toString config.oneuptime.port}";
-              proxyWebsockets = true;
-              recommendedProxySettings = true;
-              extraConfig = "rewrite ${pattern} break;";
-            };
           in
           {
             enable = true;
@@ -210,29 +177,6 @@
             virtualHosts =
               mkVirtualHost "jellyfin" 8096
               // lib.optionalAttrs config.services.alloy.enable (mkVirtualHost "alloy" 12345)
-              // lib.recursiveUpdate (mkVirtualHost "oneuptime" config.oneuptime.port) {
-                oneuptime.locations = {
-                  "/otlp" = {
-                    proxyPass = "http://127.0.0.1:${toString config.oneuptime.port}";
-                    recommendedProxySettings = true;
-                    extraConfig = "access_log off;";
-                  };
-                  "/identity" = mkOneUptimeRewrite "^/identity(.*)$ /api/identity$1";
-                  "/notification" = mkOneUptimeRewrite "^/notification(.*)$ /api/notification$1";
-                  "/file" = mkOneUptimeRewrite "^/file(.*)$ /api/file$1";
-                  "/workers" = mkOneUptimeRewrite "^/workers(.*)$ /api/workers$1";
-                  "/heartbeat" = mkOneUptimeRewrite "^/heartbeat(.*)$ /incoming-request$1";
-                  "/l/" = mkOneUptimeRewrite "^/l/(.*)$ /api/short-link/redirect-to-shortlink/$1";
-                  "/status-page-api/" = mkOneUptimeRewrite "^/status-page-api/(.*)$ /api/status-page/$1";
-                  "/status-page-identity-api/" =
-                    mkOneUptimeRewrite "^/status-page-identity-api/(.*)$ /api/identity/status-page/$1";
-                  "/status-page-sso-api/" =
-                    mkOneUptimeRewrite "^/status-page-sso-api/(.*)$ /api/identity/status-page-sso/$1";
-                  "/status-page-oidc-api/" =
-                    mkOneUptimeRewrite "^/status-page-oidc-api/(.*)$ /api/identity/status-page-oidc/$1";
-                  "/public-dashboard-api/" = mkOneUptimeRewrite "^/public-dashboard-api/(.*)$ /api/dashboard/$1";
-                };
-              }
               // mkVirtualHost "prowlarr" config.services.prowlarr.settings.server.port
               // mkVirtualHost "sonarr" config.services.sonarr.settings.server.port
               // mkVirtualHost "radarr" config.services.radarr.settings.server.port
@@ -304,166 +248,12 @@
           '';
         };
 
-        postgresql = lib.mkIf config.oneuptime.enable {
-          enable = true;
-          authentication = "host oneuptime oneuptime 127.0.0.1/32 trust";
-          ensureDatabases = [ config.oneuptime.settings.DATABASE_NAME ];
-          ensureUsers = [
-            {
-              name = config.oneuptime.settings.DATABASE_USERNAME;
-              ensureDBOwnership = true;
-            }
-          ];
-        };
-
-        redis.servers.oneuptime = lib.mkIf config.oneuptime.enable {
-          enable = true;
-          port = 6379;
-          save = [ ];
-        };
-
-        clickhouse = lib.mkIf config.oneuptime.enable {
-          enable = true;
-          serverConfig = {
-            listen_host = "127.0.0.1";
-            http_port = 8123;
-            tcp_port = 9000;
-            max_server_memory_usage_to_ram_ratio = 0.5;
-            prometheus = {
-              endpoint = "/metrics";
-              port = 9363;
-              metrics = true;
-              events = false;
-              asynchronous_metrics = false;
-              errors = false;
-            };
-            keeper_server = {
-              tcp_port = 9181;
-              server_id = 1;
-              log_storage_path = "/var/lib/clickhouse/coordination/log";
-              snapshot_storage_path = "/var/lib/clickhouse/coordination/snapshots";
-              coordination_settings = {
-                operation_timeout_ms = 10000;
-                session_timeout_ms = 30000;
-                raft_logs_level = "warning";
-              };
-              raft_configuration.server = {
-                id = 1;
-                hostname = "127.0.0.1";
-                port = 9234;
-              };
-            };
-            zookeeper.node = {
-              host = "127.0.0.1";
-              port = 9181;
-            };
-            macros = {
-              shard = "01";
-              replica = "replica-1";
-              cluster = "oneuptime";
-            };
-            remote_servers.oneuptime.shard = {
-              internal_replication = true;
-              replica = {
-                host = "127.0.0.1";
-                port = 9000;
-              };
-            };
-          };
-          extraUsersConfig = ''
-            <clickhouse>
-              <users>
-                <default>
-                  <password remove="1"/>
-                  <no_password/>
-                  <networks>
-                    <ip>127.0.0.1</ip>
-                  </networks>
-                  <access_management>1</access_management>
-                </default>
-              </users>
-            </clickhouse>
-          '';
-          extraServerConfig = ''
-            <clickhouse>
-                <query_log>
-                    <database>system</database>
-                    <table>query_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </query_log>
-                <trace_log>
-                    <database>system</database>
-                    <table>trace_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </trace_log>
-                <text_log>
-                    <database>system</database>
-                    <table>text_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </text_log>
-                <part_log>
-                    <database>system</database>
-                    <table>part_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </part_log>
-                <metric_log>
-                    <database>system</database>
-                    <table>metric_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </metric_log>
-                <asynchronous_metric_log>
-                    <database>system</database>
-                    <table>asynchronous_metric_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </asynchronous_metric_log>
-                <query_views_log>
-                    <database>system</database>
-                    <table>query_views_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </query_views_log>
-                <background_schedule_pool_log>
-                    <database>system</database>
-                    <table>background_schedule_pool_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </background_schedule_pool_log>
-                <aggregated_zookeeper_log>
-                    <database>system</database>
-                    <table>aggregated_zookeeper_log</table>
-                    <partition_by>toYYYYMM(event_date)</partition_by>
-                    <ttl>event_time + INTERVAL 6 HOUR DELETE</ttl>
-                    <flush_interval_milliseconds>7500</flush_interval_milliseconds>
-                </aggregated_zookeeper_log>
-                <processors_profile_log remove="1" />
-            </clickhouse>
-          '';
-        };
-
       };
 
       systemd.tmpfiles.rules = [
         "d /mnt/torrents 2775 rtorrent rtorrent -"
         "d /mnt/torrents/Downloads 2775 rtorrent rtorrent -"
       ];
-
-      systemd.services.postgresql.postStart = lib.mkIf config.oneuptime.enable (
-        lib.mkAfter "psql -tAc 'GRANT pg_monitor TO \"${config.oneuptime.settings.DATABASE_USERNAME}\"'\n"
-      );
 
       systemd.services.rtorrent.serviceConfig.LimitNOFILE = 32768;
 
