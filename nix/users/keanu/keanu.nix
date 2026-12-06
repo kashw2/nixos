@@ -485,6 +485,8 @@
                     in
                     {
                       tool_call = true;
+                      # Send earlier turns' reasoning back, as Flint's model card asks.
+                      interleaved.field = "reasoning_content";
                       attachment = vision;
                       modalities = {
                         input = [ "text" ] ++ lib.optional vision "image";
