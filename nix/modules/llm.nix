@@ -3,8 +3,8 @@
   flake.nixosModules.llm =
     { pkgs, lib, ... }:
     let
-      # On RDNA4, ROCm beats Vulkan at prompt processing and generation for both
-      # the dense and MoE Qwen models.
+      # On RDNA4, ROCm beats Vulkan at prompt processing and generation for
+      # both dense and MoE models.
       llama-cpp = pkgs.llama-cpp-rocm;
 
       # Each model's GGUF is fetched from Hugging Face into llama-swap's cache
@@ -71,15 +71,23 @@
               };
               ttl = 900;
             };
-            # Hard problems. Dense, so slow, but the strongest coder that fits.
-            "qwen3.8-27b" = {
+            # Agentic coding. An MoE trained for coding agents; 18.5 GB at
+            # Q3_K_XL, so 20 layers of experts stay in system RAM. Samplers
+            # are the model card's.
+            "flint-1.1" = {
               cmd = serve {
-                repo = "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF";
-                file = "Huihui-Qwen3.8-27B-abliterated-UD-IQ3_XXS.gguf";
+                repo = "unsloth/flint-v1.1-GGUF";
+                file = "flint-v1.1-UD-Q3_K_XL.gguf";
                 flags = [
                   "--ctx-size 65536"
+                  "--n-cpu-moe 20"
+                  "--ubatch-size 1024"
+                  "--batch-size 2048"
                   "--cache-type-k q8_0"
                   "--cache-type-v q8_0"
+                  "--temp 1.0"
+                  "--top-p 0.95"
+                  "--top-k 20"
                 ];
               };
               ttl = 900;
