@@ -10,12 +10,11 @@
       # Weights live outside the store: llama-models downloads them here once,
       # and llama-swap loads them from disk without touching the network.
       modelDir = "/var/lib/llama-models";
-      gguf = name: "${modelDir}/${name}.gguf";
 
-      # Every GGUF that is served, pinned to a Hugging Face commit and checked
-      # against the SHA-256 Hugging Face publishes for it. The attribute name
-      # is the file name on disk.
-      ggufs = {
+      # Every served model, pinned to a Hugging Face commit. Each file is
+      # checked against the SHA-256 Hugging Face publishes for it. A model with
+      # an mmproj also gets that vision projector, from the same commit.
+      models = {
         "flint-1.1" = {
           repo = "unsloth/flint-v1.1-GGUF";
           rev = "3a53d35c54c9cc25c24d535df4d262e10ab04b33";
@@ -27,14 +26,39 @@
           rev = "f9093662a2e7ae0503f637088bc96f77a1a70c83";
           file = "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf";
           sha256 = "3c13133469e431312fffb8b1d9c85ae42199e6bb5746ea1da84e8ddf2097d73c";
-        };
-        "gemma-4-26b-a4b-vision-mmproj" = {
-          repo = "HauhauCS/Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP";
-          rev = "f9093662a2e7ae0503f637088bc96f77a1a70c83";
-          file = "mmproj-Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-BF16.gguf";
-          sha256 = "b5346e5bfd906f5e16878c2d0b8243e948ca7410fa28ea35be9b0c54a0ac10b7";
+          mmproj = {
+            file = "mmproj-Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-BF16.gguf";
+            sha256 = "b5346e5bfd906f5e16878c2d0b8243e948ca7410fa28ea35be9b0c54a0ac10b7";
+          };
         };
       };
+
+      # On disk, a model's weights are <name>.gguf and its vision projector
+      # <name>.mmproj.gguf.
+      weights = name: "${modelDir}/${name}.gguf";
+      projector = name: "${modelDir}/${name}.mmproj.gguf";
+
+      downloads = lib.concatLists (
+        lib.mapAttrsToList (
+          name: model:
+          [
+            {
+              path = weights name;
+              inherit (model)
+                repo
+                rev
+                file
+                sha256
+                ;
+            }
+          ]
+          ++ lib.optional (model ? mmproj) {
+            path = projector name;
+            inherit (model) repo rev;
+            inherit (model.mmproj) file sha256;
+          }
+        ) models
+      );
 
       fetchModels = pkgs.writeShellApplication {
         name = "fetch-llama-models";
@@ -44,25 +68,23 @@
           pkgs.findutils
         ];
         text = ''
-          ${lib.concatStrings (
-            lib.mapAttrsToList (name: model: ''
-              if [ ! -f ${gguf name} ]; then
-                part=${gguf name}.part
-                curl --fail --location --retry 10 --continue-at - --output "$part" \
-                  https://huggingface.co/${model.repo}/resolve/${model.rev}/${model.file}
-                if ! echo "${model.sha256}  $part" | sha256sum --check --status; then
-                  rm -f "$part"
-                  echo "${name}: checksum mismatch" >&2
-                  exit 1
-                fi
-                mv "$part" ${gguf name}
+          ${lib.concatMapStrings (download: ''
+            if [ ! -f ${download.path} ]; then
+              part=${download.path}.part
+              curl --fail --location --retry 10 --continue-at - --output "$part" \
+                https://huggingface.co/${download.repo}/resolve/${download.rev}/${download.file}
+              if ! echo "${download.sha256}  $part" | sha256sum --check --status; then
+                rm -f "$part"
+                echo "${download.path}: checksum mismatch" >&2
+                exit 1
               fi
-            '') ggufs
-          )}
+              mv "$part" ${download.path}
+            fi
+          '') downloads}
           # Drop GGUFs that are no longer listed, and llama.cpp's own Hugging
           # Face cache from before models were pinned.
           find ${modelDir} -maxdepth 1 -name '*.gguf' ${
-            lib.concatMapStrings (name: "! -name ${name}.gguf ") (lib.attrNames ggufs)
+            lib.concatMapStrings (download: "! -name ${baseNameOf download.path} ") downloads
           }-delete
           rm -rf /var/cache/llama-swap/huggingface
         '';
@@ -74,7 +96,10 @@
           [
             (lib.getExe' llama-cpp "llama-server")
             "--port \${PORT}"
-            "--model ${gguf name}"
+            "--model ${weights name}"
+          ]
+          ++ lib.optional (models.${name} ? mmproj) "--mmproj ${projector name}"
+          ++ [
             "--n-gpu-layers 99"
             "--flash-attn on"
             "--parallel 1"
@@ -118,7 +143,6 @@
             # stay in system RAM. Models that take images end in -vision.
             "gemma-4-26b-a4b-vision" = {
               cmd = serve "gemma-4-26b-a4b-vision" [
-                "--mmproj ${gguf "gemma-4-26b-a4b-vision-mmproj"}"
                 "--ctx-size 65536"
                 "--n-cpu-moe 12"
                 "--cache-type-k q8_0"
