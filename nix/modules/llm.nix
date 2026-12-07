@@ -16,18 +16,6 @@
       # against the SHA-256 Hugging Face publishes for it. The attribute name
       # is the file name on disk.
       ggufs = {
-        "qwen3.6-35b-a3b" = {
-          repo = "mradermacher/Qwen3.6-35B-A3B-uncensored-heretic-i1-GGUF";
-          rev = "97c91a931dbfd582487e8866bd129a2e8765051d";
-          file = "Qwen3.6-35B-A3B-uncensored-heretic.i1-Q4_K_M.gguf";
-          sha256 = "d84e4fca46fcaa136c0ad5a815aa72418ad0b7a4495ad9023255ebb3d5f4a851";
-        };
-        "qwen3.6-35b-a3b-fast" = {
-          repo = "mradermacher/Qwen3.6-35B-A3B-uncensored-heretic-i1-GGUF";
-          rev = "97c91a931dbfd582487e8866bd129a2e8765051d";
-          file = "Qwen3.6-35B-A3B-uncensored-heretic.i1-IQ3_XXS.gguf";
-          sha256 = "c00851e64e1f69554d6bad0f4d7b8a2b851bc7a9d1e78cf37800d17d4d5d9459";
-        };
         "flint-1.1" = {
           repo = "unsloth/flint-v1.1-GGUF";
           rev = "3a53d35c54c9cc25c24d535df4d262e10ab04b33";
@@ -119,30 +107,6 @@
           # Loading a model from the SATA SSD takes up to a minute.
           healthCheckTimeout = 300;
           models = {
-            # Daily coding. 21 GB at Q4_K_M, so 20 layers of experts stay in
-            # system RAM to leave room for the desktop's VRAM.
-            "qwen3.6-35b-a3b" = {
-              cmd = serve "qwen3.6-35b-a3b" [
-                "--ctx-size 65536"
-                "--n-cpu-moe 20"
-                "--ubatch-size 1024"
-                "--batch-size 2048"
-                "--cache-type-k q8_0"
-                "--cache-type-v q8_0"
-              ];
-              ttl = 900;
-            };
-            # Quick questions and single-file edits. IQ3_XXS fits entirely in
-            # VRAM for roughly twice the speed, but drifts further from the
-            # full model, worst in long tool-calling sessions.
-            "qwen3.6-35b-a3b-fast" = {
-              cmd = serve "qwen3.6-35b-a3b-fast" [
-                "--ctx-size 65536"
-                "--cache-type-k q8_0"
-                "--cache-type-v q8_0"
-              ];
-              ttl = 900;
-            };
             # Agentic coding. An MoE trained for coding agents; 18.5 GB at
             # Q3_K_XL, so 20 layers of experts stay in system RAM. Samplers
             # are the model card's.
