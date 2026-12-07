@@ -460,15 +460,44 @@
             opencode = lib.mkIf config.isDesktop {
               enable = true;
               package = null;
-              # The same Nix-managed MCP servers Claude Code gets.
-              enableMcpIntegration = true;
               settings = {
-                # Claude gets this from a claude.ai connector. opencode signs in
-                # with OAuth the first time it connects.
-                mcp.shortcut = {
-                  type = "remote";
-                  url = "https://mcp.shortcut.com/mcp";
-                };
+                # The same Nix-managed MCP servers Claude Code gets, in opencode
+                # 2's mcp.servers format. Code Mode hides a server's tools behind
+                # a code tool that local models never find, so the craft apps
+                # list theirs directly (about 22K tokens of prompt).
+                mcp.servers =
+                  lib.mapAttrs (
+                    name: server:
+                    (
+                      if server ? url then
+                        {
+                          type = "remote";
+                          inherit (server) url;
+                        }
+                        // lib.optionalAttrs (server ? headers) { inherit (server) headers; }
+                      else
+                        {
+                          type = "local";
+                          command = [ server.command ] ++ server.args or [ ];
+                        }
+                        // lib.optionalAttrs (server ? env) { environment = server.env; }
+                    )
+                    // lib.optionalAttrs (lib.elem name [
+                      "deckcraft"
+                      "filmcraft"
+                      "gridcraft"
+                      "photocraft"
+                      "vectorcraft"
+                    ]) { codemode = false; }
+                  ) config.home-manager.users.keanu.programs.mcp.servers
+                  // {
+                    # Claude gets this from a claude.ai connector. opencode signs
+                    # in with OAuth the first time it connects.
+                    shortcut = {
+                      type = "remote";
+                      url = "https://mcp.shortcut.com/mcp";
+                    };
+                  };
               }
               # Offer every local llama-swap model in /models.
               // lib.optionalAttrs config.services.llama-swap.enable {
