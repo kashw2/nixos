@@ -102,6 +102,9 @@
             "--flash-attn on"
             "--parallel 1"
             "--jinja"
+            # opencode sends no output limit, so a model stuck in a loop would
+            # otherwise generate until the context is full.
+            "--n-predict 16384"
           ]
           ++ flags
         );
