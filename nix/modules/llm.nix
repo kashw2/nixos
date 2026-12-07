@@ -36,11 +36,6 @@
         };
       };
 
-      # Where llama.cpp's own Hugging Face cache kept files before they were
-      # pinned. Its blobs are named by SHA-256, so matching files are moved
-      # over instead of downloaded again.
-      oldCache = "/var/cache/llama-swap/huggingface";
-
       fetchModels = pkgs.writeShellApplication {
         name = "fetch-llama-models";
         runtimeInputs = [
@@ -53,15 +48,8 @@
             lib.mapAttrsToList (name: model: ''
               if [ ! -f ${gguf name} ]; then
                 part=${gguf name}.part
-                blob=${oldCache}/hub/models--${
-                  lib.replaceStrings [ "/" ] [ "--" ] model.repo
-                }/blobs/${model.sha256}
-                if [ -f "$blob" ]; then
-                  mv "$blob" "$part"
-                else
-                  curl --fail --location --retry 10 --continue-at - --output "$part" \
-                    https://huggingface.co/${model.repo}/resolve/${model.rev}/${model.file}
-                fi
+                curl --fail --location --retry 10 --continue-at - --output "$part" \
+                  https://huggingface.co/${model.repo}/resolve/${model.rev}/${model.file}
                 if ! echo "${model.sha256}  $part" | sha256sum --check --status; then
                   rm -f "$part"
                   echo "${name}: checksum mismatch" >&2
@@ -71,11 +59,12 @@
               fi
             '') ggufs
           )}
-          # Drop GGUFs that are no longer listed, and the old cache.
+          # Drop GGUFs that are no longer listed, and llama.cpp's own Hugging
+          # Face cache from before models were pinned.
           find ${modelDir} -maxdepth 1 -name '*.gguf' ${
             lib.concatMapStrings (name: "! -name ${name}.gguf ") (lib.attrNames ggufs)
           }-delete
-          rm -rf ${oldCache}
+          rm -rf /var/cache/llama-swap/huggingface
         '';
       };
 
