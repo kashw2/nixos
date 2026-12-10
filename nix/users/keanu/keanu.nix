@@ -468,19 +468,21 @@
                 mcp.servers =
                   lib.mapAttrs (
                     name: server:
+                    # home-manager gives every server a url, null for local ones,
+                    # so test the value: opencode drops remote servers without one.
                     (
-                      if server ? url then
+                      if server.url != null then
                         {
                           type = "remote";
                           inherit (server) url;
                         }
-                        // lib.optionalAttrs (server ? headers) { inherit (server) headers; }
+                        // lib.optionalAttrs (server.headers != { }) { inherit (server) headers; }
                       else
                         {
                           type = "local";
-                          command = [ server.command ] ++ server.args or [ ];
+                          command = [ server.command ] ++ server.args;
                         }
-                        // lib.optionalAttrs (server ? env) { environment = server.env; }
+                        // lib.optionalAttrs (server.env != { }) { environment = server.env; }
                     )
                     // lib.optionalAttrs (lib.elem name [
                       "deckcraft"
