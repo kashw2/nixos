@@ -455,25 +455,79 @@
                 };
               };
             };
-            # Offer every local llama-swap model in opencode's /models. opencode
-            # itself is installed through home.packages, so only its config is
-            # written here.
-            opencode = lib.mkIf config.services.llama-swap.enable {
+            # opencode itself is installed through home.packages, so only its
+            # config is written here.
+            opencode = lib.mkIf config.isDesktop {
               enable = true;
               package = null;
-              settings.provider.llama-swap = {
-                npm = "@ai-sdk/openai-compatible";
-                name = "llama-swap (local)";
-                options.baseURL = "http://localhost:${toString config.services.llama-swap.port}/v1";
-                models = lib.mapAttrs (_: _: {
-                  tool_call = true;
-                  # No vision projector is loaded, so images would fail the request.
-                  attachment = false;
-                  limit = {
-                    context = 65536;
-                    output = 16384;
+              settings = {
+                # The same Nix-managed MCP servers Claude Code gets, in opencode
+                # 2's mcp.servers format. Code Mode hides a server's tools behind
+                # a code tool that local models never find, so the craft apps
+                # list theirs directly (about 22K tokens of prompt).
+                mcp.servers =
+                  lib.mapAttrs (
+                    name: server:
+                    (
+                      if server ? url then
+                        {
+                          type = "remote";
+                          inherit (server) url;
+                        }
+                        // lib.optionalAttrs (server ? headers) { inherit (server) headers; }
+                      else
+                        {
+                          type = "local";
+                          command = [ server.command ] ++ server.args or [ ];
+                        }
+                        // lib.optionalAttrs (server ? env) { environment = server.env; }
+                    )
+                    // lib.optionalAttrs (lib.elem name [
+                      "deckcraft"
+                      "filmcraft"
+                      "gridcraft"
+                      "photocraft"
+                      "vectorcraft"
+                    ]) { codemode = false; }
+                  ) config.home-manager.users.keanu.programs.mcp.servers
+                  // {
+                    # Claude gets this from a claude.ai connector. opencode signs
+                    # in with OAuth the first time it connects.
+                    shortcut = {
+                      type = "remote";
+                      url = "https://mcp.shortcut.com/mcp";
+                    };
                   };
-                }) config.services.llama-swap.settings.models;
+              }
+              # Offer every local llama-swap model in /models.
+              // lib.optionalAttrs config.services.llama-swap.enable {
+                provider.llama-swap = {
+                  npm = "@ai-sdk/openai-compatible";
+                  name = "llama-swap (local)";
+                  options.baseURL = "http://localhost:${toString config.services.llama-swap.port}/v1";
+                  models = lib.mapAttrs (
+                    name: _:
+                    let
+                      # llm.nix loads a vision projector only for models named *-vision;
+                      # the others fail any request that carries an image.
+                      vision = lib.hasSuffix "-vision" name;
+                    in
+                    {
+                      tool_call = true;
+                      # Send earlier turns' reasoning back, as Flint's model card asks.
+                      interleaved.field = "reasoning_content";
+                      attachment = vision;
+                      modalities = {
+                        input = [ "text" ] ++ lib.optional vision "image";
+                        output = [ "text" ];
+                      };
+                      limit = {
+                        context = 65536;
+                        output = 16384;
+                      };
+                    }
+                  ) config.services.llama-swap.settings.models;
+                };
               };
             };
           };

@@ -3,28 +3,110 @@
   flake.nixosModules.llm =
     { pkgs, lib, ... }:
     let
-      # On RDNA4, ROCm beats Vulkan at prompt processing and generation for both
-      # the dense and MoE Qwen models.
+      # On RDNA4, ROCm beats Vulkan at prompt processing and generation for
+      # both dense and MoE models.
       llama-cpp = pkgs.llama-cpp-rocm;
 
-      # Each model's GGUF is fetched from Hugging Face into llama-swap's cache
-      # directory on its first start, so model weights never enter the store.
+      # Weights live outside the store: llama-models downloads them here once,
+      # and llama-swap loads them from disk without touching the network.
+      modelDir = "/var/lib/llama-models";
+
+      # Every served model, pinned to a Hugging Face commit. Each file is
+      # checked against the SHA-256 Hugging Face publishes for it. A model with
+      # an mmproj also gets that vision projector, from the same commit.
+      models = {
+        "flint-1.1" = {
+          repo = "unsloth/flint-v1.1-GGUF";
+          rev = "3a53d35c54c9cc25c24d535df4d262e10ab04b33";
+          file = "flint-v1.1-UD-Q3_K_XL.gguf";
+          sha256 = "33a03fc567d6eacfa94445c7f2b6cdd6f08c982e5a653b494b9f72b0647381a3";
+        };
+        "gemma-4-26b-a4b-vision" = {
+          repo = "HauhauCS/Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-MTP";
+          rev = "f9093662a2e7ae0503f637088bc96f77a1a70c83";
+          file = "Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-Q4_K_M.gguf";
+          sha256 = "3c13133469e431312fffb8b1d9c85ae42199e6bb5746ea1da84e8ddf2097d73c";
+          mmproj = {
+            file = "mmproj-Gemma4-26B-A4B-QAT-Uncensored-HauhauCS-Balanced-BF16.gguf";
+            sha256 = "b5346e5bfd906f5e16878c2d0b8243e948ca7410fa28ea35be9b0c54a0ac10b7";
+          };
+        };
+      };
+
+      # On disk, a model's weights are <name>.gguf and its vision projector
+      # <name>.mmproj.gguf.
+      weights = name: "${modelDir}/${name}.gguf";
+      projector = name: "${modelDir}/${name}.mmproj.gguf";
+
+      downloads = lib.concatLists (
+        lib.mapAttrsToList (
+          name: model:
+          [
+            {
+              path = weights name;
+              inherit (model)
+                repo
+                rev
+                file
+                sha256
+                ;
+            }
+          ]
+          ++ lib.optional (model ? mmproj) {
+            path = projector name;
+            inherit (model) repo rev;
+            inherit (model.mmproj) file sha256;
+          }
+        ) models
+      );
+
+      fetchModels = pkgs.writeShellApplication {
+        name = "fetch-llama-models";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.curl
+          pkgs.findutils
+        ];
+        text = ''
+          ${lib.concatMapStrings (download: ''
+            if [ ! -f ${download.path} ]; then
+              part=${download.path}.part
+              curl --fail --location --retry 10 --continue-at - --output "$part" \
+                https://huggingface.co/${download.repo}/resolve/${download.rev}/${download.file}
+              if ! echo "${download.sha256}  $part" | sha256sum --check --status; then
+                rm -f "$part"
+                echo "${download.path}: checksum mismatch" >&2
+                exit 1
+              fi
+              mv "$part" ${download.path}
+            fi
+          '') downloads}
+          # Drop GGUFs that are no longer listed, and llama.cpp's own Hugging
+          # Face cache from before models were pinned.
+          find ${modelDir} -maxdepth 1 -name '*.gguf' ${
+            lib.concatMapStrings (download: "! -name ${baseNameOf download.path} ") downloads
+          }-delete
+          rm -rf /var/cache/llama-swap/huggingface
+        '';
+      };
+
       serve =
-        {
-          repo,
-          file,
-          flags,
-        }:
+        name: flags:
         lib.concatStringsSep " " (
           [
             (lib.getExe' llama-cpp "llama-server")
             "--port \${PORT}"
-            "--hf-repo ${repo}"
-            "--hf-file ${file}"
+            "--model ${weights name}"
+          ]
+          ++ lib.optional (models.${name} ? mmproj) "--mmproj ${projector name}"
+          ++ [
             "--n-gpu-layers 99"
             "--flash-attn on"
             "--parallel 1"
             "--jinja"
+            # opencode sends no output limit, so a model stuck in a loop would
+            # otherwise generate until the context is full.
+            "--n-predict 16384"
           ]
           ++ flags
         );
@@ -36,60 +118,73 @@
       services.llama-swap = {
         enable = true;
         settings = {
-          # A model's first start downloads its GGUF before the server answers.
-          healthCheckTimeout = 3600;
+          # Loading a model from the SATA SSD takes up to a minute.
+          healthCheckTimeout = 300;
           models = {
-            # Daily coding. 21 GB at Q4_K_M, so 20 layers of experts stay in
-            # system RAM to leave room for the desktop's VRAM.
-            "qwen3.6-35b-a3b" = {
-              cmd = serve {
-                repo = "mradermacher/Qwen3.6-35B-A3B-uncensored-heretic-i1-GGUF";
-                file = "Qwen3.6-35B-A3B-uncensored-heretic.i1-Q4_K_M.gguf";
-                flags = [
-                  "--ctx-size 65536"
-                  "--n-cpu-moe 20"
-                  "--ubatch-size 1024"
-                  "--batch-size 2048"
-                  "--cache-type-k q8_0"
-                  "--cache-type-v q8_0"
-                ];
-              };
+            # Agentic coding. An MoE trained for coding agents; 18.5 GB at
+            # Q3_K_XL, so 20 layers of experts stay in system RAM. Samplers
+            # are the model card's.
+            "flint-1.1" = {
+              cmd = serve "flint-1.1" [
+                "--ctx-size 65536"
+                "--n-cpu-moe 20"
+                "--ubatch-size 1024"
+                "--batch-size 2048"
+                "--cache-type-k q8_0"
+                "--cache-type-v q8_0"
+                "--temp 1.0"
+                "--top-p 0.95"
+                "--top-k 20"
+              ];
               ttl = 900;
             };
-            # Quick questions and single-file edits. IQ3_XXS fits entirely in
-            # VRAM for roughly twice the speed, but drifts further from the
-            # full model, worst in long tool-calling sessions.
-            "qwen3.6-35b-a3b-fast" = {
-              cmd = serve {
-                repo = "mradermacher/Qwen3.6-35B-A3B-uncensored-heretic-i1-GGUF";
-                file = "Qwen3.6-35B-A3B-uncensored-heretic.i1-IQ3_XXS.gguf";
-                flags = [
-                  "--ctx-size 65536"
-                  "--cache-type-k q8_0"
-                  "--cache-type-v q8_0"
-                ];
-              };
-              ttl = 900;
-            };
-            # Hard problems. Dense, so slow, but the strongest coder that fits.
-            "qwen3.8-27b" = {
-              cmd = serve {
-                repo = "huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF";
-                file = "Huihui-Qwen3.8-27B-abliterated-UD-IQ3_XXS.gguf";
-                flags = [
-                  "--ctx-size 65536"
-                  "--cache-type-k q8_0"
-                  "--cache-type-v q8_0"
-                ];
-              };
+            # The craft apps: sees their previews and screenshots. 16.8 GB at
+            # Q4_K_M plus a 1.2 GB vision projector, so 12 layers of experts
+            # stay in system RAM. Models that take images end in -vision.
+            "gemma-4-26b-a4b-vision" = {
+              cmd = serve "gemma-4-26b-a4b-vision" [
+                "--ctx-size 65536"
+                "--n-cpu-moe 12"
+                "--cache-type-k q8_0"
+                "--cache-type-v q8_0"
+              ];
               ttl = 900;
             };
           };
         };
       };
 
-      # The Radeon 610M iGPU enumerates as ROCm device 1; keep llama.cpp on the
-      # RX 9070 XT.
-      systemd.services.llama-swap.environment.HIP_VISIBLE_DEVICES = "0";
+      # Downloads run here rather than on a model's first request, and a deploy
+      # doesn't wait on them (Type=exec). A model whose file isn't down yet
+      # fails to load until it is.
+      systemd.services.llama-models = {
+        description = "Download the GGUF files llama-swap serves";
+        wantedBy = [ "multi-user.target" ];
+        wants = [ "network-online.target" ];
+        after = [ "network-online.target" ];
+        serviceConfig = {
+          Type = "exec";
+          RemainAfterExit = true;
+          ExecStart = lib.getExe fetchModels;
+          Restart = "on-failure";
+          RestartSec = 60;
+          # llama-swap's dynamic user, so both units share the model directory
+          # and this one can empty llama.cpp's old cache.
+          DynamicUser = true;
+          User = "llama-swap";
+          StateDirectory = "llama-models";
+          CacheDirectory = "llama-swap";
+        };
+      };
+
+      systemd.services.llama-swap = {
+        serviceConfig = {
+          User = "llama-swap";
+          StateDirectory = "llama-models";
+        };
+        # The Radeon 610M iGPU enumerates as ROCm device 1; keep llama.cpp on
+        # the RX 9070 XT.
+        environment.HIP_VISIBLE_DEVICES = "0";
+      };
     };
 }
