@@ -1451,11 +1451,11 @@
         "treefmt-nix": "treefmt-nix_2"
       },
       "locked": {
-        "lastModified": 1795695924,
-        "narHash": "sha256-LPIii62/lgBk3ZDN7jwdaV4cIf3fRJ2y7SwDUaxcTLY=",
+        "lastModified": 1795902285,
+        "narHash": "sha256-1iCV+R3krifENN5qM4pSxc4cN21iyGgm2U48eNmaThM=",
         "owner": "nix-community",
         "repo": "nixd",
-        "rev": "62b03382598fc7fe97fbf88b647f005209c6b7ab",
+        "rev": "2365c6057b7807a6631e814b352d198782706d17",
         "type": "github"
       },
       "original": {
