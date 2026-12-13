@@ -54,7 +54,7 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 
 - **`hosts/`** — Per-machine configs (hardware, disko partitions, GPU drivers). Each host imports the same ordered set of feature modules.
 - **`modules/desktop.nix`**, **`modules/laptop.nix`**, **`modules/server.nix`** — Host templates (`desktopTemplate`, `laptopTemplate`, `serverTemplate`) that compose feature modules for each host class. Desktop enables display manager, audio, etc.; laptop adds laptop-specific tweaks; server is minimal with no desktop environment.
-- **`modules/`** — Reusable NixOS modules: `environment.nix`, `nix/`, `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `attic.nix`, `binary-cache.nix` (Harmonia on oracle), `jellyfin.nix`
+- **`modules/`** — Reusable NixOS modules: `environment.nix`, `nix/`, `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `binary-cache.nix` (Harmonia on oracle), `jellyfin.nix`
 - **`modules/desktop-environment/`** — Hyprland session module wiring the desktop packages and SDDM together
 - **`modules/nixvim/`** — Neovim config split across: `default.nix` (core), `plugins.nix`, `lsp.nix`, `keymaps.nix`, `colorschemes.nix`, `highlights.nix`, `options.nix`
 - **`modules/telemetry/`** — Grafana Alloy, Prometheus node/nvidia-gpu exporters, and the OneUptime infrastructure agent. Role-based (`features.telemetry.role` = `"host"` or `"client"`). Shipping to OneUptime (agent, OTel hostmetrics collector, Alloy) is off unless `telemetry.export.enable = true`.
