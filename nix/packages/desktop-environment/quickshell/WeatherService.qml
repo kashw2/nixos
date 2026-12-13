@@ -150,6 +150,11 @@ Singleton {
     // Bumped per fetch so a slow response for an old city can't overwrite a newer one.
     property int fetchGen: 0
 
+    // Where forecasts are fetched for, { lat, lon, name }, or null until the
+    // city is geocoded or the IP located. Kept between refreshes so those
+    // lookups only rerun when the location changes or a fetch fails.
+    property var place: null
+
     // Autologin starts the shell before the network is up. Retry a failed
     // fetch after 30 s, doubling up to 5 min, rather than leaving the weather
     // blank until the next 15-minute refresh.
@@ -170,10 +175,15 @@ Singleton {
         onTriggered: root.fetch()
     }
 
-    // Fetch as soon as a network comes up rather than at the next retry.
+    // Fetch as soon as a network comes up rather than at the next retry. A
+    // new network can mean a new public IP, so locate the IP afresh too.
     readonly property bool online: NetworkService.connectedNetwork !== null
         || NetworkService.ethernetConnected
-    onOnlineChanged: if (online && initialised) fetch()
+    onOnlineChanged: {
+        if (!online || !initialised) return;
+        if (store.city === "") place = null;
+        fetch();
+    }
 
     // Clears what's shown, then fetches. Used when the location changes.
     function refetch() {
@@ -183,6 +193,7 @@ Singleton {
         locationName = "";
         forecast = [];
         hourly = [];
+        place = null;
         retryDelay = minRetryDelay;
         fetch();
     }
@@ -190,7 +201,9 @@ Singleton {
     function fetch() {
         var gen = ++fetchGen;
         retryTimer.stop();
-        if (store.city !== "") {
+        if (place) {
+            fetchForecast(gen, place);
+        } else if (store.city !== "") {
             getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
                     + encodeURIComponent(store.city), function (geo) {
                 if (gen !== root.fetchGen) return;
@@ -198,20 +211,22 @@ Singleton {
                 // An unknown city won't turn up by retrying sooner.
                 if (!geo.results || geo.results.length === 0) return;
                 var r = geo.results[0];
-                root.fetchForecast(gen, r.latitude, r.longitude, r.name || "");
+                root.fetchForecast(gen, { lat: r.latitude, lon: r.longitude, name: r.name || "" });
             });
         } else {
             getJson("https://ipinfo.io/json", function (info) {
                 if (gen !== root.fetchGen) return;
                 if (!info || !info.loc) { root.fetchFailed(); return; }
                 var ll = info.loc.split(",");
-                root.fetchForecast(gen, ll[0], ll[1], info.city || "");
+                root.fetchForecast(gen, { lat: ll[0], lon: ll[1], name: info.city || "" });
             });
         }
     }
 
-    // Try again after retryDelay, and wait twice as long after the next failure.
+    // Look the location up again on the retry, which waits twice as long after
+    // each further failure, up to maxRetryDelay.
     function fetchFailed() {
+        place = null;
         retryTimer.interval = retryDelay;
         retryTimer.restart();
         retryDelay = Math.min(retryDelay * 2, maxRetryDelay);
@@ -231,18 +246,19 @@ Singleton {
         xhr.send();
     }
 
-    function fetchForecast(gen, lat, lon, city) {
-        getJson("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+    function fetchForecast(gen, at) {
+        getJson("https://api.open-meteo.com/v1/forecast?latitude=" + at.lat + "&longitude=" + at.lon
                 + "&current=temperature_2m,weather_code"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant"
                 + "&hourly=relative_humidity_2m,temperature_2m,weather_code"
                 + "&timezone=auto&forecast_days=7", function (data) {
             if (gen !== root.fetchGen) return;
             if (!data || !data.daily) { root.fetchFailed(); return; }
+            root.place = at;
             root.retryDelay = root.minRetryDelay;
             // Back to the normal schedule, counted from this success.
             refreshTimer.restart();
-            root.apply(data, city);
+            root.apply(data, at.name);
         });
     }
 
