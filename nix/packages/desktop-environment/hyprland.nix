@@ -97,7 +97,7 @@
               hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 5.5,  bezier = "easeOutQuint", style = "slide" })
               hl.animation({ leaf = "workspacesOut", enabled = true, speed = 5.5,  bezier = "easeOutQuint", style = "slide" })
               hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
-              hl.animation({ leaf = "borderangle",   enabled = true, speed = 70,   bezier = "linear",       style = "loop" })
+              hl.animation({ leaf = "borderangle",   enabled = true, speed = 70,   bezier = "linear" })
 
               hl.bind("CTRL + ALT + p", hl.dsp.exec_cmd([[${lib.getExe pkgs.grim} -g "$( ${lib.getExe pkgs.slurp} )" - | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}]]))
               hl.bind("INSERT",      hl.dsp.exec_cmd("${
@@ -198,11 +198,9 @@
                       },
                       angle = 45,
                     },
+                    -- A dim solid border, so the focused window stands out.
                     inactive_border = {
-                      colors = {
-                        "rgba(ff0000ff)", "rgba(ff8800ff)", "rgba(ffff00ff)", "rgba(00ff00ff)",
-                        "rgba(00ffffff)", "rgba(0000ffff)", "rgba(8800ffff)", "rgba(ff00ffff)",
-                      },
+                      colors = { "rgba(595959aa)" },
                       angle = 45,
                     },
                   },
