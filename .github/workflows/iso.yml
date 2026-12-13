@@ -31,6 +31,9 @@ jobs:
       fail-fast: false
       matrix:
         host: ${{ fromJSON(needs.detect-hosts.outputs.hosts) }}
+        # oracle has no disko layout, so nix/installer.nix builds no ISO for it.
+        exclude:
+          - host: oracle
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jlumbroso/free-disk-space@v2.0.0

@@ -29,6 +29,7 @@ runs:
             - 'nix/modules/telemetry/**'
             - 'nix/hosts/media/**'
             - 'nix/hosts/homelab/**'
+            - 'nix/hosts/oracle/**'
           shared:
             - '**'
             - '!nix/packages/desktop-environment/**'
@@ -46,6 +47,7 @@ runs:
             - '!nix/modules/telemetry/**'
             - '!nix/hosts/media/**'
             - '!nix/hosts/homelab/**'
+            - '!nix/hosts/oracle/**'
     - id: classify
       shell: bash
       env:
@@ -54,9 +56,9 @@ runs:
         SERVER_CHANGED: ${{ steps.changes.outputs.server }}
         SHARED_CHANGED: ${{ steps.changes.outputs.shared }}
       run: |
-        ALL='["home","laptop","thinkpad","media","homelab"]'
+        ALL='["home","laptop","thinkpad","media","homelab","oracle"]'
         DESKTOP='["home","laptop","thinkpad"]'
-        SERVER='["media","homelab"]'
+        SERVER='["media","homelab","oracle"]'
 
         if [ "$EVENT" != "pull_request" ]; then
           echo "hosts=$ALL" >> "$GITHUB_OUTPUT"; exit 0
