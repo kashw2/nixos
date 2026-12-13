@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-NixOS flake-based configuration managing five hosts (home, laptop, thinkpad, media, homelab) with deploy-rs deployment. Uses flake-parts and import-tree for modular organization.
+NixOS flake-based configuration managing six hosts (home, laptop, thinkpad, media, homelab, oracle) with deploy-rs deployment. Uses flake-parts and import-tree for modular organization.
 
 ## Build & Deploy Commands
 
@@ -21,6 +21,7 @@ deploy .#laptop
 deploy .#thinkpad
 deploy .#media
 deploy .#homelab
+deploy .#oracle
 
 # Build a specific host configuration without deploying
 nix build .#nixosConfigurations.home.config.system.build.toplevel
@@ -28,6 +29,7 @@ nix build .#nixosConfigurations.laptop.config.system.build.toplevel
 nix build .#nixosConfigurations.thinkpad.config.system.build.toplevel
 nix build .#nixosConfigurations.media.config.system.build.toplevel
 nix build .#nixosConfigurations.homelab.config.system.build.toplevel
+nix build .#nixosConfigurations.oracle.config.system.build.toplevel
 
 # Check flake outputs
 nix flake show
@@ -61,8 +63,8 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 - **`packages/desktop-environment/`** — hyprland, hyprlock, hypridle, hyprpaper and quickshell wrappers, plus the custom SDDM Sugar Candy theme
 - **`packages/nixvim/`** — `package.nix` (the `neovim` package) and custom plugins: `atone-nvim.nix`, `codestats.nix`, `tree-sitter-bruno.nix`
 - **`users/keanu/`** — User config, home-manager programs, system packages, SSH authorized keys
-- **`deploy-rs.nix`** — deploy-rs nodes for all five hosts (home.local, laptop.local, thinkpad.local, media.local, homelab.local)
-- **`secrets/`** — SSH host keys per machine; SOPS-encrypted secrets in `secrets/secrets.yaml` (at repo root)
+- **`deploy-rs.nix`** — deploy-rs nodes for every host in `nixosConfigurations`, reached over Tailscale at `<name>.tail0b27e2.ts.net`
+- **`secrets/`** — SSH host keys per machine; SOPS-encrypted secrets in `secrets/secrets.yaml` (at repo root), plus `secrets/oracle.yaml` for the isolated oracle host
 
 ### Wrapper Modules Pattern
 
@@ -75,12 +77,15 @@ Desktop/shell programs use `flake.wrappers.<name>` from nix-wrapper-modules to c
 - **thinkpad**: AMD laptop, WiFi-only, Bluetooth enabled — uses `desktopTemplate` + `laptopTemplate`
 - **media**: Server host running Jellyfin, *arr stack (Sonarr, Radarr, Prowlarr, Bazarr), Deluge/Flood, and Nginx reverse proxy (telemetry role = host) — uses `serverTemplate`
 - **homelab**: Server host acting as a distributed build machine for the other hosts, telemetry client (role = client), static IP, GRUB forced over systemd-boot — uses `serverTemplate`
+- **oracle**: Oracle Cloud Always Free VM.Standard.E2.1.Micro (x86_64, 1 GB RAM, 4 GB swapfile), internet-facing, GRUB on the removable EFI path like nixpkgs' OCI image (ESP at `/boot/efi`), DHCP, sops allowlist from `secrets/oracle.yaml` (keyed to the VM's SSH host key) — uses `serverTemplate`. Installed with nixos-infect over Ubuntu 24.04 (the 1 GB RAM can't hold nixos-anywhere's kexec installer), so it keeps Ubuntu's ext4 partitions, has no disko config and impermanence is off. Never build on it; deploy from another host.
 
 Desktop hosts share the same module import order and user configuration. Host-specific differences are in hardware configs, disko partition layouts, and host templates.
 
 ### Secrets Management
 
 Uses sops-nix with age encryption.
+
+Hosts read `secrets/secrets.yaml`. The internet-facing oracle host instead forces (`lib.mkForce`) its own `sops.defaultSopsFile = secrets/oracle.yaml` (encrypted only to admin + oracle), `sops.secrets` (just `tailscale` and `keanu_password`) and empty `sops.templates` in its configuration.nix — an allowlist, so new secrets must be added there explicitly. Modules that use a template (nix access tokens, nixvim codestats, git email include) check that it exists.
 
 ## Conventions
 
