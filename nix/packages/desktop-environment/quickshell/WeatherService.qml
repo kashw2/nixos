@@ -3,6 +3,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import QtQuick
+import "."
 
 // Current conditions plus 7-day/24-hour forecast, all from Open-Meteo.
 // Location is a saved city (geocoded by Open-Meteo) or, if unset, the
@@ -149,12 +150,30 @@ Singleton {
     // Bumped per fetch so a slow response for an old city can't overwrite a newer one.
     property int fetchGen: 0
 
+    // Autologin starts the shell before the network is up. Retry a failed
+    // fetch after 30 s, doubling up to 5 min, rather than leaving the weather
+    // blank until the next 15-minute refresh.
+    readonly property int minRetryDelay: 30 * 1000
+    readonly property int maxRetryDelay: 5 * 60 * 1000
+    property int retryDelay: minRetryDelay
+
     Timer {
+        id: refreshTimer
         interval: 15 * 60 * 1000
         running: root.initialised
         repeat: true
         onTriggered: root.fetch()
     }
+
+    Timer {
+        id: retryTimer
+        onTriggered: root.fetch()
+    }
+
+    // Fetch as soon as a network comes up rather than at the next retry.
+    readonly property bool online: NetworkService.connectedNetwork !== null
+        || NetworkService.ethernetConnected
+    onOnlineChanged: if (online && initialised) fetch()
 
     // Clears what's shown, then fetches. Used when the location changes.
     function refetch() {
@@ -164,25 +183,38 @@ Singleton {
         locationName = "";
         forecast = [];
         hourly = [];
+        retryDelay = minRetryDelay;
         fetch();
     }
 
     function fetch() {
         var gen = ++fetchGen;
+        retryTimer.stop();
         if (store.city !== "") {
             getJson("https://geocoding-api.open-meteo.com/v1/search?count=1&name="
                     + encodeURIComponent(store.city), function (geo) {
-                if (gen !== root.fetchGen || !geo || !geo.results || geo.results.length === 0) return;
+                if (gen !== root.fetchGen) return;
+                if (!geo) { root.fetchFailed(); return; }
+                // An unknown city won't turn up by retrying sooner.
+                if (!geo.results || geo.results.length === 0) return;
                 var r = geo.results[0];
                 root.fetchForecast(gen, r.latitude, r.longitude, r.name || "");
             });
         } else {
             getJson("https://ipinfo.io/json", function (info) {
-                if (gen !== root.fetchGen || !info || !info.loc) return;
+                if (gen !== root.fetchGen) return;
+                if (!info || !info.loc) { root.fetchFailed(); return; }
                 var ll = info.loc.split(",");
                 root.fetchForecast(gen, ll[0], ll[1], info.city || "");
             });
         }
+    }
+
+    // Try again after retryDelay, and wait twice as long after the next failure.
+    function fetchFailed() {
+        retryTimer.interval = retryDelay;
+        retryTimer.restart();
+        retryDelay = Math.min(retryDelay * 2, maxRetryDelay);
     }
 
     function getJson(url, callback) {
@@ -205,7 +237,11 @@ Singleton {
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant"
                 + "&hourly=relative_humidity_2m,temperature_2m,weather_code"
                 + "&timezone=auto&forecast_days=7", function (data) {
-            if (gen !== root.fetchGen || !data || !data.daily) return;
+            if (gen !== root.fetchGen) return;
+            if (!data || !data.daily) { root.fetchFailed(); return; }
+            root.retryDelay = root.minRetryDelay;
+            // Back to the normal schedule, counted from this success.
+            refreshTimer.restart();
             root.apply(data, city);
         });
     }
