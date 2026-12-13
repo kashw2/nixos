@@ -35,6 +35,7 @@
                 type = "ethernet";
                 autoconnect = true;
               };
+              ethernet.wake-on-lan = 64; # Magic packet.
               ipv4 = {
                 address1 = "192.168.1.5";
                 gateway = "192.168.1.1";
