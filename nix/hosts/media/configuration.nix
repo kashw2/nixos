@@ -97,7 +97,6 @@
             enable = true;
             name = "enp4s0";
             gateway = [ "192.168.1.1" ];
-            address = [ "192.168.1.12" ];
             routes = [
               {
                 Gateway = "192.168.1.1";
@@ -119,7 +118,6 @@
             enable = true;
             name = "enp3s0";
             gateway = [ "192.168.1.1" ];
-            address = [ "192.168.1.12" ];
             routes = [
               {
                 Gateway = "192.168.1.1";
