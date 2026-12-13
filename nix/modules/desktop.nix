@@ -18,6 +18,9 @@
       hardware.openrazer.enable = true;
 
       fonts.packages = [
+        # Plain family name used by kitty, hyprlock and the bar; the Nerd
+        # Font variant is named "JetBrainsMono Nerd Font".
+        pkgs.jetbrains-mono
         pkgs.nerd-fonts.jetbrains-mono
         pkgs.nerd-fonts.symbols-only
       ];
