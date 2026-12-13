@@ -386,7 +386,8 @@
               ];
               settings = {
                 user.name = "kashw2";
-                user.author.name = "Keanu Ashwell";
+                # git reads author.name; user.author.name is not a git setting.
+                author.name = "Keanu Ashwell";
                 init.defaultBranch = "main";
                 core.autocrlf = "input";
                 alias = {
