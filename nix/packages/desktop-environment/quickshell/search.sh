@@ -14,16 +14,19 @@ q=$1
 # shellcheck disable=SC2046 # one pid per word
 trap 'kill $(jobs -p) 2>/dev/null; exit 143' TERM
 
+# fd's --exec-batch can't be combined with --max-results, so the matches go
+# through xargs to one stat call. --format '{}' leaves off the trailing slash
+# fd prints after directories, which would end up in stat's %n.
 if command -v fd >/dev/null 2>&1; then
-    fd --fixed-strings --type f --max-results 25 \
+    fd --fixed-strings --type f --max-results 25 --format '{}' -0 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
-        | while IFS= read -r f; do stat -c "F|%s|%Y|%n" "$f" 2>/dev/null; done &
+        | xargs -0r stat -c "F|%s|%Y|%n" 2>/dev/null &
     wait
-    fd --fixed-strings --type d --max-results 15 \
+    fd --fixed-strings --type d --max-results 15 --format '{}' -0 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
-        | while IFS= read -r d; do stat -c "D|%s|%Y|%n" "${d%/}" 2>/dev/null; done &
+        | xargs -0r stat -c "D|%s|%Y|%n" 2>/dev/null &
     wait
 fi
 
