@@ -10,7 +10,8 @@ VectorIcon {
 
     iconSize: 24
     designSize: 14
-    repaintOn: [iconType, iconColor, iconSize, iconType === "playing" ? animTime : 0]
+    animated: iconType === "playing"
+    repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
 
     function draw(ctx) {
         ctx.fillStyle = iconColor;

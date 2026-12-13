@@ -10,6 +10,8 @@ VectorIcon {
 
     iconSize: 24
     designSize: 14
+    // Every condition moves, so tick AnimClock whenever the icon is shown.
+    animated: true
     repaintOn: [iconType, iconColor, iconSize, animTime]
 
     function draw(ctx) {

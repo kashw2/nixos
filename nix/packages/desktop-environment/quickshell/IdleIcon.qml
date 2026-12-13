@@ -9,7 +9,8 @@ VectorIcon {
     property real steam: 0
 
     designSize: 14
-    repaintOn: [inhibited, iconColor, inhibited ? steam : 0]
+    animated: inhibited
+    repaintOn: [inhibited, iconColor, animated ? steam : 0]
 
     function draw(ctx) {
         ctx.strokeStyle = root.iconColor;

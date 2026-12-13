@@ -7,6 +7,11 @@ Canvas {
     property real iconSize: 14
     property real designSize: 0
     property var repaintOn: []
+    // Set by icons drawing AnimClock frames while they move. The clock only
+    // ticks while a visible icon needs it.
+    property bool animated: false
+
+    AnimClockUser { active: root.animated && root.visible }
 
     width: iconSize
     height: iconSize
