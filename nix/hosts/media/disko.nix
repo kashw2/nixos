@@ -87,30 +87,45 @@
             };
           };
         };
-        torrents = {
-          device = "/dev/disk/by-id/nvme-KLEVV_CRAS_C910_M.2_NVMe_SSD_4TB_2025041805001281";
-          type = "disk";
+      };
+
+      # Mounted by hand rather than through disko.devices: the installer ISO
+      # and deploy-host run diskoScript, which formats every disk disko knows
+      # about, and this one holds the library. Its layout lives in
+      # diskoConfigurations.media-torrents below.
+      fileSystems."/mnt/torrents" = {
+        device = "/dev/disk/by-partlabel/disk-torrents-root";
+        fsType = "btrfs";
+        options = [
+          "compress=zstd"
+          "subvol=torrents"
+        ];
+      };
+    };
+
+  # Formats only the torrents disk, erasing it. Run it by hand for a new disk:
+  #   nix run github:nix-community/disko -- --mode destroy,format,mount --flake .#media-torrents
+  flake.diskoConfigurations.media-torrents.disko.devices.disk.torrents = {
+    device = "/dev/disk/by-id/nvme-KLEVV_CRAS_C910_M.2_NVMe_SSD_4TB_2025041805001281";
+    type = "disk";
+    content = {
+      type = "gpt";
+      partitions = {
+        root = {
+          size = "100%";
           content = {
-            type = "gpt";
-            partitions = {
-              root = {
-                size = "100%";
-                content = {
-                  type = "btrfs";
-                  subvolumes = {
-                    "torrents" = {
-                      mountpoint = "/mnt/torrents";
-                      mountOptions = [
-                        "compress=zstd"
-                      ];
-                    };
-                  };
-                };
+            type = "btrfs";
+            subvolumes = {
+              "torrents" = {
+                mountpoint = "/mnt/torrents";
+                mountOptions = [
+                  "compress=zstd"
+                ];
               };
             };
           };
         };
       };
-
     };
+  };
 }
