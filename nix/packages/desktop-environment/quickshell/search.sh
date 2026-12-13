@@ -8,11 +8,11 @@ q=$1
 [ -n "$q" ] || exit 0
 
 if command -v fd >/dev/null 2>&1; then
-    fd --type f --max-results 25 \
+    fd --fixed-strings --type f --max-results 25 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
         | while IFS= read -r f; do stat -c "F|%s|%Y|%n" "$f" 2>/dev/null; done
-    fd --type d --max-results 15 \
+    fd --fixed-strings --type d --max-results 15 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
         | while IFS= read -r d; do stat -c "D|%s|%Y|%n" "${d%/}" 2>/dev/null; done
