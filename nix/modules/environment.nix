@@ -27,6 +27,10 @@
           home-manager.useGlobalPkgs = true;
           home-manager.useUserPackages = true;
           home-manager.backupFileExtension = "bak";
+          # Replace a stale backup rather than refusing to activate: apps such as
+          # Claude Code rewrite their managed config, and a second clobber would
+          # otherwise fail activation and roll the whole deploy back.
+          home-manager.overwriteBackup = true;
           home-manager.sharedModules = [
             inputs.nixcord.homeModules.nixcord
             inputs.mcp-servers-nix.homeManagerModules.default
