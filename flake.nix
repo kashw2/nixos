@@ -16,11 +16,33 @@
       url = "github:hyprwm/Hyprland";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # hyprpaper and hypridle build against Hyprland's copies of the shared
+    # hyprwm libraries rather than compiling a second set of their own.
     hyprpaper = {
       url = "github:hyprwm/hyprpaper";
-      inputs.nixpkgs.follows = "nixpkgs";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        aquamarine.follows = "hyprland/aquamarine";
+        hyprgraphics.follows = "hyprland/hyprgraphics";
+        hyprlang.follows = "hyprland/hyprlang";
+        hyprtoolkit.follows = "hyprland/hyprtoolkit";
+        hyprutils.follows = "hyprland/hyprutils";
+        hyprwayland-scanner.follows = "hyprland/hyprwayland-scanner";
+        hyprwire.follows = "hyprland/hyprwire";
+        systems.follows = "hyprland/systems";
+      };
     };
-    hypridle.url = "github:hyprwm/hypridle";
+    hypridle = {
+      url = "github:hyprwm/hypridle";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        hyprland-protocols.follows = "hyprland/hyprland-protocols";
+        hyprlang.follows = "hyprland/hyprlang";
+        hyprutils.follows = "hyprland/hyprutils";
+        hyprwayland-scanner.follows = "hyprland/hyprwayland-scanner";
+        systems.follows = "hyprland/systems";
+      };
+    };
     nixvim.url = "github:nix-community/nixvim";
     neovim-nightly-overlay = {
       url = "github:nix-community/neovim-nightly-overlay";
