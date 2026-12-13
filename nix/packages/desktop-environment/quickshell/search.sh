@@ -7,15 +7,24 @@
 q=$1
 [ -n "$q" ] || exit 0
 
+# The launcher stops a superseded search by SIGTERMing this shell alone, which
+# left fd crawling $HOME. A shell only runs traps between commands, so each fd
+# pipeline runs in the background while the shell waits, and the trap stops
+# fd (jobs -p lists a pipeline by its first process) before exiting.
+# shellcheck disable=SC2046 # one pid per word
+trap 'kill $(jobs -p) 2>/dev/null; exit 143' TERM
+
 if command -v fd >/dev/null 2>&1; then
     fd --fixed-strings --type f --max-results 25 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
-        | while IFS= read -r f; do stat -c "F|%s|%Y|%n" "$f" 2>/dev/null; done
+        | while IFS= read -r f; do stat -c "F|%s|%Y|%n" "$f" 2>/dev/null; done &
+    wait
     fd --fixed-strings --type d --max-results 15 \
         --exclude .git --exclude node_modules --exclude .cache \
         -- "$q" "$HOME" 2>/dev/null \
-        | while IFS= read -r d; do stat -c "D|%s|%Y|%n" "${d%/}" 2>/dev/null; done
+        | while IFS= read -r d; do stat -c "D|%s|%Y|%n" "${d%/}" 2>/dev/null; done &
+    wait
 fi
 
 if command -v tmux >/dev/null 2>&1; then
