@@ -1,7 +1,12 @@
 { self, inputs, ... }:
 {
   flake.nixosModules.laptopTemplate =
-    { pkgs, lib, ... }:
+    {
+      config,
+      pkgs,
+      lib,
+      ...
+    }:
     {
 
       imports = [
@@ -45,6 +50,7 @@
 
       services = {
         gvfs.enable = true; # Nautilus requires this for certain locations (Trash etc)
+        thermald.enable = lib.elem "kvm-intel" config.boot.kernelModules; # Intel only.
         tlp = {
           enable = true;
           settings = {
