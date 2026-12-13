@@ -1,0 +1,4 @@
+# repeated_keys is off: modules group settings by topic (media's systemd
+# network units sit apart from its rtorrent service limits, for example), and
+# the lint would nest every `systemd.*` or `services.*` key into one block.
+disabled = ["repeated_keys"]
