@@ -352,7 +352,7 @@
                   PreToolUse = [
                     {
                       # Shortcut comes from the org-level claude.ai connector; match any server name
-                      matcher = "^mcp__.*[Ss]hortcut.*__create_(story|epic)$";
+                      matcher = "^mcp__.*[Ss]hortcut.*__create_(story|stories|epic)$";
                       hooks = [
                         {
                           type = "command";
