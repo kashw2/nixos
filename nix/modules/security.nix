@@ -37,5 +37,10 @@
         };
       };
 
+      # journald also stores every audit record, which with the execve rule
+      # above made up most of the journal. auditd keeps its own log, and only
+      # the telemetry export reads audit records from the journal.
+      systemd.sockets.systemd-journald-audit.enable = config.telemetry.export.enable;
+
     };
 }
