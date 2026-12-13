@@ -20,6 +20,7 @@ on:
       - nix/packages/nixvim/**
       - nix/modules/nixvim/**
       - nix/packages/oneuptime.nix
+      - .github/workflows/package.yml
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -39,6 +40,7 @@ jobs:
             flake:
               - 'flake.nix'
               - 'flake.lock'
+            workflow: '.github/workflows/package.yml'
             nushell: 'nix/packages/nushell.nix'
             kitty: 'nix/packages/kitty.nix'
             tmux: 'nix/packages/tmux.nix'
@@ -68,13 +70,14 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           FLAKE_CHANGED: ${{ steps.changes.outputs.flake }}
+          WORKFLOW_CHANGED: ${{ steps.changes.outputs.workflow }}
           CHANGES: ${{ steps.changes.outputs.changes }}
         run: |
           ALL='["nushell","act","kitty","tmux","hyprland","hypridle","hyprlock","hyprpaper","atone-nvim","codestats","atlas-nvim","tree-sitter-bruno","neovim","quickshell","fastfetch","deploy-host","oneuptime-app","oneuptime-cli","oneuptime-infrastructure-agent","oneuptime-probe","oneuptime-runner"]'
-          if [ "$EVENT" = "workflow_dispatch" ] || [ "$FLAKE_CHANGED" = "true" ]; then
+          if [ "$EVENT" = "workflow_dispatch" ] || [ "$FLAKE_CHANGED" = "true" ] || [ "$WORKFLOW_CHANGED" = "true" ]; then
             echo "packages=$ALL" >> "$GITHUB_OUTPUT"
           else
-            echo "packages=$(jq -c 'map(select(. != "flake"))' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
+            echo "packages=$(jq -c 'map(select(. != "flake" and . != "workflow"))' <<< "$CHANGES")" >> "$GITHUB_OUTPUT"
           fi
   build:
     name: Build ${{ matrix.package }}
