@@ -381,9 +381,9 @@
               enable = true;
               package = if config.isServer then pkgs.gitMinimal else pkgs.git;
               lfs.enable = true;
-              includes = [
-                { path = config.sops.templates."git_email_address".path; }
-              ];
+              includes = lib.optional (config.sops.templates ? "git_email_address") {
+                path = config.sops.templates."git_email_address".path;
+              };
               settings = {
                 user.name = "kashw2";
                 user.author.name = "Keanu Ashwell";

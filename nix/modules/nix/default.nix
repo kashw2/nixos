@@ -29,6 +29,8 @@
         channel.enable = false; # All hosts use flakes
         extraOptions = ''
           warn-dirty = false
+        ''
+        + lib.optionalString (config.sops.templates ? "nix-access-tokens") ''
           !include ${config.sops.templates."nix-access-tokens".path}
         '';
         settings = {
