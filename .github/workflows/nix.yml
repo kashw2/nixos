@@ -8,6 +8,8 @@ on:
       - nix/**
       - secrets/**
       - tests/**
+      - .github/workflows/nix.yml
+      - .github/actions/**
   push:
     branches:
       - main

@@ -26,6 +26,7 @@ runs:
           server:
             - 'nix/modules/server.nix'
             - 'nix/modules/jellyfin.nix'
+            - 'nix/modules/arr-stack.nix'
             - 'nix/modules/telemetry/**'
             - 'nix/hosts/media/**'
             - 'nix/hosts/homelab/**'
@@ -43,6 +44,7 @@ runs:
             - '!nix/hosts/thinkpad/**'
             - '!nix/modules/server.nix'
             - '!nix/modules/jellyfin.nix'
+            - '!nix/modules/arr-stack.nix'
             - '!nix/modules/telemetry/**'
             - '!nix/hosts/media/**'
             - '!nix/hosts/homelab/**'
