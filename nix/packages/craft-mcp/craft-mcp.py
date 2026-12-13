@@ -83,6 +83,17 @@ class Server:
             self.proc.stdin.close()
         except OSError:
             pass
+        # Closing stdin ends a healthy server. A hung one (say, a failed
+        # connect retry) has to be stopped and reaped, or each retry leaks it.
+        try:
+            self.proc.wait(2)
+        except subprocess.TimeoutExpired:
+            self.proc.terminate()
+            try:
+                self.proc.wait(2)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+                self.proc.wait()
 
 
 class Proxy:

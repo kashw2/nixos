@@ -43,7 +43,9 @@
           lua_ls = {
             enable = !config.host.isServer;
             config.settings.Lua = {
-              workspace.library.__raw = "vim.api.nvim_get_runtime_file('', true)";
+              # Only Neovim's own runtime: indexing every plugin on the runtimepath
+              # (nvim_get_runtime_file) makes lua_ls slow to start.
+              workspace.library.__raw = "{ vim.env.VIMRUNTIME }";
               telemetry.enable = false;
             };
           };

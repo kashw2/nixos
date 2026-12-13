@@ -97,7 +97,7 @@
               hl.animation({ leaf = "workspacesIn",  enabled = true, speed = 5.5,  bezier = "easeOutQuint", style = "slide" })
               hl.animation({ leaf = "workspacesOut", enabled = true, speed = 5.5,  bezier = "easeOutQuint", style = "slide" })
               hl.animation({ leaf = "zoomFactor",    enabled = true, speed = 7,    bezier = "quick" })
-              hl.animation({ leaf = "borderangle",   enabled = true, speed = 70,   bezier = "linear",       style = "loop" })
+              hl.animation({ leaf = "borderangle",   enabled = true, speed = 70,   bezier = "linear" })
 
               hl.bind("CTRL + ALT + p", hl.dsp.exec_cmd([[${lib.getExe pkgs.grim} -g "$( ${lib.getExe pkgs.slurp} )" - | ${lib.getExe' pkgs.wl-clipboard "wl-copy"}]]))
               hl.bind("INSERT",      hl.dsp.exec_cmd("${
@@ -146,8 +146,8 @@
               ${lib.optionalString config.isLaptop ''
                 hl.bind("XF86AudioRaiseVolume",  hl.dsp.exec_cmd("wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+"),   { locked = true, repeating = true })
                 hl.bind("XF86AudioLowerVolume",  hl.dsp.exec_cmd("wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%-"),        { locked = true, repeating = true })
-                hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true, repeating = true })
-                hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true, repeating = true })
+                hl.bind("XF86AudioMute",         hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"),       { locked = true })
+                hl.bind("XF86AudioMicMute",      hl.dsp.exec_cmd("wpctl set-mute @DEFAULT_AUDIO_SOURCE@ toggle"),     { locked = true })
                 hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("${lib.getExe pkgs.brightnessctl} -e4 -n2 set 5%+"), { locked = true, repeating = true })
                 hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("${lib.getExe pkgs.brightnessctl} -e4 -n2 set 5%-"), { locked = true, repeating = true })
               ''}
@@ -198,11 +198,9 @@
                       },
                       angle = 45,
                     },
+                    -- A dim solid border, so the focused window stands out.
                     inactive_border = {
-                      colors = {
-                        "rgba(ff0000ff)", "rgba(ff8800ff)", "rgba(ffff00ff)", "rgba(00ff00ff)",
-                        "rgba(00ffffff)", "rgba(0000ffff)", "rgba(8800ffff)", "rgba(ff00ffff)",
-                      },
+                      colors = { "rgba(595959aa)" },
                       angle = 45,
                     },
                   },
