@@ -35,7 +35,6 @@ sops updatekeys secrets/secrets.yaml
 2. Add the key to `.sops.yaml` under `keys` and in `creation_rules`
 3. Re-encrypt: `sops updatekeys secrets/secrets.yaml`
 4. Add the host's SSH keys: `sops secrets/secrets.yaml`
-5. Import `self.nixosModules.sops` in the new host's configuration
 
 # Nixos Anywhere
 
