@@ -77,7 +77,7 @@ Desktop/shell programs use `flake.wrappers.<name>` from nix-wrapper-modules to c
 - **thinkpad**: AMD laptop, WiFi-only, Bluetooth enabled — uses `desktopTemplate` + `laptopTemplate`
 - **media**: Server host running Jellyfin, *arr stack (Sonarr, Radarr, Prowlarr, Bazarr), Deluge/Flood, and Nginx reverse proxy (telemetry role = host) — uses `serverTemplate`
 - **homelab**: Server host acting as a distributed build machine for the other hosts, telemetry client (role = client), static IP, GRUB forced over systemd-boot — uses `serverTemplate`
-- **oracle**: Oracle Cloud Always Free VM.Standard.E2.1.Micro (x86_64, 1 GB RAM, 4 GB swapfile), internet-facing, GRUB on the removable EFI path like nixpkgs' OCI image (ESP at `/boot/efi`), DHCP, sops allowlist from `secrets/oracle.yaml` (keyed to the VM's SSH host key) — uses `serverTemplate`. Installed with nixos-infect over Ubuntu 24.04 (the 1 GB RAM can't hold nixos-anywhere's kexec installer), so it keeps Ubuntu's ext4 partitions, has no disko config and impermanence is off. Never build on it; deploy from another host. Runs the Harmonia binary cache (`binaryCache`, `nix/modules/binary-cache.nix`) on `tailscale0:5000`; every host lists it as a substituter.
+- **oracle**: Oracle Cloud Always Free VM.Standard.E2.1.Micro (x86_64, 1 GB RAM, 4 GB swapfile), internet-facing, GRUB on the removable EFI path like nixpkgs' OCI image (ESP at `/boot/efi`), DHCP, sops allowlist from `secrets/oracle.yaml` (keyed to the VM's SSH host key) — uses `serverTemplate`. Installed with nixos-infect over Ubuntu 24.04 (the 1 GB RAM can't hold nixos-anywhere's kexec installer), so it keeps Ubuntu's ext4 partitions, has no disko config and impermanence is off. Never build on it; deploy from another host. Runs the Harmonia binary cache (`binaryCache`, `nix/modules/binary-cache.nix`) on `tailscale0:5000`; every host lists it as a substituter, and CI pushes host and package builds to it with `.github/actions/push-cache` (`nix copy --no-check-sigs --substitute-on-destination --to ssh-ng://keanu@oracle...`).
 
 Desktop hosts share the same module import order and user configuration. Host-specific differences are in hardware configs, disko partition layouts, and host templates.
 
@@ -93,7 +93,7 @@ Hosts read `secrets/secrets.yaml`. The internet-facing oracle host instead force
 - Custom packages use `perSystem.packages.<name>`
 - Home-manager is integrated at the system level (not standalone)
 - Nushell is the default shell (not bash/zsh)
-- All hosts deploy via deploy-rs over SSH to `<hostname>.local`
+- CI builds every host (on PRs and on pushes to main) and pushes the results to oracle's Harmonia cache (`.github/actions/push-cache`); CD on main then deploys with deploy-rs over Tailscale (`<hostname>.tail0b27e2.ts.net`), and hosts substitute from that cache (deploy-rs copies with `--substitute-on-destination` by default)
 
 ## Rules
 

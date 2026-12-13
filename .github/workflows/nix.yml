@@ -58,8 +58,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com http://oracle.tail0b27e2.ts.net:5000
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4=
+            fallback = true
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -67,12 +68,6 @@ jobs:
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns
-      - uses: ryanccn/attic-action@v0
-        continue-on-error: true
-        with:
-          endpoint: http://100.116.38.8:8080
-          cache: nixos
-          token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix flake check --impure
   detect-hosts:
     name: Detect Hosts
@@ -108,8 +103,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com http://oracle.tail0b27e2.ts.net:5000
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4=
+            fallback = true
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -117,13 +113,12 @@ jobs:
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns
-      - uses: ryanccn/attic-action@v0
-        continue-on-error: true
-        with:
-          endpoint: http://100.116.38.8:8080
-          cache: nixos
-          token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix build .#deploy.nodes.${{ matrix.host }}.profiles.system.path --impure -L
+      - uses: ./.github/actions/push-cache
+        continue-on-error: true
+        timeout-minutes: 30
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
   deploy-configuration:
     name: Deploy Configuration
     runs-on: ubuntu-latest
@@ -149,8 +144,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com http://oracle.tail0b27e2.ts.net:5000
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4=
+            fallback = true
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -158,12 +154,15 @@ jobs:
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns
-      - uses: ryanccn/attic-action@v0
+      # Build (substituting from oracle what the PR already pushed) and push
+      # before deploying, so merges without a PR build, like Dependabot's, are
+      # cached too and hosts can pull everything from oracle.
+      - run: nix develop --command nix build .#deploy.nodes.${{ matrix.host }}.profiles.system.path --impure -L
+      - uses: ./.github/actions/push-cache
         continue-on-error: true
+        timeout-minutes: 30
         with:
-          endpoint: http://100.116.38.8:8080
-          cache: nixos
-          token: ${{ secrets.ATTIC_TOKEN }}
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
       - run: tailscale ping -c 2 --until-direct=false --timeout=5s ${{ matrix.host }}.tail0b27e2.ts.net
         id: ping
         continue-on-error: true
@@ -206,8 +205,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com http://oracle.tail0b27e2.ts.net:5000
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4=
+            fallback = true
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -215,10 +215,4 @@ jobs:
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns
-      - uses: ryanccn/attic-action@v0
-        continue-on-error: true
-        with:
-          endpoint: http://100.116.38.8:8080
-          cache: nixos
-          token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix build .#${{ matrix.test }} --impure -L
