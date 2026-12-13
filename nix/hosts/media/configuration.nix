@@ -97,6 +97,9 @@
             enable = true;
             name = "enp4s0";
             gateway = [ "192.168.1.1" ];
+            # DHCP is off, so without this resolved falls back to its built-in
+            # public resolvers; use the router like the DHCP hosts do.
+            dns = [ "192.168.1.1" ];
             routes = [
               {
                 Gateway = "192.168.1.1";
@@ -118,6 +121,9 @@
             enable = true;
             name = "enp3s0";
             gateway = [ "192.168.1.1" ];
+            # DHCP is off, so without this resolved falls back to its built-in
+            # public resolvers; use the router like the DHCP hosts do.
+            dns = [ "192.168.1.1" ];
             routes = [
               {
                 Gateway = "192.168.1.1";
