@@ -14,6 +14,7 @@
         self.nixosModules.impermanence
         self.nixosModules.serverTemplate
         self.nixosModules.keanu
+        self.nixosModules.binaryCache
       ];
 
       telemetry.role = "client";
@@ -34,6 +35,7 @@
         secrets = lib.mkForce {
           tailscale = { };
           keanu_password.neededForUsers = true;
+          harmonia_signing_key = { };
         };
         templates = lib.mkForce { };
       };

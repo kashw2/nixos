@@ -54,7 +54,7 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 
 - **`hosts/`** — Per-machine configs (hardware, disko partitions, GPU drivers). Each host imports the same ordered set of feature modules.
 - **`modules/desktop.nix`**, **`modules/laptop.nix`**, **`modules/server.nix`** — Host templates (`desktopTemplate`, `laptopTemplate`, `serverTemplate`) that compose feature modules for each host class. Desktop enables display manager, audio, etc.; laptop adds laptop-specific tweaks; server is minimal with no desktop environment.
-- **`modules/`** — Reusable NixOS modules: `environment.nix`, `nix/`, `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `attic.nix`, `jellyfin.nix`
+- **`modules/`** — Reusable NixOS modules: `environment.nix`, `nix/`, `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `attic.nix`, `binary-cache.nix` (Harmonia on oracle), `jellyfin.nix`
 - **`modules/desktop-environment/`** — Hyprland session module wiring the desktop packages and SDDM together
 - **`modules/nixvim/`** — Neovim config split across: `default.nix` (core), `plugins.nix`, `lsp.nix`, `keymaps.nix`, `colorschemes.nix`, `highlights.nix`, `options.nix`
 - **`modules/telemetry/`** — Grafana Alloy, Prometheus node/nvidia-gpu exporters, and the OneUptime infrastructure agent. Role-based (`features.telemetry.role` = `"host"` or `"client"`). Shipping to OneUptime (agent, OTel hostmetrics collector, Alloy) is off unless `telemetry.export.enable = true`.
@@ -77,7 +77,7 @@ Desktop/shell programs use `flake.wrappers.<name>` from nix-wrapper-modules to c
 - **thinkpad**: AMD laptop, WiFi-only, Bluetooth enabled — uses `desktopTemplate` + `laptopTemplate`
 - **media**: Server host running Jellyfin, *arr stack (Sonarr, Radarr, Prowlarr, Bazarr), Deluge/Flood, and Nginx reverse proxy (telemetry role = host) — uses `serverTemplate`
 - **homelab**: Server host acting as a distributed build machine for the other hosts, telemetry client (role = client), static IP, GRUB forced over systemd-boot — uses `serverTemplate`
-- **oracle**: Oracle Cloud Always Free VM.Standard.E2.1.Micro (x86_64, 1 GB RAM, 4 GB swapfile), internet-facing, GRUB on the removable EFI path like nixpkgs' OCI image (ESP at `/boot/efi`), DHCP, sops allowlist from `secrets/oracle.yaml` (keyed to the VM's SSH host key) — uses `serverTemplate`. Installed with nixos-infect over Ubuntu 24.04 (the 1 GB RAM can't hold nixos-anywhere's kexec installer), so it keeps Ubuntu's ext4 partitions, has no disko config and impermanence is off. Never build on it; deploy from another host.
+- **oracle**: Oracle Cloud Always Free VM.Standard.E2.1.Micro (x86_64, 1 GB RAM, 4 GB swapfile), internet-facing, GRUB on the removable EFI path like nixpkgs' OCI image (ESP at `/boot/efi`), DHCP, sops allowlist from `secrets/oracle.yaml` (keyed to the VM's SSH host key) — uses `serverTemplate`. Installed with nixos-infect over Ubuntu 24.04 (the 1 GB RAM can't hold nixos-anywhere's kexec installer), so it keeps Ubuntu's ext4 partitions, has no disko config and impermanence is off. Never build on it; deploy from another host. Runs the Harmonia binary cache (`binaryCache`, `nix/modules/binary-cache.nix`) on `tailscale0:5000`; every host lists it as a substituter.
 
 Desktop hosts share the same module import order and user configuration. Host-specific differences are in hardware configs, disko partition layouts, and host templates.
 
@@ -85,7 +85,7 @@ Desktop hosts share the same module import order and user configuration. Host-sp
 
 Uses sops-nix with age encryption.
 
-Hosts read `secrets/secrets.yaml`. The internet-facing oracle host instead forces (`lib.mkForce`) its own `sops.defaultSopsFile = secrets/oracle.yaml` (encrypted only to admin + oracle), `sops.secrets` (just `tailscale` and `keanu_password`) and empty `sops.templates` in its configuration.nix — an allowlist, so new secrets must be added there explicitly. Modules that use a template (nix access tokens, nixvim codestats, git email include) check that it exists.
+Hosts read `secrets/secrets.yaml`. The internet-facing oracle host instead forces (`lib.mkForce`) its own `sops.defaultSopsFile = secrets/oracle.yaml` (encrypted only to admin + oracle), `sops.secrets` (just `tailscale`, `keanu_password` and `harmonia_signing_key`) and empty `sops.templates` in its configuration.nix — an allowlist, so new secrets must be added there explicitly. Modules that use a template (nix access tokens, nixvim codestats, git email include) check that it exists.
 
 ## Conventions
 
