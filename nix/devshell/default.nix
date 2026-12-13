@@ -11,6 +11,10 @@
           inputs.nixfmt.packages.${pkgs.stdenv.hostPlatform.system}.default
           pkgs.deadnix
           pkgs.statix
+          # Secrets management (see README.MD).
+          pkgs.sops
+          pkgs.age
+          pkgs.ssh-to-age
         ];
       };
     };
