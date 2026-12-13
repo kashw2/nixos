@@ -14,6 +14,9 @@
           ansiblels.enable = !config.host.isServer;
           jqls.enable = true;
           pylsp.enable = !config.host.isServer;
+          # Reads the .qmlls.ini Quickshell writes into its config dir (see
+          # quickshell-dev) for the Quickshell import paths.
+          qmlls.enable = !config.host.isServer;
           rust_analyzer.enable = !config.host.isServer;
           tailwindcss.enable = !config.host.isServer;
           postgres_lsp.enable = !config.host.isServer;

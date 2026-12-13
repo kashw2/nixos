@@ -1,0 +1,50 @@
+pragma Singleton
+
+import Quickshell
+import Quickshell.Services.Mpris
+import QtQuick
+import "."
+
+// The MPRIS player the bar, media popup and launcher show, its progress,
+// and an accent colour picked from its track art.
+Singleton {
+    id: root
+
+    // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
+    property string preferredMprisPlayerDbusName: ""
+
+    readonly property var mprisPlayer: {
+        var players = Mpris.players ? Mpris.players.values : [];
+        if (players.length === 0) return null;
+        if (preferredMprisPlayerDbusName !== "") {
+            for (var i = 0; i < players.length; i++) {
+                if (players[i].dbusName === preferredMprisPlayerDbusName) return players[i];
+            }
+        }
+        for (var j = 0; j < players.length; j++) {
+            if (players[j].isPlaying) return players[j];
+        }
+        return players[0];
+    }
+
+    property color mediaAccent: Theme.accent
+
+    readonly property real mediaProgress: {
+        if (!mprisPlayer || !mprisPlayer.length || mprisPlayer.length <= 0) return 0;
+        return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
+    }
+
+    // Bindings only see the position advance when positionChanged fires. It
+    // can't advance while paused, and seeks emit positionChanged themselves.
+    Timer {
+        interval: 1000
+        running: root.mprisPlayer !== null && root.mprisPlayer.isPlaying
+        repeat: true
+        onTriggered: if (root.mprisPlayer) root.mprisPlayer.positionChanged()
+    }
+
+    AlbumArtColor {
+        source: root.mprisPlayer && root.mprisPlayer.trackArtUrl !== "" ? root.mprisPlayer.trackArtUrl : ""
+        onDominantChanged: root.mediaAccent = dominant
+    }
+}

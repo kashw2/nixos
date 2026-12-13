@@ -7,21 +7,40 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: Quickshell.screens
+    // Built only while open, like the bar's popups (see Popups.popupScreens()).
+    model: Popups.popupScreens("notifshade")
 
     PanelWindow {
         id: shadeWindow
         required property var modelData
         screen: modelData
 
-        readonly property bool isOnThisScreen: root.shell.activePopup === "notifshade"
-            && root.shell.activePopupScreen === modelData
+        readonly property bool isOnThisScreen: Popups.isOpenOn("notifshade", modelData)
+
+        // The shade is created when it opens, so start hidden and reveal on
+        // the next tick to keep the slide-up. Once it has slid away after
+        // closing, tell the shell so it can destroy this instance.
+        property bool revealed: false
+        readonly property bool shown: isOnThisScreen && revealed
+
+        Component.onCompleted: {
+            if (isOnThisScreen) prepareForOpen();
+            Qt.callLater(() => {
+                shadeWindow.revealed = true;
+                if (!shadeWindow.isOnThisScreen) Popups.popupHidden("notifshade", shadeWindow.modelData);
+            });
+        }
+
+        onVisibleChanged: {
+            if (visible) return;
+            // Deferred so this instance isn't destroyed inside its own handler.
+            Qt.callLater(() => Popups.popupHidden("notifshade", shadeWindow.modelData));
+        }
 
         property string searchText: ""
 
         readonly property var matches: {
-            var list = root.shell.notifHistory;
+            var list = NotificationService.notifHistory;
             var q = searchText.trim().toLowerCase();
             if (q === "") return list;
             var out = [];
@@ -51,34 +70,36 @@ Variants {
         HyprlandFocusGrab {
             active: shadeWindow.isOnThisScreen
             windows: [shadeWindow]
-            onCleared: root.shell.closePopup()
+            onCleared: Popups.closePopup()
         }
 
-        onIsOnThisScreenChanged: {
-            if (isOnThisScreen) {
-                searchText = "";
-                searchInput.text = "";
-                searchInput.forceActiveFocus();
-            }
+        // A new instance already starts empty, but one reopened mid slide-out
+        // is reused, so clear the previous search here too.
+        function prepareForOpen() {
+            searchText = "";
+            searchInput.text = "";
+            searchInput.forceActiveFocus();
         }
+
+        onIsOnThisScreenChanged: if (isOnThisScreen) prepareForOpen()
 
         Item {
             id: keyHandler
             anchors.fill: parent
             focus: true
-            Keys.onEscapePressed: root.shell.closePopup()
+            Keys.onEscapePressed: Popups.closePopup()
         }
 
         Item {
             id: backdrop
             anchors.fill: parent
-            opacity: shadeWindow.isOnThisScreen ? 1 : 0
+            opacity: shadeWindow.shown ? 1 : 0
 
             Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             MouseArea {
                 anchors.fill: parent
-                onClicked: root.shell.closePopup()
+                onClicked: Popups.closePopup()
             }
         }
 
@@ -107,12 +128,12 @@ Variants {
             clip: true
 
             Behavior on height {
-                enabled: shadeWindow.isOnThisScreen
+                enabled: shadeWindow.shown
                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
             }
 
             transform: Translate {
-                y: shadeWindow.isOnThisScreen ? 0 : sheet.height + sheet.edgeMargin
+                y: shadeWindow.shown ? 0 : sheet.height + sheet.edgeMargin
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             }
 
@@ -151,7 +172,7 @@ Variants {
                     }
 
                     Text {
-                        visible: root.shell.notifCount > 0
+                        visible: NotificationService.notifCount > 0
                         text: shadeWindow.matches.length
                         color: Theme.textDim
                         font.pixelSize: Theme.fontLabel
@@ -178,7 +199,7 @@ Variants {
                             clip: true
                             focus: shadeWindow.isOnThisScreen
                             onTextChanged: shadeWindow.searchText = text
-                            Keys.onEscapePressed: root.shell.closePopup()
+                            Keys.onEscapePressed: Popups.closePopup()
 
                             Text {
                                 anchors.fill: parent
@@ -192,7 +213,7 @@ Variants {
                     }
 
                     Rectangle {
-                        visible: root.shell.notifCount > 0
+                        visible: NotificationService.notifCount > 0
                         width: clearText.implicitWidth + 16
                         height: 24
                         radius: 4
@@ -213,7 +234,7 @@ Variants {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.shell.clearNotifications()
+                            onClicked: NotificationService.clearNotifications()
                         }
                     }
                 }
@@ -222,7 +243,7 @@ Variants {
 
                 Text {
                     visible: shadeWindow.matches.length === 0
-                    text: root.shell.notifCount === 0 ? "No notifications" : "No matching notifications"
+                    text: NotificationService.notifCount === 0 ? "No notifications" : "No matching notifications"
                     color: Theme.iconDim
                     font.pixelSize: Theme.fontBody
                     width: parent.width
@@ -250,8 +271,8 @@ Variants {
                             NotificationItem {
                                 width: shadeList.width
                                 onDismissed: {
-                                    var i = root.shell.notifHistory.indexOf(modelData);
-                                    if (i >= 0) root.shell.dismissNotification(i);
+                                    var i = NotificationService.notifHistory.indexOf(modelData);
+                                    if (i >= 0) NotificationService.dismissNotification(i);
                                 }
                             }
                         }

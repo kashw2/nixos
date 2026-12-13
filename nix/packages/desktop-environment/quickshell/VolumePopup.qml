@@ -5,11 +5,9 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("volume")
+    model: Popups.popupScreens("volume")
 
     BasePopup {
-        shell: root.shell
         popupName: "volume"
 
     // Header with mute toggle

@@ -1,8 +1,13 @@
 import Quickshell
 import Quickshell.Services.UPower
 import QtQuick
+import QtQuick.Particles
 import "."
 
+// Rain, snow and thunderstorm drawn over each screen. Drops and flakes are
+// GPU particles (QtQuick.Particles): their motion is evaluated in the vertex
+// shader, so per frame the CPU only steps a few weather numbers. Lightning
+// paints its bolt once per strike and then just fades it.
 Variants {
     id: root
     required property var shell
@@ -14,7 +19,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        // A full-screen canvas redrawn every 16 ms is costly on battery, so it
+        // A full-screen overlay animating at 60 fps still costs power, so it
         // pauses while unplugged unless an effect was forced via the override.
         visible: WeatherService.effectType !== "none"
             && (!UPower.onBattery || WeatherService.effectOverride !== "")
@@ -31,121 +36,90 @@ Variants {
         focusable: false
         mask: Region {}
 
-        Canvas {
-            id: effectCanvas
+        Item {
+            id: effect
             anchors.fill: parent
 
-            property var particles: []
-            property var splashes: []
-            property bool isSnow: WeatherService.effectType === "snow"
-            property bool isThunder: WeatherService.effectType === "thunder"
-            property int baseParticleCount: isSnow ? 200 : 300
-            property real intensityMultiplier: 1.0
-            property real intensityTarget: 1.0
-            property real flashOpacity: 0.0
-            property int flashStage: 0
-            property var lightningBolts: []
-            property real globalWind: 0.0
-            property real windTarget: 0.0
-            property real gustStrength: 0.0
-            property real gustDecay: 0.0
-            property real time: 0
-            property real snowAccumulation: 0.0
-            property real ambientDarkness: 0.0
-            property real ambientDarknessTarget: 0.0
+            readonly property bool running: weatherOverlay.visible
+            readonly property bool isSnow: WeatherService.effectType === "snow"
+            readonly property bool isThunder: WeatherService.effectType === "thunder"
+            readonly property bool isRain: isThunder || WeatherService.effectType === "rain"
 
-            // Turbulence zones for snow
-            property var turbulenceZones: []
+            // Wind speeds are in px per 60 Hz tick; particle velocities are
+            // these * 60 px/s.
+            property real windTarget: 0
+            property real globalWind: 0
+            property real gustTarget: 0
+            property real gustDecay: 0.96
+            property real gust: 0
+            readonly property real wind: globalWind + gust
+            // How fast `gust` is changing, per second. Rain already in flight
+            // feels gusts through a Gravity affector driven by this.
+            property real gustAccel: 0
+            // Running total of `wind` in px. Each snow layer is shifted by it
+            // (scaled by depth), which blows every flake in flight at once.
+            property real windDrift: 0
 
-            Component.onCompleted: initParticles()
-            onWidthChanged: initParticles()
-            onHeightChanged: initParticles()
-            onIsSnowChanged: initParticles()
+            property real intensity: 1
+            property real intensityTarget: 1
+            // Steps of 2% so emitters aren't reconfigured on every frame.
+            readonly property real rateIntensity: Math.round(intensity * 50) / 50
+            readonly property int dropCount: Math.max(100, Math.min(500, Math.round(300 * rateIntensity)))
 
-            function initParticles() {
-                if (width <= 0 || height <= 0) return;
-                var ps = [];
-                for (var i = 0; i < baseParticleCount; i++) {
-                    ps.push(spawnParticle(true));
-                }
-                particles = ps;
-                splashes = [];
-                lightningBolts = [];
-                snowAccumulation = 0;
-                initTurbulenceZones();
+            property bool flashing: false
+            property int flashStages: 0
+            property real darkness: 0
+            readonly property real darknessTarget: !isThunder ? 0
+                : flashing ? 0.02 : 0.06 + intensity * 0.03
+
+            // Particle clocks are single-precision floats, so motion would get
+            // steppy after many hours; effects are rebuilt now and then.
+            property bool rebuilding: false
+
+            function step(dt) {
+                var k = Math.min(dt, 0.1) * 60;  // 60 Hz ticks since last frame
+                if (k <= 0) return;
+
+                windTarget = Math.max(-0.8, Math.min(0.8, windTarget + (Math.random() - 0.5) * 0.02 * Math.sqrt(k)));
+                globalWind += (windTarget - globalWind) * (1 - Math.pow(0.995, k));
+
+                gustTarget = Math.abs(gustTarget) > 0.01 ? gustTarget * Math.pow(gustDecay, k) : 0;
+                var g = gust + (gustTarget - gust) * (1 - Math.exp(-k / 8));
+                if (gustTarget === 0 && Math.abs(g) < 0.005) g = 0;
+                var accel = (g - gust) * 60 / k;
+                if (accel !== gustAccel) gustAccel = accel;
+                if (g !== gust) gust = g;
+
+                if (isSnow) windDrift += wind * k;
+                if (Math.abs(intensityTarget - intensity) > 0.001)
+                    intensity += (intensityTarget - intensity) * (1 - Math.pow(0.99, k));
+                if (Math.abs(darknessTarget - darkness) > 0.0005)
+                    darkness += (darknessTarget - darkness) * (1 - Math.pow(0.98, k));
             }
 
-            function initTurbulenceZones() {
-                var zones = [];
-                for (var i = 0; i < 3; i++) {
-                    zones.push({
-                        x: Math.random() * effectCanvas.width,
-                        y: Math.random() * effectCanvas.height,
-                        radius: 80 + Math.random() * 120,
-                        strength: (Math.random() - 0.5) * 1.5,
-                        vx: (Math.random() - 0.5) * 0.5,
-                        vy: 0.1 + Math.random() * 0.2
-                    });
-                }
-                turbulenceZones = zones;
+            function triggerLightning() {
+                var startX = width * (0.2 + Math.random() * 0.6);
+                var endX = startX + (Math.random() - 0.5) * 200;
+                var endY = height * (0.5 + Math.random() * 0.4);
+                var decay = 0.03 + Math.random() * 0.02;  // per tick, as before
+                bolt.strike(generateBolt(startX, 0, endX, endY, 120, 0.4), 1000 / (60 * decay));
+
+                flashStages = 1 + Math.floor(Math.random() * 3);
+                flashing = true;
+                startFlash(0.08 + Math.random() * 0.1);
             }
 
-            function spawnParticle(scatter) {
-                var w = effectCanvas.width;
-                var h = effectCanvas.height;
-                if (isSnow) {
-                    var layer = Math.random();
-                    var depth = layer < 0.3 ? 0 : (layer < 0.7 ? 1 : 2);
-                    var depthScale = [0.4, 0.7, 1.0][depth];
-                    return {
-                        x: Math.random() * w,
-                        y: scatter ? Math.random() * h : -(Math.random() * 30),
-                        speed: (0.2 + Math.random() * 0.8) * depthScale,
-                        size: (1.5 + Math.random() * 2.5) * depthScale,
-                        drift: (Math.random() - 0.5) * 0.2,
-                        wobble: Math.random() * Math.PI * 2,
-                        wobbleSpeed: 0.01 + Math.random() * 0.03,
-                        wobbleAmp: 0.2 + Math.random() * 0.6,
-                        opacity: (0.15 + Math.random() * 0.35) * depthScale,
-                        depth: depth,
-                        rotation: Math.random() * Math.PI * 2,
-                        rotSpeed: (Math.random() - 0.5) * 0.02,
-                        isCrystal: depth === 2 && Math.random() < 0.3
-                    };
-                } else {
-                    var rlayer = Math.random();
-                    var rdepth = rlayer < 0.25 ? 0 : (rlayer < 0.6 ? 1 : 2);
-                    var rscale = [0.5, 0.75, 1.0][rdepth];
-                    return {
-                        x: scatter ? Math.random() * w : Math.random() * w - 80,
-                        y: scatter ? Math.random() * h : -(Math.random() * 60 + 40),
-                        speed: (8 + Math.random() * 12) * rscale,
-                        length: (10 + Math.random() * 20) * rscale,
-                        wind: (1.5 + Math.random() * 2.0) * rscale,
-                        opacity: (0.04 + Math.random() * 0.12) * rscale,
-                        thickness: (0.5 + Math.random() * 0.8) * rscale,
-                        depth: rdepth
-                    };
-                }
+            // Each flash stage fades at 0.72 opacity/s.
+            function startFlash(peak) {
+                flashFade.stop();
+                flash.opacity = peak;
+                flashFade.duration = peak / 0.72 * 1000;
+                flashFade.start();
             }
 
-            function spawnSplash(x, y) {
-                var count = 2 + Math.floor(Math.random() * 3);
-                var newSplashes = [];
-                var windBias = globalWind + gustStrength * 0.5;
-                for (var i = 0; i < count; i++) {
-                    var angle = -Math.PI * (0.2 + Math.random() * 0.6);
-                    var spd = 1 + Math.random() * 2.5;
-                    newSplashes.push({
-                        x: x,
-                        y: y,
-                        vx: Math.cos(angle) * spd + windBias,
-                        vy: Math.sin(angle) * spd,
-                        life: 1.0,
-                        decay: 0.04 + Math.random() * 0.06
-                    });
-                }
-                return newSplashes;
+            function nextFlash() {
+                if (--flashStages > 0) startFlash(0.04 + Math.random() * 0.08);
+                else flashing = false;
             }
 
             function generateBolt(x1, y1, x2, y2, displacement, branchChance) {
@@ -171,37 +145,32 @@ Variants {
                 }
             }
 
-            Timer {
-                interval: 16
-                running: weatherOverlay.visible
-                repeat: true
-                onTriggered: {
-                    effectCanvas.tick();
-                    effectCanvas.requestPaint();
-                }
+            FrameAnimation {
+                running: effect.running
+                onTriggered: effect.step(frameTime)
             }
 
             // Lightning strike timer
             Timer {
-                running: weatherOverlay.visible && effectCanvas.isThunder
+                running: effect.running && effect.isThunder
                 repeat: true
                 interval: 6000 + Math.random() * 18000
                 onTriggered: {
-                    effectCanvas.triggerLightning();
+                    effect.triggerLightning();
                     interval = 6000 + Math.random() * 18000;
                 }
             }
 
             // Wind gust timer
             Timer {
-                running: weatherOverlay.visible
+                running: effect.running
                 repeat: true
                 interval: 4000 + Math.random() * 8000
                 onTriggered: {
                     if (Math.random() < 0.4) {
                         var dir = Math.random() < 0.5 ? -1 : 1;
-                        effectCanvas.gustStrength = dir * (1.5 + Math.random() * 3.0);
-                        effectCanvas.gustDecay = 0.97 - Math.random() * 0.02;
+                        effect.gustTarget = dir * (1.5 + Math.random() * 3.0);
+                        effect.gustDecay = 0.97 - Math.random() * 0.02;
                     }
                     interval = 4000 + Math.random() * 8000;
                 }
@@ -209,348 +178,424 @@ Variants {
 
             // Rain intensity wave timer
             Timer {
-                running: weatherOverlay.visible && !effectCanvas.isSnow
+                running: effect.running && !effect.isSnow
                 repeat: true
                 interval: 5000 + Math.random() * 10000
                 onTriggered: {
-                    effectCanvas.intensityTarget = 0.5 + Math.random() * 1.0;
+                    effect.intensityTarget = 0.5 + Math.random() * 1.0;
                     interval = 5000 + Math.random() * 10000;
                 }
             }
 
-            function triggerLightning() {
-                var w = effectCanvas.width;
-                var h = effectCanvas.height;
-                var startX = w * (0.2 + Math.random() * 0.6);
-                var endX = startX + (Math.random() - 0.5) * 200;
-                var endY = h * (0.5 + Math.random() * 0.4);
-                var bolt = {
-                    segments: generateBolt(startX, 0, endX, endY, 120, 0.4),
-                    life: 1.0,
-                    decay: 0.03 + Math.random() * 0.02
-                };
-                var bolts = lightningBolts;
-                bolts.push(bolt);
-                lightningBolts = bolts;
-
-                flashStage = 1 + Math.floor(Math.random() * 3);
-                flashOpacity = 0.08 + Math.random() * 0.1;
-                ambientDarknessTarget = 0;
+            // Rebuild timer (see `rebuilding`)
+            Timer {
+                running: effect.running
+                repeat: true
+                interval: 4 * 60 * 60 * 1000
+                onTriggered: {
+                    effect.rebuilding = true;
+                    effect.rebuilding = false;
+                }
             }
 
-            function tick() {
-                var w = effectCanvas.width;
-                var h = effectCanvas.height;
-                var ps = particles;
-                time += 0.016;
+            // Ambient darkness for thunderstorms
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(10 / 255, 15 / 255, 30 / 255, 1)
+                opacity: effect.darkness
+                visible: opacity > 0.005
+            }
 
-                // Wind with gusts
-                windTarget += (Math.random() - 0.5) * 0.02;
-                windTarget = Math.max(-0.8, Math.min(0.8, windTarget));
-                globalWind += (windTarget - globalWind) * 0.005;
+            // Lightning flash
+            Rectangle {
+                id: flash
+                anchors.fill: parent
+                color: Qt.rgba(200 / 255, 220 / 255, 1, 1)
+                opacity: 0
+                visible: opacity > 0
+            }
 
-                if (Math.abs(gustStrength) > 0.01) {
-                    gustStrength *= gustDecay;
-                } else {
-                    gustStrength = 0;
-                }
-                var effectiveWind = globalWind + gustStrength;
+            NumberAnimation {
+                id: flashFade
+                target: flash
+                property: "opacity"
+                to: 0
+                onFinished: effect.nextFlash()
+            }
 
-                // Rain intensity modulation
-                intensityMultiplier += (intensityTarget - intensityMultiplier) * 0.01;
-                var targetCount = Math.round(baseParticleCount * intensityMultiplier);
+            // Lightning bolt: painted once per strike, sized to the bolt's
+            // bounds, then faded out.
+            Canvas {
+                id: bolt
+                property var segments: []
+                opacity: 0
+                visible: opacity > 0
 
-                // Adjust particle count toward target
-                if (!isSnow) {
-                    while (ps.length < targetCount && ps.length < 500) {
-                        ps.push(spawnParticle(false));
+                function strike(segs, duration) {
+                    var minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+                    for (var i = 0; i < segs.length; i++) {
+                        var s = segs[i];
+                        minX = Math.min(minX, s.x1, s.x2);
+                        maxX = Math.max(maxX, s.x1, s.x2);
+                        minY = Math.min(minY, s.y1, s.y2);
+                        maxY = Math.max(maxY, s.y1, s.y2);
                     }
-                    while (ps.length > targetCount && ps.length > 100) {
-                        ps.pop();
-                    }
+                    var pad = 4;  // half the glow stroke, rounded up
+                    x = Math.floor(minX) - pad;
+                    y = Math.floor(minY) - pad;
+                    width = Math.ceil(maxX) - x + pad;
+                    height = Math.ceil(maxY) - y + pad;
+                    segments = segs;
+                    opacity = 1;
+                    requestPaint();
+                    boltFade.duration = duration;
+                    boltFade.restart();
                 }
 
-                // Ambient darkness for thunder
-                if (isThunder) {
-                    ambientDarknessTarget = 0.06 + intensityMultiplier * 0.03;
-                    if (flashStage > 0) {
-                        ambientDarknessTarget = 0.02;
+                function strokeSegments(ctx, branches, lineWidth, style) {
+                    ctx.lineWidth = lineWidth;
+                    ctx.strokeStyle = style;
+                    ctx.beginPath();
+                    for (var i = 0; i < segments.length; i++) {
+                        var s = segments[i];
+                        if (s.branch === branches) {
+                            ctx.moveTo(s.x1, s.y1);
+                            ctx.lineTo(s.x2, s.y2);
+                        }
                     }
-                }
-                ambientDarkness += (ambientDarknessTarget - ambientDarkness) * 0.02;
-
-                // Update turbulence zones
-                var zones = turbulenceZones;
-                for (var t = 0; t < zones.length; t++) {
-                    zones[t].x += zones[t].vx;
-                    zones[t].y += zones[t].vy;
-                    if (zones[t].x < -zones[t].radius) zones[t].x = w + zones[t].radius;
-                    if (zones[t].x > w + zones[t].radius) zones[t].x = -zones[t].radius;
-                    if (zones[t].y > h + zones[t].radius) {
-                        zones[t].y = -zones[t].radius;
-                        zones[t].x = Math.random() * w;
-                        zones[t].strength = (Math.random() - 0.5) * 1.5;
-                    }
+                    ctx.stroke();
                 }
 
-                var newSplashes = [];
+                onPaint: {
+                    var ctx = getContext("2d");
+                    ctx.reset();
+                    ctx.clearRect(0, 0, width, height);
+                    ctx.translate(-bolt.x, -bolt.y);
+                    strokeSegments(ctx, false, 6, "rgba(180, 200, 255, 0.15)");  // glow
+                    strokeSegments(ctx, false, 2, "rgba(220, 235, 255, 0.7)");   // core
+                    strokeSegments(ctx, false, 0.8, "rgba(255, 255, 255, 1)");   // bright center
+                    strokeSegments(ctx, true, 1, "rgba(200, 215, 255, 0.4)");    // branches
+                }
 
-                for (var i = 0; i < ps.length; i++) {
-                    var p = ps[i];
-                    if (isSnow) {
-                        p.y += p.speed;
-                        p.wobble += p.wobbleSpeed;
-                        p.rotation += p.rotSpeed;
+                NumberAnimation {
+                    id: boltFade
+                    target: bolt
+                    property: "opacity"
+                    from: 1
+                    to: 0
+                }
+            }
 
-                        // Base movement + global wind + gust
-                        var windEffect = effectiveWind * [0.3, 0.6, 1.0][p.depth];
-                        var turbulenceEffect = 0;
+            Loader {
+                anchors.fill: parent
+                active: effect.running && effect.isRain && !effect.rebuilding
+                sourceComponent: rainComponent
+            }
 
-                        // Apply turbulence from nearby zones
-                        for (var tz = 0; tz < zones.length; tz++) {
-                            var dx = p.x - zones[tz].x;
-                            var dy = p.y - zones[tz].y;
-                            var dist = Math.sqrt(dx * dx + dy * dy);
-                            if (dist < zones[tz].radius) {
-                                var influence = 1 - (dist / zones[tz].radius);
-                                turbulenceEffect += zones[tz].strength * influence * [0.2, 0.5, 1.0][p.depth];
+            Loader {
+                anchors.fill: parent
+                active: effect.running && effect.isSnow && !effect.rebuilding
+                sourceComponent: snowComponent
+            }
+
+            Component {
+                id: rainComponent
+
+                Item {
+                    id: rain
+
+                    // An ImageParticle only sets up each particle's colour,
+                    // rotation and stretch once it has built its scene-graph
+                    // nodes, a couple of frames in; anything emitted earlier
+                    // (like the startTime prefill) is drawn white and square.
+                    // Emitters wait for a few rendered frames, which still
+                    // gets them the prefill since that runs on first emit.
+                    property bool ready: false
+                    property int frames: 0
+
+                    Connections {
+                        target: rain.ready ? null : rain.Window.window
+                        function onFrameSwapped() { rain.ready = ++rain.frames >= 3; }
+                    }
+
+                    // Rain mist/spray along bottom
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            bottom: parent.bottom
+                        }
+                        height: parent.height * 0.06
+                        opacity: 0.02 + effect.intensity * 0.02
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.rgba(180 / 255, 210 / 255, 1, 0) }
+                            GradientStop { position: 0.5; color: Qt.rgba(180 / 255, 210 / 255, 1, 0.5) }
+                            GradientStop { position: 1; color: Qt.rgba(180 / 255, 210 / 255, 1, 1) }
+                        }
+                    }
+
+                    // Far, mid and near drops: smaller, slower, fainter and
+                    // less wind-blown the further away they are. Emission
+                    // keeps the old on-screen counts (300 at intensity 1,
+                    // split 25/35/40) over a band wider than the screen, so
+                    // slanted rain still reaches the edges.
+                    Repeater {
+                        model: [
+                            { depth: 0.5, share: 0.25, wind: 0.3 },
+                            { depth: 0.75, share: 0.35, wind: 0.6 },
+                            { depth: 1.0, share: 0.4, wind: 1.0 }
+                        ]
+
+                        ParticleSystem {
+                            id: rainLayer
+                            required property var modelData
+                            readonly property real depth: modelData.depth
+                            width: rain.width
+                            height: rain.height
+
+                            ImageParticle {
+                                anchors.fill: parent
+                                source: "weather-drop.svg"
+                                color: "#b4d2ff"
+                                // Per-drop alpha spans 1:4 as before; opacity
+                                // is the layer's peak, scaled for the sprite's
+                                // soft profile.
+                                alpha: 1
+                                alphaVariation: 0.75
+                                opacity: 0.13 * rainLayer.depth * rainLayer.depth
+                                autoRotation: true
+                                entryEffect: ImageParticle.None
+                                // Streak width as a fraction of its length:
+                                // ~2 px on an average drop of the layer.
+                                xVector: PointDirection { x: 1 }
+                                yVector: PointDirection { y: 0.1 / rainLayer.depth }
                             }
-                        }
 
-                        p.x += p.drift + Math.sin(p.wobble) * p.wobbleAmp + windEffect + turbulenceEffect;
-
-                        if (p.y > h + 10 || p.x < -20 || p.x > w + 20) {
-                            ps[i] = spawnParticle(false);
-                        }
-                    } else {
-                        // Rain affected by wind and gusts
-                        var rainWind = p.wind + effectiveWind * [0.3, 0.6, 1.0][p.depth];
-                        p.y += p.speed * intensityMultiplier;
-                        p.x += rainWind;
-                        if (p.y > h + 40 || p.x > w + 60 || p.x < -60) {
-                            if (p.depth === 2 && Math.random() < 0.3) {
-                                var sp = spawnSplash(p.x, h - 2);
-                                for (var s = 0; s < sp.length; s++) {
-                                    newSplashes.push(sp[s]);
+                            Emitter {
+                                readonly property real fallSpeed: 840 * rainLayer.depth * effect.rateIntensity
+                                enabled: rain.ready
+                                x: -300
+                                y: -100
+                                width: rainLayer.width + 400
+                                height: 60
+                                emitRate: rainLayer.width <= 0 ? 0
+                                    : rainLayer.modelData.share * effect.dropCount * fallSpeed
+                                        / (rainLayer.height + 110) * width / rainLayer.width
+                                // Long enough for the slowest drop to clear the screen.
+                                lifeSpan: 1000 * (rainLayer.height + 150) / (fallSpeed * 8 / 14)
+                                // Fixed pool, ~1.5x the most drops alive at peak
+                                // intensity. Without it Qt sizes the pool from
+                                // emitRate * lifeSpan, and briefly mismatched
+                                // values while those update can grow it for good.
+                                maximumEmitted: Math.ceil(rainLayer.modelData.share * 1500)
+                                startTime: lifeSpan
+                                size: 20 * rainLayer.depth
+                                sizeVariation: 10 * rainLayer.depth
+                                velocity: PointDirection {
+                                    x: (2.5 * rainLayer.depth + effect.wind * rainLayer.modelData.wind) * 60
+                                    xVariation: 60 * rainLayer.depth
+                                    y: 840 * rainLayer.depth * effect.rateIntensity
+                                    yVariation: 360 * rainLayer.depth * effect.rateIntensity
                                 }
                             }
-                            ps[i] = spawnParticle(false);
+
+                            Gravity {
+                                readonly property real push: effect.gustAccel * rainLayer.modelData.wind * 60
+                                enabled: push !== 0
+                                angle: push > 0 ? 0 : 180
+                                magnitude: Math.abs(push)
+                            }
                         }
                     }
-                }
 
-                // Snow accumulation
-                if (isSnow) {
-                    snowAccumulation = Math.min(30, snowAccumulation + 0.002);
-                }
+                    // Splashes of 2-4 droplets at random points along the
+                    // bottom, as often as 30% of near drops land.
+                    ParticleSystem {
+                        id: splashes
+                        anchors.fill: parent
 
-                // Update splashes
-                var sl = splashes;
-                for (var k = sl.length - 1; k >= 0; k--) {
-                    sl[k].x += sl[k].vx;
-                    sl[k].y += sl[k].vy;
-                    sl[k].vy += 0.1;
-                    sl[k].life -= sl[k].decay;
-                    if (sl[k].life <= 0) {
-                        sl.splice(k, 1);
-                    }
-                }
-                for (var n = 0; n < newSplashes.length; n++) {
-                    sl.push(newSplashes[n]);
-                }
-                if (sl.length > 80) {
-                    sl.splice(0, sl.length - 80);
-                }
+                        ImageParticle {
+                            anchors.fill: parent
+                            source: "weather-flake.svg"
+                            color: "#b4d2ff"
+                            alpha: 0.2
+                        }
 
-                // Update lightning bolts
-                var bolts = lightningBolts;
-                for (var b = bolts.length - 1; b >= 0; b--) {
-                    bolts[b].life -= bolts[b].decay;
-                    if (bolts[b].life <= 0) {
-                        bolts.splice(b, 1);
-                    }
-                }
+                        Emitter {
+                            id: splashEmitter
+                            enabled: false
+                            maximumEmitted: 120
+                            lifeSpan: 290
+                            lifeSpanVariation: 125
+                            size: 3
+                            velocity: CumulativeDirection {
+                                AngleDirection {
+                                    angle: 270
+                                    angleVariation: 54
+                                    magnitude: 135
+                                    magnitudeVariation: 75
+                                }
+                                PointDirection { x: (effect.globalWind + effect.gust * 0.5) * 60 }
+                            }
+                            acceleration: PointDirection { y: 360 }
+                        }
 
-                // Multi-stage flash
-                if (flashStage > 0) {
-                    flashOpacity -= 0.012;
-                    if (flashOpacity <= 0) {
-                        flashStage--;
-                        if (flashStage > 0) {
-                            flashOpacity = 0.04 + Math.random() * 0.08;
-                        } else {
-                            flashOpacity = 0;
-                            ambientDarknessTarget = isThunder ? 0.06 : 0;
+                        Timer {
+                            interval: 50
+                            repeat: true
+                            running: rain.ready
+                            onTriggered: {
+                                var perSecond = 0.3 * 0.4 * effect.dropCount * 840 * effect.rateIntensity
+                                    / (splashes.height + 110);
+                                var n = Math.floor(perSecond * interval / 1000 + Math.random());
+                                for (var i = 0; i < n; i++) {
+                                    splashEmitter.burst(2 + Math.floor(Math.random() * 3),
+                                        Math.random() * splashes.width, splashes.height - 2);
+                                }
+                            }
                         }
                     }
                 }
             }
 
-            onPaint: {
-                var ctx = getContext("2d");
-                var w = width;
-                var h = height;
-                ctx.clearRect(0, 0, w, h);
+            Component {
+                id: snowComponent
 
-                // Ambient darkness for thunderstorms
-                if (ambientDarkness > 0.005) {
-                    ctx.fillStyle = "rgba(10, 15, 30, " + ambientDarkness + ")";
-                    ctx.fillRect(0, 0, w, h);
-                }
+                Item {
+                    id: snow
 
-                // Lightning flash
-                if (flashOpacity > 0) {
-                    ctx.fillStyle = "rgba(200, 220, 255, " + flashOpacity + ")";
-                    ctx.fillRect(0, 0, w, h);
-                }
+                    // See `rain.ready`.
+                    property bool ready: false
+                    property int frames: 0
 
-                // Draw lightning bolts
-                var bolts = lightningBolts;
-                for (var b = 0; b < bolts.length; b++) {
-                    var bolt = bolts[b];
-                    var alpha = bolt.life;
-
-                    // Glow layer
-                    ctx.lineWidth = 6;
-                    ctx.strokeStyle = "rgba(180, 200, 255, " + (alpha * 0.15) + ")";
-                    ctx.beginPath();
-                    for (var sg = 0; sg < bolt.segments.length; sg++) {
-                        var seg = bolt.segments[sg];
-                        if (!seg.branch) {
-                            ctx.moveTo(seg.x1, seg.y1);
-                            ctx.lineTo(seg.x2, seg.y2);
-                        }
+                    Connections {
+                        target: snow.ready ? null : snow.Window.window
+                        function onFrameSwapped() { snow.ready = ++snow.frames >= 3; }
                     }
-                    ctx.stroke();
 
-                    // Core layer (main trunk)
-                    ctx.lineWidth = 2;
-                    ctx.strokeStyle = "rgba(220, 235, 255, " + (alpha * 0.7) + ")";
-                    ctx.beginPath();
-                    for (var sg2 = 0; sg2 < bolt.segments.length; sg2++) {
-                        var seg2 = bolt.segments[sg2];
-                        if (!seg2.branch) {
-                            ctx.moveTo(seg2.x1, seg2.y1);
-                            ctx.lineTo(seg2.x2, seg2.y2);
-                        }
-                    }
-                    ctx.stroke();
+                    Component.onCompleted: effect.windDrift = 0
 
-                    // Bright center
-                    ctx.lineWidth = 0.8;
-                    ctx.strokeStyle = "rgba(255, 255, 255, " + alpha + ")";
-                    ctx.beginPath();
-                    for (var sg3 = 0; sg3 < bolt.segments.length; sg3++) {
-                        var seg3 = bolt.segments[sg3];
-                        if (!seg3.branch) {
-                            ctx.moveTo(seg3.x1, seg3.y1);
-                            ctx.lineTo(seg3.x2, seg3.y2);
-                        }
-                    }
-                    ctx.stroke();
+                    // Far, mid and near flakes, 200 on screen split 30/40/30.
+                    // Only the nearest layer has crystals (18% of its flakes).
+                    Repeater {
+                        model: [
+                            { depth: 0.4, share: 0.3, wind: 0.3, crystals: 0 },
+                            { depth: 0.7, share: 0.4, wind: 0.6, crystals: 0 },
+                            { depth: 1.0, share: 0.3, wind: 1.0, crystals: 0.18 }
+                        ]
 
-                    // Branch segments (thinner, dimmer)
-                    ctx.lineWidth = 1;
-                    ctx.strokeStyle = "rgba(200, 215, 255, " + (alpha * 0.4) + ")";
-                    ctx.beginPath();
-                    for (var sg4 = 0; sg4 < bolt.segments.length; sg4++) {
-                        var seg4 = bolt.segments[sg4];
-                        if (seg4.branch) {
-                            ctx.moveTo(seg4.x1, seg4.y1);
-                            ctx.lineTo(seg4.x2, seg4.y2);
-                        }
-                    }
-                    ctx.stroke();
-                }
+                        ParticleSystem {
+                            id: snowLayer
+                            required property var modelData
+                            readonly property real depth: modelData.depth
+                            // Flakes fall at 12-60 px/s (times depth); this
+                            // spawn rate keeps the layer's share on screen.
+                            // The spawn band is twice the screen width so wind
+                            // can carry flakes in from either side.
+                            readonly property real rate: 200 * modelData.share * 2
+                                / ((height + 25) * Math.log(5) / (48 * depth))
+                            readonly property real lifeSpan: 1000 * (height + 40) / (12 * depth)
 
-                var ps = particles;
-                if (isSnow) {
-                    for (var i = 0; i < ps.length; i++) {
-                        var p = ps[i];
-                        if (p.isCrystal && p.size > 2.5) {
-                            // Draw 6-armed snowflake crystal
-                            ctx.save();
-                            ctx.translate(p.x, p.y);
-                            ctx.rotate(p.rotation);
-                            ctx.strokeStyle = "rgba(255, 255, 255, " + p.opacity + ")";
-                            ctx.lineWidth = 0.6;
-                            ctx.lineCap = "round";
-                            var armLen = p.size * 1.2;
-                            for (var a = 0; a < 6; a++) {
-                                var angle = a * Math.PI / 3;
-                                var ax = Math.cos(angle) * armLen;
-                                var ay = Math.sin(angle) * armLen;
-                                ctx.beginPath();
-                                ctx.moveTo(0, 0);
-                                ctx.lineTo(ax, ay);
-                                // Small branches on each arm
-                                var bx = Math.cos(angle) * armLen * 0.5;
-                                var by = Math.sin(angle) * armLen * 0.5;
-                                var bAngle1 = angle + Math.PI / 6;
-                                var bAngle2 = angle - Math.PI / 6;
-                                var bLen = armLen * 0.3;
-                                ctx.moveTo(bx, by);
-                                ctx.lineTo(bx + Math.cos(bAngle1) * bLen, by + Math.sin(bAngle1) * bLen);
-                                ctx.moveTo(bx, by);
-                                ctx.lineTo(bx + Math.cos(bAngle2) * bLen, by + Math.sin(bAngle2) * bLen);
-                                ctx.stroke();
+                            x: effect.windDrift * modelData.wind
+                            width: snow.width
+                            height: snow.height
+
+                            ImageParticle {
+                                anchors.fill: parent
+                                groups: ["flake"]
+                                source: "weather-flake.svg"
+                                color: "white"
+                                alpha: 1
+                                alphaVariation: 0.7
+                                opacity: 0.54 * snowLayer.depth
+                                entryEffect: ImageParticle.None
                             }
-                            ctx.restore();
-                        } else {
-                            // Soft gradient snowflake
-                            var grad = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.size);
-                            grad.addColorStop(0, "rgba(255, 255, 255, " + p.opacity + ")");
-                            grad.addColorStop(0.4, "rgba(255, 255, 255, " + (p.opacity * 0.6) + ")");
-                            grad.addColorStop(1, "rgba(255, 255, 255, 0)");
-                            ctx.beginPath();
-                            ctx.arc(p.x, p.y, p.size, 0, 2 * Math.PI);
-                            ctx.fillStyle = grad;
-                            ctx.fill();
+
+                            ImageParticle {
+                                anchors.fill: parent
+                                groups: ["crystal"]
+                                source: "weather-crystal.svg"
+                                color: "white"
+                                alpha: 1
+                                alphaVariation: 0.7
+                                opacity: 0.54 * snowLayer.depth
+                                rotationVariation: 180
+                                rotationVelocityVariation: 34
+                                entryEffect: ImageParticle.None
+                            }
+
+                            Emitter {
+                                group: "flake"
+                                enabled: snow.ready
+                                x: -snowLayer.x - snowLayer.width / 2
+                                y: -30
+                                width: snowLayer.width * 2
+                                height: 30
+                                emitRate: snowLayer.rate * (1 - snowLayer.modelData.crystals)
+                                lifeSpan: snowLayer.lifeSpan
+                                startTime: snowLayer.lifeSpan
+                                // Fixed pool, ~1.3x the flakes alive (see rain).
+                                maximumEmitted: Math.ceil(snowLayer.modelData.share * 1300
+                                    * (1 - snowLayer.modelData.crystals))
+                                size: 5.5 * snowLayer.depth
+                                sizeVariation: 2.5 * snowLayer.depth
+                                velocity: PointDirection {
+                                    xVariation: 6
+                                    y: 36 * snowLayer.depth
+                                    yVariation: 24 * snowLayer.depth
+                                }
+                            }
+
+                            Emitter {
+                                group: "crystal"
+                                enabled: snow.ready
+                                x: -snowLayer.x - snowLayer.width / 2
+                                y: -30
+                                width: snowLayer.width * 2
+                                height: 30
+                                emitRate: snowLayer.rate * snowLayer.modelData.crystals
+                                lifeSpan: snowLayer.lifeSpan
+                                startTime: snowLayer.lifeSpan
+                                maximumEmitted: Math.ceil(snowLayer.modelData.share * 1300
+                                    * snowLayer.modelData.crystals)
+                                size: 8.7
+                                sizeVariation: 2
+                                velocity: PointDirection {
+                                    xVariation: 6
+                                    y: 36 * snowLayer.depth
+                                    yVariation: 24 * snowLayer.depth
+                                }
+                            }
+
+                            // Flutter: each flake's sideways speed wanders
+                            // within ±40 px/s.
+                            Wander {
+                                affectedParameter: Wander.Velocity
+                                xVariance: 40
+                                pace: 300
+                            }
                         }
                     }
 
-                    // Snow accumulation gradient at bottom
-                    if (snowAccumulation > 1) {
-                        var accGrad = ctx.createLinearGradient(0, h - snowAccumulation, 0, h);
-                        accGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-                        accGrad.addColorStop(0.4, "rgba(255, 255, 255, 0.03)");
-                        accGrad.addColorStop(1, "rgba(255, 255, 255, 0.08)");
-                        ctx.fillStyle = accGrad;
-                        ctx.fillRect(0, h - snowAccumulation, w, snowAccumulation);
-                    }
-                } else {
-                    // Rain mist/spray along bottom
-                    var mistHeight = h * 0.06;
-                    var mistGrad = ctx.createLinearGradient(0, h - mistHeight, 0, h);
-                    var mistOpacity = 0.02 + intensityMultiplier * 0.02;
-                    mistGrad.addColorStop(0, "rgba(180, 210, 255, 0)");
-                    mistGrad.addColorStop(0.5, "rgba(180, 210, 255, " + (mistOpacity * 0.5) + ")");
-                    mistGrad.addColorStop(1, "rgba(180, 210, 255, " + mistOpacity + ")");
-                    ctx.fillStyle = mistGrad;
-                    ctx.fillRect(0, h - mistHeight, w, mistHeight);
+                    // Snow accumulation along the bottom
+                    Rectangle {
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            bottom: parent.bottom
+                        }
+                        visible: height > 1
+                        gradient: Gradient {
+                            GradientStop { position: 0; color: Qt.rgba(1, 1, 1, 0) }
+                            GradientStop { position: 0.4; color: Qt.rgba(1, 1, 1, 0.03) }
+                            GradientStop { position: 1; color: Qt.rgba(1, 1, 1, 0.08) }
+                        }
 
-                    // Rain drops
-                    ctx.lineCap = "round";
-                    var windAngle = globalWind + gustStrength;
-                    for (var j = 0; j < ps.length; j++) {
-                        var q = ps[j];
-                        var rdx = (q.wind + windAngle * [0.3, 0.6, 1.0][q.depth]) * (q.length / q.speed);
-                        ctx.lineWidth = q.thickness;
-                        ctx.beginPath();
-                        ctx.moveTo(q.x, q.y);
-                        ctx.lineTo(q.x + rdx, q.y + q.length);
-                        ctx.strokeStyle = "rgba(180, 210, 255, " + q.opacity + ")";
-                        ctx.stroke();
-                    }
-
-                    // Splashes
-                    var sl = splashes;
-                    for (var m = 0; m < sl.length; m++) {
-                        var sp = sl[m];
-                        ctx.beginPath();
-                        ctx.arc(sp.x, sp.y, 1, 0, 2 * Math.PI);
-                        ctx.fillStyle = "rgba(180, 210, 255, " + (sp.life * 0.3) + ")";
-                        ctx.fill();
+                        NumberAnimation on height {
+                            from: 0
+                            to: 30
+                            duration: 250 * 1000
+                        }
                     }
                 }
             }

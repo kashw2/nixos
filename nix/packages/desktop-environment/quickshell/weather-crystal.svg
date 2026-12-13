@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- Six-armed snow crystal for WeatherOverlay: arms reach 0.45 of the
+       sprite, with a pair of side branches halfway along each. -->
+  <path fill="none" stroke="#fff" stroke-width="1.1" stroke-linecap="round"
+        d="M8 8L15.2 8M11.6 8L13.47 6.92M11.6 8L13.47 9.08
+           M8 8L11.6 14.24M9.8 11.12L11.67 12.2M9.8 11.12L9.8 13.28
+           M8 8L4.4 14.24M6.2 11.12L6.2 13.28M6.2 11.12L4.33 12.2
+           M8 8L0.8 8M4.4 8L2.53 9.08M4.4 8L2.53 6.92
+           M8 8L4.4 1.76M6.2 4.88L4.33 3.8M6.2 4.88L6.2 2.72
+           M8 8L11.6 1.76M9.8 4.88L9.8 2.72M9.8 4.88L11.67 3.8"/>
+</svg>

@@ -5,63 +5,27 @@
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Networking
-import Quickshell.Services.Notifications
-import Quickshell.Services.Mpris
 import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import "."
 
-// Root of the shell: popup state, brightness, idle inhibit, notifications
-// and the bar. Audio, battery, Bluetooth, system stats and weather live in
-// the *Service.qml singletons.
+// Root of the shell: the bar, with its idle inhibitor and date toggle, and
+// the popups and windows it opens. Shared state lives in singletons: the
+// accent colour, audio, battery, brightness, Bluetooth, launcher stats,
+// media, network, notifications, system stats and weather in the
+// *Service.qml ones, which popup is open in Popups.qml, and the animation
+// clock in AnimClock.qml.
 ShellRoot {
     id: shell
 
+    // Singletons are only created once something reads them. Start these
+    // with the shell, as they do work no window asks for: serving
+    // notifications, loading launcher stats before a launch saves over them,
+    // and setting Theme.accent.
+    readonly property list<QtObject> startedServices: [NotificationService, LauncherService, AccentService]
+
     property bool showFullDate: true
-    // Valid activePopup names: "wifi", "bt", "volume", "brightness", "battery", "notif", "notifshade", "sysMon", "overflow", "weather", "media", "power"
-    property string activePopup: ""
-    property var activePopupScreen: null
-    property string selectedNetworkName: ""
-    property string passwordInput: ""
-    property string eapIdentityInput: ""
-    property string eapPasswordInput: ""
-    property bool eapConnecting: false
-    property string eapError: ""
-
-    property var wifiDev: {
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wifi) return devs[i];
-        }
-        return null;
-    }
-
-    property var connectedNetwork: {
-        if (!wifiDev) return null;
-        var nets = wifiDev.networks.values;
-        for (var i = 0; i < nets.length; i++) {
-            if (nets[i].connected) return nets[i];
-        }
-        return null;
-    }
-
-    readonly property var wiredDev: {
-        var devs = Networking.devices.values;
-        for (var i = 0; i < devs.length; i++) {
-            if (devs[i].type === DeviceType.Wired && devs[i].connected) return devs[i];
-        }
-        return null;
-    }
-    readonly property bool ethernetConnected: wiredDev !== null
-    readonly property string ethernetInterface: wiredDev ? wiredDev.name : ""
-
-    property bool batteryHovered: false
-    property var batteryHoveredScreen: null
-    property real batteryIconX: 0
-    property real batteryIconWidth: 0
-    property real popupAnchorX: 0
-    property real popupAnchorWidth: 0
 
     property bool idleInhibited: false
 
@@ -74,346 +38,9 @@ ShellRoot {
         running: shell.idleInhibited
     }
 
-    property bool hasBrightness: false
-    property int brightnessPercent: 0
-
     // Services that should only do work while their popup is open.
-    Binding { target: AudioService; property: "meterEnabled"; value: shell.activePopup === "volume" }
-    Binding { target: BluetoothService; property: "discover"; value: shell.activePopup === "bt" }
-
-    // Shared animation clock for animated icons: the bar's weather, media
-    // and idle icons, plus the weather popup and launcher cards.
-    property real weatherAnimTime: 0
-    Timer {
-        interval: 50
-        running: true
-        repeat: true
-        onTriggered: shell.weatherAnimTime += 0.05
-    }
-
-    // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
-    property string preferredMprisPlayerDbusName: ""
-
-    readonly property var mprisPlayer: {
-        var players = Mpris.players ? Mpris.players.values : [];
-        if (players.length === 0) return null;
-        if (preferredMprisPlayerDbusName !== "") {
-            for (var i = 0; i < players.length; i++) {
-                if (players[i].dbusName === preferredMprisPlayerDbusName) return players[i];
-            }
-        }
-        for (var j = 0; j < players.length; j++) {
-            if (players[j].isPlaying) return players[j];
-        }
-        return players[0];
-    }
-
-    property color mediaAccent: Theme.accent
-
-    readonly property real mediaProgress: {
-        if (!mprisPlayer || !mprisPlayer.length || mprisPlayer.length <= 0) return 0;
-        return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
-    }
-
-    Timer {
-        interval: 1000
-        running: shell.mprisPlayer !== null
-        repeat: true
-        onTriggered: if (shell.mprisPlayer) shell.mprisPlayer.positionChanged()
-    }
-
-    property var launchStats: ({})
-
-    FileView {
-        id: frecencyFile
-        path: Quickshell.statePath("launcher-frecency.json")
-        printErrors: false
-        onLoaded: {
-            try {
-                shell.launchStats = JSON.parse(text()) || ({});
-            } catch (e) {
-                shell.launchStats = ({});
-            }
-        }
-    }
-
-    function noteLaunch(id) {
-        if (!id) return;
-        var next = {};
-        for (var k in shell.launchStats) next[k] = shell.launchStats[k];
-        var prev = next[id] || { n: 0, t: 0 };
-        next[id] = { n: prev.n + 1, t: Date.now() };
-        shell.launchStats = next;
-        frecencyFile.setText(JSON.stringify(next));
-    }
-
-    function frecency(id) {
-        var e = shell.launchStats[id];
-        if (!e) return 0;
-        var days = (Date.now() - e.t) / 86400000;
-        return e.n * Math.exp(-days / 14);
-    }
-
-    property color baseAccent: "#89b4fa"
-
-    readonly property int accentWorkspace: {
-        var w = Hyprland.focusedWorkspace;
-        if (!w || !w.name) return 1;
-        var n = parseInt(w.name, 10);
-        return isNaN(n) || n < 1 ? 1 : n;
-    }
-
-    function shiftHue(c, steps) {
-        if (c.hsvHue < 0 || steps === 0) return c;
-        return Qt.hsva((c.hsvHue + steps / 8) % 1, c.hsvSaturation, c.hsvValue, 1);
-    }
-
-    Binding {
-        target: Theme
-        property: "accent"
-        value: shell.shiftHue(shell.baseAccent, shell.accentWorkspace - 1)
-    }
-
-    readonly property string wallpaperUrl: {
-        var p = Quickshell.env("QS_WALLPAPER");
-        return p ? "file://" + p : "";
-    }
-
-    property bool toastVisible: false
-    property var toastNotification: null
-    property int toastSeq: 0
-    property var notifHistory: []
-    property int notifCount: 0
-
-    function addNotification(appName, summary, body, appIcon, image) {
-        var list = shell.notifHistory.slice();
-        list.unshift({
-            appName: appName || "Unknown",
-            summary: summary || "",
-            body: body || "",
-            appIcon: appIcon || "",
-            image: image || "",
-            time: Qt.formatDateTime(new Date(), "h:mm AP")
-        });
-        if (list.length > 100) list = list.slice(0, 100);
-        shell.notifHistory = list;
-        shell.notifCount = list.length;
-    }
-
-    function clearNotifications() {
-        shell.notifHistory = [];
-        shell.notifCount = 0;
-    }
-
-    function dismissNotification(index) {
-        var list = shell.notifHistory.slice();
-        list.splice(index, 1);
-        shell.notifHistory = list;
-        shell.notifCount = list.length;
-    }
-
-    function showBatteryNotification(threshold) {
-        var summary = "Battery low: " + threshold + "%";
-        var body = threshold <= 5
-            ? "Plug in immediately — battery critical."
-            : threshold <= 10
-                ? "Battery very low. Connect a charger soon."
-                : "Battery low. Consider plugging in.";
-        addNotification("Battery", summary, body, "battery-low", "");
-        toastNotification = {
-            appName: "Battery",
-            summary: summary,
-            body: body,
-            appIcon: "battery-low",
-            image: ""
-        };
-        toastVisible = true;
-        toastSeq++;
-        toastTimer.restart();
-    }
-
-    Connections {
-        target: BatteryService
-        function onLowBattery(threshold) { shell.showBatteryNotification(threshold); }
-    }
-
-    function setBrightness(pct) {
-        brightnessSet.target = pct;
-        brightnessSet.running = true;
-    }
-
-    // Popups are only built while open: each popup's Variants uses
-    // popupScreens() as its model. One that was just closed or replaced
-    // lingers until its fade-out ends and it reports back via popupHidden().
-    property var lingeringPopups: []
-
-    function setPopup(name, screen) {
-        var oldName = shell.activePopup;
-        var oldScreen = shell.activePopupScreen;
-        // Drop the popup being opened, in case it's reopened mid fade-out.
-        var kept = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-        if (oldName !== "" && oldScreen && (oldName !== name || oldScreen !== screen)) {
-            kept = kept.filter(l => l.name !== oldName || l.screen !== oldScreen);
-            kept.push({ name: oldName, screen: oldScreen });
-        }
-        shell.lingeringPopups = kept;
-        shell.activePopup = name;
-        shell.activePopupScreen = screen;
-    }
-
-    function popupScreens(name) {
-        var out = [];
-        if (shell.activePopup === name && shell.activePopupScreen) out.push(shell.activePopupScreen);
-        for (var i = 0; i < shell.lingeringPopups.length; i++) {
-            var l = shell.lingeringPopups[i];
-            if (l.name === name && l.screen && out.indexOf(l.screen) === -1) out.push(l.screen);
-        }
-        return out;
-    }
-
-    function popupHidden(name, screen) {
-        shell.lingeringPopups = shell.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-    }
-
-    function openPopup(name, screen) {
-        shell.setPopup(name, screen);
-    }
-
-    function focusedScreen() {
-        var screens = Quickshell.screens;
-        var monitor = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.monitor : null;
-        if (monitor) {
-            for (var i = 0; i < screens.length; i++) {
-                if (screens[i].name === monitor.name) return screens[i];
-            }
-        }
-        return screens.length > 0 ? screens[0] : null;
-    }
-
-    function togglePopupFrom(item, name, screen) {
-        var pos = item.mapToItem(null, 0, 0);
-        shell.popupAnchorX = pos.x;
-        shell.popupAnchorWidth = item.width;
-        shell.togglePopup(name, screen);
-    }
-
-    function togglePopup(name, screen) {
-        if (shell.activePopup === name) shell.setPopup("", null);
-        else shell.setPopup(name, screen);
-    }
-
-    function closePopup() {
-        shell.setPopup("", null);
-    }
-
-    function startEapConnection(ssid, identity, password) {
-        eapConnectionAdd.ssid = ssid;
-        eapConnectionAdd.identity = identity;
-        eapConnectionAdd.password = password;
-        eapConnectionAdd.running = true;
-    }
-
-    NotificationServer {
-        id: notifServer
-        keepOnReload: true
-        bodySupported: true
-        actionsSupported: true
-        imageSupported: true
-
-        onNotification: notification => {
-            notification.tracked = true;
-            shell.addNotification(notification.appName, notification.summary, notification.body, notification.appIcon, notification.image);
-            shell.toastNotification = notification;
-            shell.toastVisible = true;
-            shell.toastSeq++;
-            toastTimer.restart();
-        }
-    }
-
-    Timer {
-        id: toastTimer
-        interval: 5000
-        onTriggered: shell.toastVisible = false
-    }
-
-    Process {
-        id: brightnessCheck
-        command: ["sh", "-c", "brightnessctl -m | head -1"]
-        running: true
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.toString().trim();
-                var parts = line.split(",");
-                if (parts.length >= 4) {
-                    shell.hasBrightness = true;
-                    var pct = parseInt(parts[3]);
-                    if (!isNaN(pct)) shell.brightnessPercent = pct;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: brightnessSet
-        property int target: 0
-        command: ["brightnessctl", "set", target + "%"]
-        onRunningChanged: {
-            if (!running) brightnessCheck.running = true;
-        }
-    }
-
-    // Brightness has no D-Bus change signal, so keep polling it, but only
-    // once the startup check has found a backlight.
-    Timer {
-        interval: 5000
-        running: shell.hasBrightness
-        repeat: true
-        onTriggered: brightnessCheck.running = true
-    }
-
-    Process {
-        id: eapConnectionAdd
-        property string ssid: ""
-        property string identity: ""
-        property string password: ""
-        command: ["nmcli", "connection", "add", "type", "wifi", "con-name", ssid, "ssid", ssid, "wifi-sec.key-mgmt", "wpa-eap", "802-1x.eap", "peap", "802-1x.phase2-auth", "mschapv2", "802-1x.identity", identity, "802-1x.password", password]
-        onExited: (code, status) => {
-            if (code === 0) {
-                eapConnectionUp.ssid = ssid;
-                eapConnectionUp.running = true;
-            } else {
-                shell.eapError = "Failed to create connection profile";
-                shell.eapConnecting = false;
-            }
-        }
-    }
-
-    Process {
-        id: eapConnectionUp
-        property string ssid: ""
-        command: ["nmcli", "connection", "up", ssid]
-        onExited: (code, status) => {
-            if (code === 0) {
-                shell.selectedNetworkName = "";
-                shell.eapIdentityInput = "";
-                shell.eapPasswordInput = "";
-                shell.eapError = "";
-                shell.eapConnecting = false;
-                shell.closePopup();
-            } else {
-                shell.eapError = "Authentication failed";
-                shell.eapConnecting = false;
-                eapConnectionDelete.ssid = ssid;
-                eapConnectionDelete.running = true;
-            }
-        }
-    }
-
-    Process {
-        id: eapConnectionDelete
-        property string ssid: ""
-        command: ["nmcli", "connection", "delete", ssid]
-    }
+    Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
+    Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
 
     SystemClock {
         id: clock
@@ -440,17 +67,6 @@ ShellRoot {
             }
             implicitHeight: 40
             color: "transparent"
-
-            AlbumArtColor {
-                source: shell.wallpaperUrl
-                fallback: "#89b4fa"
-                onDominantChanged: shell.baseAccent = dominant
-            }
-
-            AlbumArtColor {
-                source: shell.mprisPlayer && shell.mprisPlayer.trackArtUrl !== "" ? shell.mprisPlayer.trackArtUrl : ""
-                onDominantChanged: shell.mediaAccent = dominant
-            }
 
             Rectangle {
                 id: leftIsland
@@ -591,11 +207,11 @@ ShellRoot {
                                         onEntered: wsItem.hovered = true
                                         onExited: wsItem.hovered = false
                                         onClicked: {
-                                            shell.closePopup();
+                                            Popups.closePopup();
                                             wsItem.modelData.activate();
                                         }
                                         onWheel: event => {
-                                            shell.closePopup();
+                                            Popups.closePopup();
                                             Hyprland.dispatch(event.angleDelta.y > 0
                                                 ? 'hl.dsp.focus({ workspace = "e-1" })'
                                                 : 'hl.dsp.focus({ workspace = "e+1" })');
@@ -611,13 +227,13 @@ ShellRoot {
                         id: mediaArea
                         property bool hovered: false
 
-                        visible: shell.mprisPlayer !== null
+                        visible: MediaService.mprisPlayer !== null
                         Layout.alignment: Qt.AlignLeft | Qt.AlignVCenter
                         Layout.leftMargin: 8
                         implicitWidth: mediaRow.implicitWidth + 16
                         implicitHeight: 22
                         radius: 4
-                        color: shell.activePopup === "media" ? Theme.surfaceActive
+                        color: Popups.activePopup === "media" ? Theme.surfaceActive
                              : hovered ? Theme.buttonHover : "transparent"
 
                         Rectangle {
@@ -627,11 +243,9 @@ ShellRoot {
                             anchors.leftMargin: 8
                             height: 2
                             radius: 1
-                            width: Math.max(0, parent.width - 16) * shell.mediaProgress
-                            color: shell.mediaAccent
-                            visible: shell.mediaProgress > 0
-
-                            Behavior on width { NumberAnimation { duration: 900; easing.type: Easing.Linear } }
+                            width: Math.max(0, parent.width - 16) * MediaService.mediaProgress
+                            color: MediaService.mediaAccent
+                            visible: MediaService.mediaProgress > 0
                         }
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -644,10 +258,10 @@ ShellRoot {
                             MediaPlayerIcon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 14
-                                iconColor: shell.mediaAccent
-                                iconType: !shell.mprisPlayer ? "stopped"
-                                    : shell.mprisPlayer.isPlaying ? "playing" : "paused"
-                                animTime: shell.weatherAnimTime
+                                iconColor: MediaService.mediaAccent
+                                iconType: !MediaService.mprisPlayer ? "stopped"
+                                    : MediaService.mprisPlayer.isPlaying ? "playing" : "paused"
+                                animTime: AnimClock.time
                             }
 
                             Item {
@@ -664,8 +278,8 @@ ShellRoot {
 
                                 Text {
                                     id: mediaTitle
-                                    text: shell.mprisPlayer && shell.mprisPlayer.trackTitle !== ""
-                                        ? shell.mprisPlayer.trackTitle : ""
+                                    text: MediaService.mprisPlayer && MediaService.mprisPlayer.trackTitle !== ""
+                                        ? MediaService.mprisPlayer.trackTitle : ""
                                     color: Theme.text
                                     font.pixelSize: Theme.fontTitle
                                 }
@@ -713,9 +327,9 @@ ShellRoot {
                             cursorShape: Qt.PointingHandCursor
                             onEntered: parent.hovered = true
                             onExited: parent.hovered = false
-                            onClicked: shell.togglePopupFrom(mediaArea, "media", barWindow.modelData)
+                            onClicked: Popups.togglePopupFrom(mediaArea, "media", barWindow.modelData)
                             onWheel: event => {
-                                var p = shell.mprisPlayer;
+                                var p = MediaService.mprisPlayer;
                                 if (!p || !p.canSeek || !p.length || p.length <= 0) return;
                                 var step = event.angleDelta.y > 0 ? 5 : -5;
                                 p.position = Math.max(0, Math.min(p.length, p.position + step));
@@ -788,7 +402,7 @@ ShellRoot {
                         width: weatherRow.implicitWidth + 16
                         height: 22
                         radius: 4
-                        color: shell.activePopup === "weather" ? Theme.surfaceActive
+                        color: Popups.activePopup === "weather" ? Theme.surfaceActive
                              : hovered ? Theme.buttonHover : "transparent"
                         anchors.verticalCenter: parent.verticalCenter
 
@@ -804,7 +418,7 @@ ShellRoot {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 14
                                 iconType: WeatherService.iconType
-                                animTime: shell.weatherAnimTime
+                                animTime: AnimClock.time
                             }
 
                             Text {
@@ -834,7 +448,7 @@ ShellRoot {
                                 if (mouse.button === Qt.RightButton) {
                                     WeatherService.cycleEffect();
                                 } else {
-                                    shell.togglePopup("weather", barWindow.modelData);
+                                    Popups.togglePopup("weather", barWindow.modelData);
                                 }
                             }
                         }
@@ -873,8 +487,8 @@ ShellRoot {
                         id: overflowButton
                         visible: barWindow.trayOverflow
                         implicitWidth: 26
-                        active: shell.activePopup === "overflow"
-                        onClicked: shell.togglePopupFrom(overflowButton, "overflow", barWindow.modelData)
+                        active: Popups.activePopup === "overflow"
+                        onClicked: Popups.togglePopupFrom(overflowButton, "overflow", barWindow.modelData)
 
                         Row {
                             anchors.centerIn: parent
@@ -900,16 +514,16 @@ ShellRoot {
                         visible: BatteryService.available
                         pulseWhen: [BatteryService.charging]
                         implicitWidth: 34
-                        active: shell.activePopup === "battery"
+                        active: Popups.activePopup === "battery"
                         onEntered: {
-                            shell.batteryHovered = true;
-                            shell.batteryHoveredScreen = barWindow.modelData;
+                            Popups.batteryHovered = true;
+                            Popups.batteryHoveredScreen = barWindow.modelData;
                             var pos = batteryButton.mapToItem(null, 0, 0);
-                            shell.batteryIconX = pos.x;
-                            shell.batteryIconWidth = batteryButton.width;
+                            Popups.batteryIconX = pos.x;
+                            Popups.batteryIconWidth = batteryButton.width;
                         }
-                        onExited: shell.batteryHovered = false
-                        onClicked: shell.togglePopupFrom(batteryButton, "battery", barWindow.modelData)
+                        onExited: Popups.batteryHovered = false
+                        onClicked: Popups.togglePopupFrom(batteryButton, "battery", barWindow.modelData)
                         BatteryIcon {
                             anchors.centerIn: parent
                             percent: BatteryService.percent
@@ -922,8 +536,8 @@ ShellRoot {
                         id: sysMonButton
                         visible: !barWindow.trayOverflow
                         implicitWidth: 30
-                        active: shell.activePopup === "sysMon"
-                        onClicked: shell.togglePopupFrom(sysMonButton, "sysMon", barWindow.modelData)
+                        active: Popups.activePopup === "sysMon"
+                        onClicked: Popups.togglePopupFrom(sysMonButton, "sysMon", barWindow.modelData)
 
                         SysMonIcon {
                             anchors.centerIn: parent
@@ -936,16 +550,16 @@ ShellRoot {
                     // === Brightness icon ===
                     BarButton {
                         id: brightnessButton
-                        visible: shell.hasBrightness && !barWindow.trayOverflow
-                        pulseWhen: [shell.brightnessPercent]
+                        visible: BrightnessService.hasBrightness && !barWindow.trayOverflow
+                        pulseWhen: [BrightnessService.brightnessPercent]
                         implicitWidth: 30
-                        active: shell.activePopup === "brightness"
-                        onClicked: shell.togglePopupFrom(brightnessButton, "brightness", barWindow.modelData)
-                        onWheel: delta => shell.setBrightness(Math.max(1, Math.min(100,
-                            shell.brightnessPercent + (delta > 0 ? 5 : -5))))
+                        active: Popups.activePopup === "brightness"
+                        onClicked: Popups.togglePopupFrom(brightnessButton, "brightness", barWindow.modelData)
+                        onWheel: delta => BrightnessService.setBrightness(Math.max(1, Math.min(100,
+                            BrightnessService.brightnessPercent + (delta > 0 ? 5 : -5))))
                         BrightnessIcon {
                             anchors.centerIn: parent
-                            percent: shell.brightnessPercent
+                            percent: BrightnessService.brightnessPercent
                         }
                     }
 
@@ -963,7 +577,7 @@ ShellRoot {
                             anchors.centerIn: parent
                             inhibited: shell.idleInhibited
                             iconColor: shell.idleInhibited ? Theme.accent : Theme.iconPrimary
-                            steam: shell.weatherAnimTime
+                            steam: AnimClock.time
                         }
                     }
 
@@ -972,8 +586,8 @@ ShellRoot {
                         id: volumeButton
                         pulseWhen: [AudioService.volumePercent, AudioService.volumeMuted]
                         implicitWidth: 30
-                        active: shell.activePopup === "volume"
-                        onClicked: shell.togglePopupFrom(volumeButton, "volume", barWindow.modelData)
+                        active: Popups.activePopup === "volume"
+                        onClicked: Popups.togglePopupFrom(volumeButton, "volume", barWindow.modelData)
                         onWheel: delta => AudioService.setVolume(Math.max(0, Math.min(100,
                             AudioService.volumePercent + (delta > 0 ? 5 : -5))))
                         VolumeIcon {
@@ -989,8 +603,8 @@ ShellRoot {
                         visible: BluetoothService.available
                         pulseWhen: [BluetoothService.powered]
                         implicitWidth: 30
-                        active: shell.activePopup === "bt"
-                        onClicked: shell.togglePopupFrom(btButton, "bt", barWindow.modelData)
+                        active: Popups.activePopup === "bt"
+                        onClicked: Popups.togglePopupFrom(btButton, "bt", barWindow.modelData)
                         BluetoothIcon {
                             anchors.centerIn: parent
                             powered: BluetoothService.powered
@@ -1000,24 +614,24 @@ ShellRoot {
                     // === Right: WiFi icon ===
                     BarButton {
                         id: wifiButton
-                        pulseWhen: [shell.ethernetConnected, shell.connectedNetwork]
+                        pulseWhen: [NetworkService.ethernetConnected, NetworkService.connectedNetwork]
                         implicitWidth: 30
-                        active: shell.activePopup === "wifi"
+                        active: Popups.activePopup === "wifi"
                         onClicked: {
-                            shell.togglePopupFrom(wifiButton, "wifi", barWindow.modelData);
-                            if (shell.activePopup === "wifi" && shell.wifiDev) shell.wifiDev.scannerEnabled = true;
-                            shell.selectedNetworkName = "";
-                            shell.passwordInput = "";
+                            Popups.togglePopupFrom(wifiButton, "wifi", barWindow.modelData);
+                            if (Popups.activePopup === "wifi" && NetworkService.wifiDev) NetworkService.wifiDev.scannerEnabled = true;
+                            NetworkService.selectedNetworkName = "";
+                            NetworkService.passwordInput = "";
                         }
                         WifiIcon {
                             anchors.centerIn: parent
-                            visible: !shell.ethernetConnected
-                            enabled: Networking.wifiEnabled
+                            visible: !NetworkService.ethernetConnected
+                            wifiEnabled: Networking.wifiEnabled
                         }
 
                         EthernetIcon {
                             anchors.centerIn: parent
-                            visible: shell.ethernetConnected
+                            visible: NetworkService.ethernetConnected
                             active: Networking.wifiEnabled
                         }
                     }
@@ -1026,8 +640,8 @@ ShellRoot {
                     BarButton {
                         id: powerButton
                         implicitWidth: 26
-                        active: shell.activePopup === "power"
-                        onClicked: shell.togglePopupFrom(powerButton, "power", barWindow.modelData)
+                        active: Popups.activePopup === "power"
+                        onClicked: Popups.togglePopupFrom(powerButton, "power", barWindow.modelData)
 
                         PowerIcon {
                             anchors.centerIn: parent
@@ -1039,22 +653,22 @@ ShellRoot {
                     BarButton {
                         id: notifButton
                         implicitWidth: 30
-                        active: shell.activePopup === "notif"
-                        onClicked: shell.togglePopupFrom(notifButton, "notif", barWindow.modelData)
+                        active: Popups.activePopup === "notif"
+                        onClicked: Popups.togglePopupFrom(notifButton, "notif", barWindow.modelData)
 
                         Connections {
-                            target: shell
-                            function onNotifCountChanged() { if (shell.notifCount > 0) notifButton.pulse(); }
+                            target: NotificationService
+                            function onNotifCountChanged() { if (NotificationService.notifCount > 0) notifButton.pulse(); }
                         }
 
                         BellIcon {
                             anchors.centerIn: parent
-                            count: shell.notifCount
+                            count: NotificationService.notifCount
                         }
 
                         // Unread badge
                         Rectangle {
-                            visible: shell.notifCount > 0
+                            visible: NotificationService.notifCount > 0
                             x: parent.width - 10
                             y: 1
                             width: Math.max(12, badgeText.implicitWidth + 4)
@@ -1065,7 +679,7 @@ ShellRoot {
                             Text {
                                 id: badgeText
                                 anchors.centerIn: parent
-                                text: shell.notifCount > 99 ? "99+" : shell.notifCount
+                                text: NotificationService.notifCount > 99 ? "99+" : NotificationService.notifCount
                                 color: "#ffffff"
                                 font.pixelSize: 8
                                 font.bold: true
@@ -1078,52 +692,52 @@ ShellRoot {
     }
 
     // WiFi popup - one per screen
-    WifiPopup { shell: shell }
+    WifiPopup {}
 
     // Bluetooth popup - one per screen
-    BluetoothPopup { shell: shell }
+    BluetoothPopup {}
 
     // Volume popup - one per screen
-    VolumePopup { shell: shell }
+    VolumePopup {}
 
     // Brightness popup - one per screen
-    BrightnessPopup { shell: shell }
+    BrightnessPopup {}
 
     // Battery tooltip - one per screen
-    BatteryTooltip { shell: shell }
+    BatteryTooltip {}
 
     // Battery popup - one per screen
-    BatteryPopup { shell: shell }
+    BatteryPopup {}
 
     // Tray overflow menu - one per screen
-    TrayOverflowPopup { shell: shell }
+    TrayOverflowPopup {}
 
     // System monitor popup - one per screen
-    SystemMonitorPopup { shell: shell }
+    SystemMonitorPopup {}
 
     // Power menu popup - one per screen
-    PowerPopup { shell: shell }
+    PowerPopup {}
 
     // Notification center popup - one per screen
-    NotificationCenter { shell: shell }
+    NotificationCenter {}
 
     // Weather forecast popup - one per screen
-    WeatherPopup { shell: shell }
+    WeatherPopup {}
 
     // Media player popup - one per screen
-    MediaPlayerPopup { shell: shell }
+    MediaPlayerPopup {}
 
     // Notch notification - one per screen
-    NotchNotification { shell: shell }
+    NotchNotification {}
 
     // === Weather Effects Overlay ===
     WeatherOverlay { shell: shell }
 
     // App launcher - one per screen, surfaced via IPC from Hyprland
-    AppLauncher { shell: shell }
+    AppLauncher {}
 
     // Notification shade - one per screen, surfaced via IPC from Hyprland
-    NotificationShade { shell: shell }
+    NotificationShade {}
 
     // Polkit authentication agent - password dialog on the focused screen
     AuthDialog {}
@@ -1132,15 +746,15 @@ ShellRoot {
         target: "applauncher"
 
         function show(): void {
-            shell.openPopup("applauncher", shell.focusedScreen());
+            Popups.openPopup("applauncher", Popups.focusedScreen());
         }
 
         function hide(): void {
-            if (shell.activePopup === "applauncher") shell.closePopup();
+            if (Popups.activePopup === "applauncher") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (shell.activePopup === "applauncher") shell.closePopup();
+            if (Popups.activePopup === "applauncher") Popups.closePopup();
             else show();
         }
     }
@@ -1149,15 +763,15 @@ ShellRoot {
         target: "notifications"
 
         function show(): void {
-            shell.openPopup("notifshade", shell.focusedScreen());
+            Popups.openPopup("notifshade", Popups.focusedScreen());
         }
 
         function hide(): void {
-            if (shell.activePopup === "notifshade") shell.closePopup();
+            if (Popups.activePopup === "notifshade") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (shell.activePopup === "notifshade") shell.closePopup();
+            if (Popups.activePopup === "notifshade") Popups.closePopup();
             else show();
         }
     }

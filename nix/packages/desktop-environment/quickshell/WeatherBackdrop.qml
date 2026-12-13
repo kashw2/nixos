@@ -9,6 +9,9 @@ Canvas {
     property real cornerRadius: 12
     property int density: 44
 
+    // Every condition's backdrop moves, so tick AnimClock while it's shown.
+    AnimClockUser { active: root.visible }
+
     onPhaseChanged: if (available) requestPaint()
     onIconTypeChanged: if (available) requestPaint()
     onWidthChanged: if (available) requestPaint()

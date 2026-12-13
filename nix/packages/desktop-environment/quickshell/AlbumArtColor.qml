@@ -1,6 +1,13 @@
 import QtQuick
+import Quickshell
 import "."
 
+// Picks an accent colour from an image. ColorQuantizer loads, downscales and
+// median-cuts the image on a worker thread, so the UI thread only scores the
+// small palette it returns. The score is the same saturation-weighted average
+// the old per-pixel sampler used; median cut gives every palette entry an
+// equal share of the pixels, so each entry counts like one sample.
+// ColorQuantizer reads the file directly, so only local file URLs work.
 Item {
     id: root
 
@@ -12,11 +19,21 @@ Item {
     height: 0
 
     onSourceChanged: {
-        if (root.source == "") {
-            root.dominant = root.fallback;
-            return;
-        }
-        sampler.loadImage(root.source);
+        if (root.source == "") root.dominant = root.fallback;
+        root.feed();
+    }
+
+    Component.onCompleted: root.feed()
+
+    // Hands root.source to the quantizer, but never mid-run: changing its
+    // source while it works blocks the UI thread until Qt's whole global
+    // thread pool is idle. A newer source waits for the current run to land
+    // instead, and any sources in between are skipped.
+    function feed() {
+        if (quantizer.busy || quantizer.source == root.source) return;
+        quantizer.source = root.source;
+        // An empty source starts no run.
+        quantizer.busy = root.source != "";
     }
 
     function normalise(r, g, b) {
@@ -27,40 +44,46 @@ Item {
         return Qt.hsva(c.hsvHue, s, v, 1);
     }
 
-    Canvas {
-        id: sampler
-        width: 32
-        height: 32
-        visible: false
-        renderTarget: Canvas.Image
-        renderStrategy: Canvas.Immediate
+    function pick(colors) {
+        var wr = 0, wg = 0, wb = 0, total = 0;
 
-        onImageLoaded: requestPaint()
+        for (var i = 0; i < colors.length; i++) {
+            var r = colors[i].r, g = colors[i].g, b = colors[i].b;
+            var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            var sat = mx === 0 ? 0 : (mx - mn) / mx;
+            var w = sat * sat * mx;
+            wr += r * w; wg += g * w; wb += b * w; total += w;
+        }
 
-        onPaint: {
-            if (root.source == "" || !isImageLoaded(root.source)) return;
+        // Same per-sample cut-off as the old 32x32 sampler (1e-4 over 1024 px).
+        if (colors.length === 0 || total / colors.length < 0.0001 / 1024) return root.fallback;
 
-            var ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            ctx.drawImage(root.source, 0, 0, width, height);
+        return root.normalise(wr / total, wg / total, wb / total);
+    }
 
-            var px = ctx.getImageData(0, 0, width, height).data;
-            var wr = 0, wg = 0, wb = 0, total = 0;
+    ColorQuantizer {
+        id: quantizer
 
-            for (var i = 0; i < px.length; i += 4) {
-                var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
-                var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
-                var sat = mx === 0 ? 0 : (mx - mn) / mx;
-                var w = sat * sat * mx;
-                wr += r * w; wg += g * w; wb += b * w; total += w;
-            }
+        property bool busy: false
 
-            if (total < 0.0001) {
-                root.dominant = root.fallback;
-                return;
-            }
+        // 2^8 = 256 buckets. The score squares saturation, so a bucket that
+        // mixes vivid and grey pixels under-counts the vivid ones; at 2^6 a
+        // dark wallpaper with sparse colour drifted visibly from a per-pixel
+        // score, at 2^8 it stays within a just-noticeable difference.
+        depth: 8
+        // Longest side of the downscaled copy: 128x72 for a 16:9 wallpaper,
+        // 36 pixels per bucket. Decoding the full-size file costs far more
+        // than this either way, and it all runs off the UI thread.
+        rescaleSize: 128
 
-            root.dominant = root.normalise(wr / total, wg / total, wb / total);
+        onColorsChanged: {
+            // Can fire twice for one run; only the first counts.
+            if (!quantizer.busy) return;
+            quantizer.busy = false;
+            // Skip a result for a source that has since changed or cleared.
+            if (quantizer.source == root.source) root.dominant = root.pick(quantizer.colors);
+            // Deferred so the quantizer is done with this run first.
+            Qt.callLater(root.feed);
         }
     }
 }

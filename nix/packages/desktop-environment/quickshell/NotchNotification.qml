@@ -6,7 +6,6 @@ import "."
 
 Variants {
     id: root
-    required property var shell
 
     model: Quickshell.screens
 
@@ -15,9 +14,14 @@ Variants {
         required property var modelData
         screen: modelData
 
-        readonly property var notif: root.shell.toastNotification
+        // The history entry being shown, and its live Notification while
+        // that's still open. Text follows the live one, as a sender can
+        // replace a notification's contents in place.
+        readonly property var notif: NotificationService.toastNotification
+        readonly property var live: notif ? notif.notification : null
+        readonly property var content: live || notif
         property bool expanded: false
-        readonly property bool wantVisible: (root.shell.toastVisible || expanded) && notif !== null && root.shell.activePopup !== "notif"
+        readonly property bool wantVisible: (NotificationService.toastVisible || expanded) && notif !== null && Popups.activePopup !== "notif"
 
         visible: wantVisible || notch.y > -notch.height
 
@@ -88,10 +92,10 @@ Variants {
                         height: 28
                         iconSize: 28
                         opacity: 0
-                        imageSource: notchWindow.notif ? (notchWindow.notif.image || "") : ""
-                        iconNames: notchWindow.notif ? [notchWindow.notif.appIcon || ""] : []
-                        fallbackText: notchWindow.notif
-                            ? (notchWindow.notif.appName || "?").charAt(0).toUpperCase()
+                        imageSource: notchWindow.content ? (notchWindow.content.image || "") : ""
+                        iconNames: notchWindow.content ? [notchWindow.content.appIcon || ""] : []
+                        fallbackText: notchWindow.content
+                            ? (notchWindow.content.appName || "?").charAt(0).toUpperCase()
                             : ""
                     }
 
@@ -126,7 +130,7 @@ Variants {
                     spacing: 2
 
                     Text {
-                        text: notchWindow.notif ? (notchWindow.notif.appName || "Notification") : ""
+                        text: notchWindow.content ? (notchWindow.content.appName || "Notification") : ""
                         color: Theme.textDim
                         font.pixelSize: Theme.fontCaption
                         width: parent.width
@@ -134,7 +138,7 @@ Variants {
                     }
 
                     Text {
-                        text: notchWindow.notif ? (notchWindow.notif.summary || "") : ""
+                        text: notchWindow.content ? (notchWindow.content.summary || "") : ""
                         color: Theme.text
                         font.pixelSize: Theme.fontBody
                         font.bold: true
@@ -145,8 +149,8 @@ Variants {
                     }
 
                     Text {
-                        visible: notchWindow.expanded && (notchWindow.notif ? (notchWindow.notif.body || "") !== "" : false)
-                        text: notchWindow.notif ? (notchWindow.notif.body || "") : ""
+                        visible: notchWindow.expanded && (notchWindow.content ? (notchWindow.content.body || "") !== "" : false)
+                        text: notchWindow.content ? (notchWindow.content.body || "") : ""
                         color: Theme.textDim
                         font.pixelSize: Theme.fontLabel
                         width: parent.width
@@ -154,18 +158,37 @@ Variants {
                         elide: Text.ElideRight
                         maximumLineCount: 6
                     }
+
+                    NotificationActions {
+                        id: toastActions
+                        width: parent.width
+                        topPadding: 6
+                        notification: notchWindow.live
+                        onInvoked: {
+                            notchWindow.expanded = false;
+                            NotificationService.toastVisible = false;
+                        }
+                    }
                 }
             }
 
+            // Below the content so the action buttons get their own clicks.
+            // A left click runs the default action if there is one; otherwise,
+            // or on a right click, it expands the body.
             MouseArea {
                 anchors.fill: parent
+                z: -1
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
-                onClicked: notchWindow.expanded = !notchWindow.expanded
+                onClicked: mouse => {
+                    if (mouse.button === Qt.LeftButton && toastActions.invokeDefault()) return;
+                    notchWindow.expanded = !notchWindow.expanded;
+                }
             }
         }
 
         Connections {
-            target: root.shell
+            target: NotificationService
             function onToastSeqChanged() {
                 notchWindow.expanded = false;
                 iconSlot.ring();
@@ -177,7 +200,7 @@ Variants {
             windows: [notchWindow]
             onCleared: {
                 notchWindow.expanded = false;
-                root.shell.toastVisible = false;
+                NotificationService.toastVisible = false;
             }
         }
     }

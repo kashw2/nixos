@@ -5,11 +5,9 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("overflow")
+    model: Popups.popupScreens("overflow")
 
     BasePopup {
-        shell: root.shell
         popupName: "overflow"
         popupWidth: 200
         spacing: 4
@@ -24,7 +22,7 @@ Variants {
     Repeater {
         model: [
             { id: "sysMon", label: "System Monitor", visible: true },
-            { id: "brightness", label: "Brightness", visible: root.shell.hasBrightness }
+            { id: "brightness", label: "Brightness", visible: BrightnessService.hasBrightness }
         ]
 
         Rectangle {
@@ -62,7 +60,7 @@ Variants {
                     BrightnessIcon {
                         anchors.centerIn: parent
                         visible: row.modelData.id === "brightness"
-                        percent: root.shell.brightnessPercent
+                        percent: BrightnessService.brightnessPercent
                     }
                 }
 
@@ -80,7 +78,7 @@ Variants {
                 cursorShape: Qt.PointingHandCursor
                 onEntered: row.hovered = true
                 onExited: row.hovered = false
-                onClicked: root.shell.openPopup(row.modelData.id, root.shell.activePopupScreen)
+                onClicked: Popups.openPopup(row.modelData.id, Popups.activePopupScreen)
             }
         }
     }

@@ -5,11 +5,9 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("sysMon")
+    model: Popups.popupScreens("sysMon")
 
     BasePopup {
-        shell: root.shell
         popupName: "sysMon"
 
     Text {

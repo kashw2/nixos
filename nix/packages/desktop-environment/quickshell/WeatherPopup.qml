@@ -4,8 +4,7 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("weather")
+    model: Popups.popupScreens("weather")
 
     // Tinted backdrop color, derived from the current condition. Subtle so the
     // content still reads cleanly; the alpha keeps it translucent like other popups.
@@ -21,7 +20,6 @@ Variants {
 
     BasePopup {
         id: popup
-        shell: root.shell
         popupName: "weather"
         popupWidth: 560
 
@@ -33,7 +31,7 @@ Variants {
         backdrop: Component {
             WeatherBackdrop {
                 iconType: WeatherService.iconType
-                phase: root.shell.weatherAnimTime
+                phase: AnimClock.time
                 cornerRadius: 12
             }
         }

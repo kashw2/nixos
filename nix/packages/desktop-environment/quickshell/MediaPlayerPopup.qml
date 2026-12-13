@@ -6,8 +6,7 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("media")
+    model: Popups.popupScreens("media")
 
     function fmtTime(seconds) {
         if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
@@ -18,12 +17,11 @@ Variants {
 
     BasePopup {
         id: popup
-        shell: root.shell
         popupName: "media"
         popupWidth: 380
-        borderColor: root.shell.mediaAccent
+        borderColor: MediaService.mediaAccent
 
-        readonly property var player: root.shell.mprisPlayer
+        readonly property var player: MediaService.mprisPlayer
         readonly property bool hasPlayer: player !== null
         readonly property bool isPlaying: hasPlayer && player.isPlaying
         readonly property var allPlayers: Mpris.players ? Mpris.players.values : []
@@ -84,7 +82,7 @@ Variants {
                 radius: 8
                 color: Theme.surfaceInner
                 border.width: 1
-                border.color: root.shell.mediaAccent
+                border.color: MediaService.mediaAccent
                 clip: true
 
                 Behavior on border.color { ColorAnimation { duration: 320 } }
@@ -175,7 +173,7 @@ Variants {
                     width: parent.width * parent.progress
                     height: parent.height
                     radius: 3
-                    color: root.shell.mediaAccent
+                    color: MediaService.mediaAccent
 
                     Behavior on color { ColorAnimation { duration: 320 } }
                 }
@@ -186,7 +184,7 @@ Variants {
                     width: 12
                     height: 12
                     radius: 6
-                    color: root.shell.mediaAccent
+                    color: MediaService.mediaAccent
                     visible: popup.player && popup.player.canSeek
 
                     Behavior on color { ColorAnimation { duration: 320 } }
@@ -332,7 +330,7 @@ Variants {
                         radius: 11
                         color: chip.isActive ? Theme.surfaceActive : Theme.surfaceInner
                         border.width: 1
-                        border.color: chip.isActive ? root.shell.mediaAccent : Theme.surfaceSubtle
+                        border.color: chip.isActive ? MediaService.mediaAccent : Theme.surfaceSubtle
 
                         Text {
                             id: chipLabel
@@ -345,7 +343,7 @@ Variants {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.shell.preferredMprisPlayerDbusName = chip.modelData.dbusName
+                            onClicked: MediaService.preferredMprisPlayerDbusName = chip.modelData.dbusName
                         }
                     }
                 }

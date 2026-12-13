@@ -68,6 +68,12 @@ in
             exit 1
           fi
 
+          # If .qmlls.ini exists, Quickshell links it to a generated config with
+          # the import paths qmlls (nvim's QML LSP) needs. Gitignored. A
+          # dangling link still counts, and touch would fail on it.
+          ini="$cfg/.qmlls.ini"
+          [ -e "$ini" ] || [ -L "$ini" ] || touch "$ini"
+
           # Stop running shells. argv[0] of the deployed one (config in the
           # Nix store) is its wrapper, which adds its own flags, so it's all
           # that's needed to restart it.
@@ -80,6 +86,11 @@ in
           done < <(quickshell list --all --json 2>/dev/null | jq -r '.[] | "\(.pid) \(.config_path)"' || true)
 
           restore() {
+            # The deployed shell shares the shell id, and on start deletes the
+            # generated config the link points at, so keep a copy for qmlls.
+            if [ -L "$ini" ] && [ -e "$ini" ]; then
+              cp --remove-destination "$(readlink -f "$ini")" "$ini" || true
+            fi
             if [ -n "$deployed" ]; then
               setsid -f "$deployed" >/dev/null 2>&1
               echo "quickshell-dev: restarted the deployed shell"

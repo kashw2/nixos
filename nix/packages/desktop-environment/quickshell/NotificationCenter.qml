@@ -6,11 +6,9 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("notif")
+    model: Popups.popupScreens("notif")
 
     BasePopup {
-        shell: root.shell
         popupName: "notif"
         popupWidth: 320
         maxImplicitHeight: 460
@@ -29,7 +27,7 @@ Variants {
 
         // Clear all button
         Rectangle {
-            visible: root.shell.notifCount > 0
+            visible: NotificationService.notifCount > 0
             width: clearText.implicitWidth + 12
             height: 20
             radius: 4
@@ -50,7 +48,7 @@ Variants {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.shell.clearNotifications()
+                onClicked: NotificationService.clearNotifications()
             }
         }
     }
@@ -59,7 +57,7 @@ Variants {
 
     // Empty state
     Text {
-        visible: root.shell.notifCount === 0
+        visible: NotificationService.notifCount === 0
         text: "No notifications"
         color: Theme.iconDim
         font.pixelSize: Theme.fontBody
@@ -72,7 +70,7 @@ Variants {
     // Notification list
     Flickable {
         ScrollBar.vertical: ThinScrollBar {}
-        visible: root.shell.notifCount > 0
+        visible: NotificationService.notifCount > 0
         width: parent.width
         height: Math.min(contentHeight, 360)
         contentHeight: notifList.implicitHeight
@@ -84,11 +82,11 @@ Variants {
             spacing: 6
 
             Repeater {
-                model: root.shell.notifHistory
+                model: NotificationService.notifHistory
 
                 NotificationItem {
                     width: notifList.width
-                    onDismissed: root.shell.dismissNotification(index)
+                    onDismissed: NotificationService.dismissNotification(index)
                 }
             }
         }

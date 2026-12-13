@@ -8,8 +8,8 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: Quickshell.screens
+    // Built only while open, like the bar's popups (see Popups.popupScreens()).
+    model: Popups.popupScreens("applauncher")
 
     PanelWindow {
         id: launcherWindow
@@ -17,10 +17,29 @@ Variants {
         screen: modelData
 
         property string searchText: ""
-        readonly property bool isActive: root.shell.activePopup === "applauncher"
-        readonly property bool isOnThisScreen: isActive && root.shell.activePopupScreen === modelData
+        readonly property bool isOnThisScreen: Popups.isOpenOn("applauncher", modelData)
         readonly property var allEntries: DesktopEntries.applications.values
         readonly property string homeDir: Quickshell.env("HOME") || ""
+
+        // The launcher is created when it opens, so start hidden and reveal on
+        // the next tick to keep the open animation. It hides as soon as it's
+        // closed; tell the shell then so it can destroy this instance.
+        property bool revealed: false
+        readonly property bool shown: isOnThisScreen && revealed
+
+        Component.onCompleted: {
+            if (isOnThisScreen) prepareForOpen();
+            Qt.callLater(() => {
+                launcherWindow.revealed = true;
+                if (!launcherWindow.isOnThisScreen) Popups.popupHidden("applauncher", launcherWindow.modelData);
+            });
+        }
+
+        onVisibleChanged: {
+            if (visible) return;
+            // Deferred so this instance isn't destroyed inside its own handler.
+            Qt.callLater(() => Popups.popupHidden("applauncher", launcherWindow.modelData));
+        }
 
         readonly property var appMatches: {
             if (searchText === "") return [];
@@ -41,8 +60,8 @@ Variants {
             }
             scored.sort(function(a, b) {
                 if (a.score !== b.score) return a.score - b.score;
-                var fa = root.shell.frecency(a.entry.id);
-                var fb = root.shell.frecency(b.entry.id);
+                var fa = LauncherService.frecency(a.entry.id);
+                var fb = LauncherService.frecency(b.entry.id);
                 if (fa !== fb) return fb - fa;
                 return a.entry.name.localeCompare(b.entry.name);
             });
@@ -309,7 +328,7 @@ Variants {
             var row = selected;
             if (!row) return;
             if (row.type === "app") {
-                root.shell.noteLaunch(row.entry.id);
+                LauncherService.noteLaunch(row.entry.id);
                 row.entry.execute();
             } else if (row.type === "file") {
                 Quickshell.execDetached(["kitty", "nvim", "--", row.path]);
@@ -320,14 +339,25 @@ Variants {
             } else if (row.type === "calc") {
                 Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", row.result]);
             }
-            root.shell.closePopup();
+            Popups.closePopup();
+        }
+
+        // Setting running = false only SIGTERMs the script, and Quickshell
+        // still hands what it printed before dying to onStreamFinished. Mark
+        // that output stale so an old query can't refill the lists; a Process
+        // runs one script at a time, so its next stream is the stopped one.
+        property bool fileSearchStale: false
+
+        function stopFileSearch() {
+            if (fileSearch.running) fileSearchStale = true;
+            fileSearch.running = false;
         }
 
         Timer {
             id: fileDebounce
             interval: 220
             onTriggered: {
-                fileSearch.running = false;
+                launcherWindow.stopFileSearch();
                 fileSearch.running = true;
             }
         }
@@ -335,7 +365,7 @@ Variants {
         onSearchTextChanged: {
             if (searchText.length < 2) {
                 fileDebounce.stop();
-                fileSearch.running = false;
+                stopFileSearch();
                 fileMatches = [];
                 dirMatches = [];
                 sessions = [];
@@ -356,6 +386,10 @@ Variants {
             command: ["sh", Quickshell.shellPath("search.sh"), launcherWindow.searchText]
             stdout: StdioCollector {
                 onStreamFinished: {
+                    if (launcherWindow.fileSearchStale) {
+                        launcherWindow.fileSearchStale = false;
+                        return;
+                    }
                     var lines = text.split("\n");
                     var files = [];
                     var dirs = [];
@@ -434,11 +468,20 @@ Variants {
             return "file://" + path.split("/").map(encodeURIComponent).join("/");
         }
 
+        // Same as fileSearchStale: drop a stopped preview's output so it
+        // can't overwrite a newer selection's preview.
+        property bool filePreviewStale: false
+
+        function stopFilePreview() {
+            if (filePreview.running) filePreviewStale = true;
+            filePreview.running = false;
+        }
+
         Timer {
             id: previewDebounce
             interval: 120
             onTriggered: {
-                filePreview.running = false;
+                launcherWindow.stopFilePreview();
                 filePreview.running = true;
             }
         }
@@ -446,7 +489,7 @@ Variants {
         onSelectedRowChanged: {
             previewMode = "";
             previewBody = "";
-            filePreview.running = false;
+            stopFilePreview();
             previewDebounce.stop();
             var row = selected;
             if (!row) return;
@@ -465,6 +508,10 @@ Variants {
                 Quickshell.shellPath(Theme.codeStyle)]
             stdout: StdioCollector {
                 onStreamFinished: {
+                    if (launcherWindow.filePreviewStale) {
+                        launcherWindow.filePreviewStale = false;
+                        return;
+                    }
                     var newline = text.indexOf("\n");
                     var marker = newline === -1 ? text : text.substring(0, newline);
                     var body = newline === -1 ? "" : text.substring(newline + 1);
@@ -529,35 +576,36 @@ Variants {
         HyprlandFocusGrab {
             active: launcherWindow.isOnThisScreen
             windows: [launcherWindow]
-            onCleared: root.shell.closePopup()
+            onCleared: Popups.closePopup()
         }
 
-        onIsOnThisScreenChanged: {
-            if (isOnThisScreen) {
-                searchText = "";
-                searchField.text = "";
-                fileMatches = [];
-                selectedRow = -1;
-                previewMode = "";
-                previewBody = "";
-                placeholderIndex = Math.floor(Math.random() * Math.max(1, placeholderExamples.length));
-                placeholderText.displayed = currentPlaceholder;
-                placeholderSwap.stop();
-                placeholderText.opacity = 1;
-                placeholderTranslate.y = 0;
-                searchField.forceActiveFocus();
-            }
+        // A new instance already starts empty, but one reopened before it was
+        // destroyed is reused, so clear the previous search here too.
+        function prepareForOpen() {
+            searchText = "";
+            searchField.text = "";
+            fileMatches = [];
+            selectedRow = -1;
+            previewMode = "";
+            previewBody = "";
+            placeholderIndex = Math.floor(Math.random() * Math.max(1, placeholderExamples.length));
+            placeholderText.displayed = currentPlaceholder;
+            placeholderSwap.stop();
+            placeholderText.opacity = 1;
+            placeholderTranslate.y = 0;
+            searchField.forceActiveFocus();
         }
+
+        onIsOnThisScreenChanged: if (isOnThisScreen) prepareForOpen()
 
         // Click anywhere outside the launcher to dismiss
         MouseArea {
             anchors.fill: parent
-            onClicked: root.shell.closePopup()
+            onClicked: Popups.closePopup()
         }
 
         LauncherInfoCards {
-            shell: root.shell
-            shown: launcherWindow.isOnThisScreen && launcherWindow.searchText === ""
+            shown: launcherWindow.shown && launcherWindow.searchText === ""
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: launcherBox.top
@@ -572,11 +620,11 @@ Variants {
             anchors.topMargin: parent.height * 0.12
             width: Math.min(parent.width - 80, 1100)
 
-            opacity: launcherWindow.isOnThisScreen ? 1 : 0
+            opacity: launcherWindow.shown ? 1 : 0
             Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             transform: Translate {
-                y: launcherWindow.isOnThisScreen ? 0 : -32
+                y: launcherWindow.shown ? 0 : -32
                 Behavior on y { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
             }
 
@@ -708,7 +756,7 @@ Variants {
                             cursorDelegate: Item {}
                             focus: launcherWindow.isOnThisScreen
                             onTextChanged: launcherWindow.searchText = text
-                            Keys.onEscapePressed: root.shell.closePopup()
+                            Keys.onEscapePressed: Popups.closePopup()
                             Keys.onReturnPressed: launcherWindow.activateSelected()
                             Keys.onDownPressed: launcherWindow.moveSelection(1)
                             Keys.onUpPressed: launcherWindow.moveSelection(-1)

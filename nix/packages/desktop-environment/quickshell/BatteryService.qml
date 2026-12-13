@@ -93,13 +93,16 @@ Singleton {
             lastNotifiedThreshold = 0;
             return;
         }
+        // Warn for the smallest threshold crossed, and only once it's lower
+        // than the last one warned about, so 20 -> 10 -> 5 each fire once
+        // and starting at 8% reports 10%, not 20%.
+        var crossed = 0;
         for (var i = 0; i < thresholds.length; i++) {
-            var t = thresholds[i];
-            if (percent <= t && lastNotifiedThreshold < t) {
-                lastNotifiedThreshold = t;
-                lowBattery(t);
-                break;
-            }
+            if (percent <= thresholds[i]) crossed = thresholds[i];
+        }
+        if (crossed > 0 && (lastNotifiedThreshold === 0 || crossed < lastNotifiedThreshold)) {
+            lastNotifiedThreshold = crossed;
+            lowBattery(crossed);
         }
     }
 }

@@ -5,7 +5,6 @@ import "."
 
 PanelWindow {
     id: root
-    required property var shell
     required property string popupName
     required property var modelData
 
@@ -14,7 +13,7 @@ PanelWindow {
     property int marginRight: 8
     property bool followAnchor: true
 
-    readonly property real anchorCentre: root.shell.popupAnchorX + root.shell.popupAnchorWidth / 2
+    readonly property real anchorCentre: Popups.popupAnchorX + Popups.popupAnchorWidth / 2
     readonly property real screenWidth: modelData ? modelData.width : 0
     readonly property real anchoredLeft: Math.max(8, Math.min(root.anchorCentre - root.popupWidth / 2, root.screenWidth - root.popupWidth - 8))
     property int padding: 12
@@ -25,8 +24,7 @@ PanelWindow {
     property Component backdrop: null
 
     default property alias contentData: contentColumn.data
-    readonly property bool isActive: root.shell.activePopup === popupName
-    readonly property bool shown: isActive && root.shell.activePopupScreen === modelData
+    readonly property bool shown: Popups.isOpenOn(popupName, modelData)
 
     signal cleared()
 
@@ -40,20 +38,20 @@ PanelWindow {
 
     Component.onCompleted: Qt.callLater(() => {
         root.revealed = true;
-        if (!root.shown) root.shell.popupHidden(root.popupName, root.modelData);
+        if (!root.shown) Popups.popupHidden(root.popupName, root.modelData);
     })
 
     onVisibleChanged: {
         if (visible || root.shown) return;
         // Deferred so this instance isn't destroyed inside its own handler.
-        Qt.callLater(() => root.shell.popupHidden(root.popupName, root.modelData));
+        Qt.callLater(() => Popups.popupHidden(root.popupName, root.modelData));
     }
 
     HyprlandFocusGrab {
-        active: root.isActive && root.shell.activePopupScreen === modelData
+        active: root.shown
         windows: [root]
         onCleared: {
-            root.shell.closePopup();
+            Popups.closePopup();
             root.cleared();
         }
     }
@@ -115,7 +113,7 @@ PanelWindow {
 
         Rectangle {
             id: anchorMark
-            visible: root.followAnchor && root.shell.popupAnchorWidth > 0
+            visible: root.followAnchor && Popups.popupAnchorWidth > 0
             y: 0
             width: 28
             height: 2

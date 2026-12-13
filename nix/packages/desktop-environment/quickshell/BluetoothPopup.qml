@@ -6,11 +6,9 @@ import "."
 
 Variants {
     id: root
-    required property var shell
-    model: root.shell.popupScreens("bt")
+    model: Popups.popupScreens("bt")
 
     BasePopup {
-        shell: root.shell
         popupName: "bt"
 
     HeaderWithToggle {

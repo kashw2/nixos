@@ -4,14 +4,13 @@ import "."
 
 Item {
     id: root
-    required property var shell
     property bool shown: false
     property real travel: 40
 
     readonly property int spacing: 10
     readonly property int collapsedHeight: 148
     readonly property int expandedHeight: 320
-    readonly property bool mediaVisible: shell.mprisPlayer !== null
+    readonly property bool mediaVisible: MediaService.mprisPlayer !== null
     readonly property int cardCount: 3 + (mediaVisible ? 1 : 0) + (BatteryService.available ? 1 : 0)
     readonly property real cardWidth: (width - (cardCount - 1) * spacing) / cardCount
 
@@ -257,7 +256,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         iconSize: 34
                         iconType: WeatherService.iconType
-                        animTime: root.shell.weatherAnimTime
+                        animTime: AnimClock.time
                     }
 
                     Column {
@@ -316,7 +315,7 @@ Item {
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     iconSize: 22
                                     iconType: WeatherService.weatherCodeToIconType(forecastCell.modelData.weatherCode)
-                                    animTime: root.shell.weatherAnimTime + forecastCell.index * 0.37
+                                    animTime: AnimClock.time + forecastCell.index * 0.37
                                 }
 
                                 Text {
@@ -363,7 +362,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 iconSize: 18
                                 iconType: WeatherService.weatherCodeToIconType(dayRow.modelData.weatherCode)
-                                animTime: root.shell.weatherAnimTime + dayRow.index * 0.37
+                                animTime: AnimClock.time + dayRow.index * 0.37
                             }
 
                             Text {
@@ -453,7 +452,7 @@ Item {
             slot: 2
             visible: root.mediaVisible
 
-            readonly property var player: root.shell.mprisPlayer
+            readonly property var player: MediaService.mprisPlayer
             readonly property bool hasPlayer: player !== null
             readonly property bool isPlaying: hasPlayer && player.isPlaying
 
@@ -489,7 +488,7 @@ Item {
                             iconSize: 26
                             iconType: mediaCard.isPlaying ? "playing" : "paused"
                             iconColor: Theme.iconDim
-                            animTime: root.shell.weatherAnimTime
+                            animTime: AnimClock.time
                         }
                     }
 

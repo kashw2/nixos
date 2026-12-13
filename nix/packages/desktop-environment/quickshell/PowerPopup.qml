@@ -5,13 +5,11 @@ import "."
 
 Variants {
     id: root
-    required property var shell
 
-    model: root.shell.popupScreens("power")
+    model: Popups.popupScreens("power")
 
     BasePopup {
         id: popup
-        shell: root.shell
         popupName: "power"
         popupWidth: 220
         spacing: 4
@@ -29,7 +27,7 @@ Variants {
         ]
 
         function run(key) {
-            root.shell.closePopup();
+            Popups.closePopup();
             if (key === "lock") {
                 Quickshell.execDetached(["loginctl", "lock-session"]);
             } else if (key === "suspend") {
