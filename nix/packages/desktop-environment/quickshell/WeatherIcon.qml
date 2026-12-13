@@ -10,9 +10,10 @@ VectorIcon {
 
     iconSize: 24
     designSize: 14
-    // Every condition moves, so tick AnimClock whenever the icon is shown.
-    animated: true
-    repaintOn: [iconType, iconColor, iconSize, animTime]
+    // Only precipitation moves; calmer weather draws a still frame, so the
+    // bar's always-visible icon doesn't repaint 20 times a second.
+    animated: iconType === "rain" || iconType === "snow" || iconType === "thunder"
+    repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
 
     function draw(ctx) {
         ctx.strokeStyle = iconColor;
@@ -20,7 +21,7 @@ VectorIcon {
         ctx.lineWidth = 1.3;
         ctx.lineCap = "round";
 
-        var t = animTime;
+        var t = animated ? animTime : 0;
 
         if (iconType === "sunny") {
             var sunColor = Qt.rgba(1.0, 0.82, 0.25, 1.0);
