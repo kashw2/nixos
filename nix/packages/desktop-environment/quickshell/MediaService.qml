@@ -34,9 +34,11 @@ Singleton {
         return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
     }
 
+    // Bindings only see the position advance when positionChanged fires. It
+    // can't advance while paused, and seeks emit positionChanged themselves.
     Timer {
         interval: 1000
-        running: root.mprisPlayer !== null
+        running: root.mprisPlayer !== null && root.mprisPlayer.isPlaying
         repeat: true
         onTriggered: if (root.mprisPlayer) root.mprisPlayer.positionChanged()
     }
