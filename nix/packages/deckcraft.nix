@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   # Control server on 7575 for `deckcraft-cli mcp --connect`.
   flake.wrappers.deckcraft =
     {

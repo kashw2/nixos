@@ -74,7 +74,7 @@
               pkgs.nixpkgs-review
               pkgs.datagrip
             ]
-            ++ lib.optionals (config.isDesktop) [
+            ++ lib.optionals config.isDesktop [
               inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.opencode
               pkgs.obs-studio
               self.packages.${pkgs.stdenv.hostPlatform.system}.gridcraft
@@ -92,8 +92,8 @@
               pkgs.nix-update
               pkgs.hydra-check
             ];
-          openssh.authorizedKeys.keyFiles = (
-            map (key: ./.ssh/${key}) (builtins.attrNames (builtins.readDir ./.ssh))
+          openssh.authorizedKeys.keyFiles = map (key: ./.ssh/${key}) (
+            builtins.attrNames (builtins.readDir ./.ssh)
           );
         };
 

@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   # Control server on 7878 for `photocraft-cli mcp --bridge`.
   flake.wrappers.photocraft =
     {

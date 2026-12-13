@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   # Control server on 7777 for `filmcraft-cli mcp --bridge`. It needs
   # FILMCRAFT_CONTROL_TOKEN, so app and CLI share a per-session token file.
   flake.wrappers.filmcraft =

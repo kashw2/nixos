@@ -31,7 +31,7 @@
       ];
 
       package =
-        (inputs.neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.neovim).overrideAttrs
+        inputs.neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.neovim.overrideAttrs
           (_: {
             doCheck = false;
             doInstallCheck = false;
@@ -89,7 +89,7 @@
         imports = [ self.nixvimModules.default ];
 
         host = {
-          isServer = config.isServer;
+          inherit (config) isServer;
           codestatsSetup = config.sops.templates."codestats-setup.lua".path;
           claudeCommand =
             let
