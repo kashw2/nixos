@@ -9,7 +9,7 @@ NixOS flake-based configuration managing five hosts (home, laptop, thinkpad, med
 ## Build & Deploy Commands
 
 ```bash
-# Enter dev shell (provides deploy-rs, nix)
+# Enter dev shell (provides deploy-rs, nix, nixfmt, deadnix, statix)
 nix develop
 
 # Deploy to all hosts
@@ -28,6 +28,14 @@ nix build .#nixosConfigurations.laptop.config.system.build.toplevel
 nix build .#nixosConfigurations.thinkpad.config.system.build.toplevel
 nix build .#nixosConfigurations.media.config.system.build.toplevel
 nix build .#nixosConfigurations.homelab.config.system.build.toplevel
+
+# Run a VM test (arr-stack, jellyfin, telemetry-host, telemetry-client).
+# Tests are exposed as packages, not checks, so `nix flake check` skips them.
+nix build .#jellyfin -L
+
+# Lint the way CI does
+nixfmt --check $(git ls-files '*.nix')
+deadnix --no-lambda-pattern-names --fail $(git ls-files '*.nix')
 
 # Check flake outputs
 nix flake show
@@ -52,17 +60,26 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 
 - **`hosts/`** — Per-machine configs (hardware, disko partitions, GPU drivers). Each host imports the same ordered set of feature modules.
 - **`modules/desktop.nix`**, **`modules/laptop.nix`**, **`modules/server.nix`** — Host templates (`desktopTemplate`, `laptopTemplate`, `serverTemplate`) that compose feature modules for each host class. Desktop enables display manager, audio, etc.; laptop adds laptop-specific tweaks; server is minimal with no desktop environment.
-- **`modules/`** — Reusable NixOS modules: `environment.nix`, `nix/`, `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `attic.nix`, `jellyfin.nix`
-- **`modules/desktop-environment/`** — Hyprland session module wiring the desktop packages and SDDM together
+- **`modules/`** — Reusable NixOS modules: `environment.nix` (the shared base; also imports `boot.nix`, `qemu.nix` and `storage.nix`), `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `jellyfin.nix`, and `llm.nix` (llama-swap on ROCm; home only). `attic.nix` is not imported by any host.
+- **`modules/nix/`** — Nix daemon settings plus distributed builders (`homelab`, `macmini`, `buildbox`)
+- **`modules/desktop-environment.nix`** — Hyprland session module wiring the desktop packages and greetd/tuigreet together
 - **`modules/nixvim/`** — Neovim config split across: `default.nix` (core), `plugins.nix`, `lsp.nix`, `keymaps.nix`, `colorschemes.nix`, `highlights.nix`, `options.nix`
-- **`modules/telemetry/`** — Grafana Alloy, Prometheus node/nvidia-gpu exporters, and the OneUptime infrastructure agent. Role-based (`features.telemetry.role` = `"host"` or `"client"`). Shipping to OneUptime (agent, OTel hostmetrics collector, Alloy) is off unless `telemetry.export.enable = true`.
+- **`modules/telemetry/`** — Grafana Alloy, Prometheus node/nvidia-gpu exporters, snmpd, and the OneUptime infrastructure agent. Role-based (`telemetry.role` = `"host"` or `"client"`). Shipping to OneUptime (agent, OTel hostmetrics collector, Alloy) is off unless `telemetry.export.enable = true`.
 - **`modules/oneuptime/`** — OneUptime datastores, app, probe, and runner. Not enabled on any host.
-- **`packages/`** — Package definitions: **wrapper** packages (`nushell.nix`, `kitty.nix`, `tmux.nix`, `act.nix`, `fastfetch/`) and plain derivations (`floci-cli.nix`). `wrappers.nix` holds the shared wrapper `pkgs` instance.
-- **`packages/desktop-environment/`** — hyprland, hyprlock, hypridle, hyprpaper and quickshell wrappers, plus the custom SDDM Sugar Candy theme
-- **`packages/nixvim/`** — `package.nix` (the `neovim` package) and custom plugins: `atone-nvim.nix`, `codestats.nix`, `tree-sitter-bruno.nix`
-- **`users/keanu/`** — User config, home-manager programs, system packages, SSH authorized keys
+- **`packages/`** — Package definitions. **Wrapper** packages: `nushell.nix`, `kitty.nix`, `tmux.nix`, `act.nix`, `fastfetch/`, `firefox-devedition.nix`, `bb/` (Go CLI and MCP server for Bitbucket pull requests; its Go tests run in `checkPhase`), and the craft apps `deckcraft.nix`, `filmcraft.nix`, `gridcraft.nix`, `photocraft.nix`, `vectorcraft.nix`. Plain derivations: `craft-mcp/` (starts a craft app on the first MCP call that needs it) and `oneuptime.nix`. The shared unfree-enabled `pkgs` comes from `perSystem._module.args.pkgs` in `flake.nix`.
+- **`packages/desktop-environment/`** — hyprland, hyprlock, hypridle, hyprpaper and quickshell wrappers, the `plymouth-dotted` boot splash, and `quickshell-dev` (`nix run .#quickshell-dev` runs the shell from the working tree with live reload)
+- **`packages/nixvim/`** — `nixvim.nix` (the `neovim` package) and custom plugins: `atlas-nvim.nix`, `atone-nvim.nix`, `codestats.nix`, `tree-sitter-bruno.nix`
+- **`users/keanu/`** — User config, home-manager programs, system packages, SSH authorized keys, Claude Code hooks
 - **`deploy-rs.nix`** — deploy-rs nodes for all five hosts (home.local, laptop.local, thinkpad.local, media.local, homelab.local)
-- **`secrets/`** — SSH host keys per machine; SOPS-encrypted secrets in `secrets/secrets.yaml` (at repo root)
+- **`deploy.nix`** — `deploy-host`, the nixos-anywhere bootstrap that seeds sops keys (see README)
+- **`installer.nix`** — Per-host installer ISOs (`installer-<host>`)
+- **`devshell/`** — The `nix develop` shell
+
+### Outside `nix/`
+
+- **`secrets/secrets.yaml`** — SOPS-encrypted secrets, including per-host SSH host keys; recipients in `.sops.yaml`
+- **`tests/`** — NixOS VM tests, exposed as packages: `arr-stack`, `jellyfin`, `telemetry-host`, `telemetry-client`
+- **`terraform/`** — OpenTofu config for OneUptime, with in-repo encrypted state (see `terraform/README.MD`)
 
 ### Wrapper Modules Pattern
 
