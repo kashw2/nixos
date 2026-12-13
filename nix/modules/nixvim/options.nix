@@ -1,4 +1,4 @@
-{ ... }:
+{ inputs, ... }:
 {
   config.flake.nixvimModules.host =
     { pkgs, lib, ... }:
@@ -16,7 +16,7 @@
         };
         claudeCommand = lib.mkOption {
           type = lib.types.str;
-          default = lib.getExe pkgs.claude-code;
+          default = lib.getExe inputs.llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.claude-code;
           description = "Command claude-code.nvim launches.";
         };
       };
