@@ -342,11 +342,22 @@ Variants {
             Popups.closePopup();
         }
 
+        // Setting running = false only SIGTERMs the script, and Quickshell
+        // still hands what it printed before dying to onStreamFinished. Mark
+        // that output stale so an old query can't refill the lists; a Process
+        // runs one script at a time, so its next stream is the stopped one.
+        property bool fileSearchStale: false
+
+        function stopFileSearch() {
+            if (fileSearch.running) fileSearchStale = true;
+            fileSearch.running = false;
+        }
+
         Timer {
             id: fileDebounce
             interval: 220
             onTriggered: {
-                fileSearch.running = false;
+                launcherWindow.stopFileSearch();
                 fileSearch.running = true;
             }
         }
@@ -354,7 +365,7 @@ Variants {
         onSearchTextChanged: {
             if (searchText.length < 2) {
                 fileDebounce.stop();
-                fileSearch.running = false;
+                stopFileSearch();
                 fileMatches = [];
                 dirMatches = [];
                 sessions = [];
@@ -375,6 +386,10 @@ Variants {
             command: ["sh", Quickshell.shellPath("search.sh"), launcherWindow.searchText]
             stdout: StdioCollector {
                 onStreamFinished: {
+                    if (launcherWindow.fileSearchStale) {
+                        launcherWindow.fileSearchStale = false;
+                        return;
+                    }
                     var lines = text.split("\n");
                     var files = [];
                     var dirs = [];
@@ -453,11 +468,20 @@ Variants {
             return "file://" + path.split("/").map(encodeURIComponent).join("/");
         }
 
+        // Same as fileSearchStale: drop a stopped preview's output so it
+        // can't overwrite a newer selection's preview.
+        property bool filePreviewStale: false
+
+        function stopFilePreview() {
+            if (filePreview.running) filePreviewStale = true;
+            filePreview.running = false;
+        }
+
         Timer {
             id: previewDebounce
             interval: 120
             onTriggered: {
-                filePreview.running = false;
+                launcherWindow.stopFilePreview();
                 filePreview.running = true;
             }
         }
@@ -465,7 +489,7 @@ Variants {
         onSelectedRowChanged: {
             previewMode = "";
             previewBody = "";
-            filePreview.running = false;
+            stopFilePreview();
             previewDebounce.stop();
             var row = selected;
             if (!row) return;
@@ -484,6 +508,10 @@ Variants {
                 Quickshell.shellPath(Theme.codeStyle)]
             stdout: StdioCollector {
                 onStreamFinished: {
+                    if (launcherWindow.filePreviewStale) {
+                        launcherWindow.filePreviewStale = false;
+                        return;
+                    }
                     var newline = text.indexOf("\n");
                     var marker = newline === -1 ? text : text.substring(0, newline);
                     var body = newline === -1 ? "" : text.substring(newline + 1);
