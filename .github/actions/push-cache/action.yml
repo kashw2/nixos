@@ -1,0 +1,23 @@
+name: Push to binary cache
+description: Copy ./result to oracle's Harmonia cache over Tailscale SSH. oracle substitutes what it can itself, so only paths built here are uploaded.
+inputs:
+  ssh-private-key:
+    description: SSH key authorized for keanu on oracle
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Configure SSH key
+      shell: bash
+      env:
+        SSH_PRIVATE_KEY: ${{ inputs.ssh-private-key }}
+      run: |
+        mkdir -p ~/.ssh
+        (umask 077 && printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519)
+    - name: Push ./result to oracle
+      shell: bash
+      env:
+        NIX_SSHOPTS: -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10
+      # CI builds are unsigned; keanu is a trusted user on oracle, so skip the
+      # signature check (Harmonia signs paths as it serves them).
+      run: nix copy --no-check-sigs --substitute-on-destination --to ssh-ng://keanu@oracle.tail0b27e2.ts.net ./result

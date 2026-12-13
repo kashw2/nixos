@@ -54,7 +54,6 @@
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    attic.url = "github:zhaofengli/attic";
     nixcord.url = "github:4evy/nixcord";
     impermanence.url = "github:nix-community/impermanence";
     quickshell = {

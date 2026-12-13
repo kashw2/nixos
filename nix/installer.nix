@@ -5,7 +5,11 @@
   ...
 }:
 let
-  hosts = lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts));
+  # Hosts with a disko layout get an installer ISO; oracle was installed in
+  # place with nixos-infect and has none.
+  hosts = lib.filter (host: builtins.pathExists ./hosts/${host}/disko.nix) (
+    lib.attrNames (lib.filterAttrs (_: type: type == "directory") (builtins.readDir ./hosts))
+  );
 in
 {
   flake.nixosModules.installer =

@@ -5,6 +5,7 @@ keys:
   - &thinkpad age1g4n2s97a0sg2k8aw37hrg2j68y9da5aqetwnh7y3dhqk3kyd49jsj8fg8x
   - &media age1dasgx4zr6e4jpswg8qfphnmj8r03rxxxrt0tdla9jvrgnq5hdgks2c63xk
   - &homelab age1pnxkx8c5f6vlfggvw6mkangl6pyl9p6h44yxtyaru0p7lq6yd4lqfsfal5
+  - &oracle age182w5p0l0d4zp556xcusmscfe89a47shnwgyp69uqhg8gk9kpxgpqdqzqd4
 creation_rules:
   - path_regex: secrets/secrets\.yaml$
     key_groups:
@@ -15,3 +16,9 @@ creation_rules:
           - *thinkpad
           - *media
           - *homelab
+  # Internet-facing host: only it and admin can read its file.
+  - path_regex: secrets/oracle\.yaml$
+    key_groups:
+      - age:
+          - *admin
+          - *oracle

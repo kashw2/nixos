@@ -29,6 +29,8 @@
         channel.enable = false; # All hosts use flakes
         extraOptions = ''
           warn-dirty = false
+        ''
+        + lib.optionalString (config.sops.templates ? "nix-access-tokens") ''
           !include ${config.sops.templates."nix-access-tokens".path}
         '';
         settings = {
@@ -39,11 +41,15 @@
           substituters = [
             "https://nix-community.cachix.org"
             "https://cache.numtide.com"
-            # "http://100.116.38.8:8080/nixos"
+            # Harmonia on oracle (nix/modules/binary-cache.nix), over Tailscale.
+            # Its priority (50) is below cache.nixos.org's, so it only serves
+            # what upstream lacks; off the tailnet the lookup fails fast.
+            "http://oracle.tail0b27e2.ts.net:5000"
           ];
           trusted-public-keys = [
             "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
             "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
+            "oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4="
           ];
           auto-optimise-store = true;
           connect-timeout = 5;

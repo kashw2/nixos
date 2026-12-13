@@ -31,6 +31,9 @@ jobs:
       fail-fast: false
       matrix:
         host: ${{ fromJSON(needs.detect-hosts.outputs.hosts) }}
+        # oracle has no disko layout, so nix/installer.nix builds no ISO for it.
+        exclude:
+          - host: oracle
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jlumbroso/free-disk-space@v2.0.0
@@ -44,8 +47,9 @@ jobs:
       - uses: cachix/install-nix-action@v32.1.0
         with:
           extra_nix_config: |
-            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com
-            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=
+            extra-substituters = https://nix-community.cachix.org https://hyprland.cachix.org https://cache.numtide.com http://oracle.tail0b27e2.ts.net:5000
+            extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= hyprland.cachix.org-1:a7pgxzMz7+chwVL3/pzj6jIBMioiJM7ypFP8PwtkuGc= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g= oracle.tail0b27e2.ts.net-1:iRgsiyg5ODe+J2fmQrWgEzgOTKrUQUompcJqx55qqo4=
+            fallback = true
       - uses: tailscale/github-action@v4.4.0
         continue-on-error: true
         with:
@@ -53,12 +57,6 @@ jobs:
           audience: ${{ secrets.TS_OIDC_AUDIENCE }}
           tags: tag:ci
           args: --accept-dns
-      - uses: ryanccn/attic-action@v0
-        continue-on-error: true
-        with:
-          endpoint: http://100.116.38.8:8080
-          cache: nixos
-          token: ${{ secrets.ATTIC_TOKEN }}
       - run: nix develop --command nix build .#installer-${{ matrix.host }} --impure
         env:
           NIXPKGS_ALLOW_UNFREE: 1

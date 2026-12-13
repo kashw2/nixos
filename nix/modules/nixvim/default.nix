@@ -90,7 +90,7 @@
 
         host = {
           isServer = config.isServer;
-          codestatsSetup = config.sops.templates."codestats-setup.lua".path;
+          codestatsSetup = config.sops.templates."codestats-setup.lua".path or null;
           claudeCommand =
             let
               hmClaude = config.home-manager.users.keanu.programs.claude-code;
