@@ -19,10 +19,6 @@
 
       networking = {
         hostName = "thinkpad";
-        defaultGateway = {
-          address = "192.168.1.1";
-          interface = "wlp4s0";
-        };
         networkmanager = {
           enable = true;
           ensureProfiles.profiles = {
@@ -39,17 +35,6 @@
                 method = "auto";
               };
             };
-          };
-        };
-        interfaces = {
-          wlp4s0 = {
-            useDHCP = false;
-            ipv4.addresses = [
-              {
-                address = "192.168.1.9";
-                prefixLength = 24;
-              }
-            ];
           };
         };
       };
