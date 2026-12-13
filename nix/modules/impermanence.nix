@@ -104,7 +104,10 @@
             "/var/lib/sops-nix"
             "/var/lib/colord"
           ]
-          ++ lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ];
+          ++ lib.optionals config.hardware.bluetooth.enable [ "/var/lib/bluetooth" ]
+          # Images, containers and volumes of the rootful engines.
+          ++ lib.optionals config.virtualisation.docker.enable [ "/var/lib/docker" ]
+          ++ lib.optionals config.virtualisation.podman.enable [ "/var/lib/containers" ];
           files = [
             "/etc/machine-id"
             "/etc/ssh/ssh_host_ed25519_key"

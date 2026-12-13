@@ -134,7 +134,9 @@
                 ".azure" # azure-cli auth
                 ".config/gh" # gh cli auth
                 ".claude" # claude-code projects, shell snapshots, todos
-              ];
+              ]
+              # Rootless podman images, containers and volumes.
+              ++ lib.optionals config.virtualisation.podman.enable [ ".local/share/containers" ];
               files = lib.optionals (!config.isServer) [
                 ".claude.json" # claude-code per-project config + auth
               ];
