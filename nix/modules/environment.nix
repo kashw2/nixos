@@ -14,6 +14,7 @@
       imports = [
         self.nixosModules.boot
         self.nixosModules.nix
+        self.nixosModules.scheduler
         self.nixosModules.telemetry
         self.nixosModules.oneuptime
         self.nixosModules.security
