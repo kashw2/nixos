@@ -133,6 +133,11 @@
                 ".azure" # azure-cli auth
                 ".config/gh" # gh cli auth
                 ".claude" # claude-code projects, shell snapshots, todos
+                ".config/google-chrome" # Chrome profile, incl. the Claude in Chrome extension and its sign-in
+                ".config/JetBrains" # DataGrip settings and data sources
+                ".local/share/JetBrains" # DataGrip plugins
+                ".config/obsidian" # Obsidian vault list and settings
+                ".config/bruno" # Bruno collections and settings
               ]
               # Rootless podman images, containers and volumes.
               ++ lib.optionals config.virtualisation.podman.enable [ ".local/share/containers" ];
