@@ -24,6 +24,9 @@
             doCheck = false;
           };
         });
+        # Desktops: don't let builds starve the session.
+        daemonCPUSchedPolicy = lib.mkIf (!config.isServer) "idle";
+        daemonIOSchedClass = lib.mkIf (!config.isServer) "idle";
         gc.automatic = true;
         gc.options = "--delete-older-than 30d";
         channel.enable = false; # All hosts use flakes
