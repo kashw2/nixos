@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   flake.wrappers.firefox-devedition =
     { pkgs, wlib, ... }:
     {

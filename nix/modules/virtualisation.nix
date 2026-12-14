@@ -23,8 +23,7 @@
       };
 
       environment.systemPackages =
-        [ ]
-        ++ lib.optionals config.virtualisation.docker.enable [
+        lib.optionals config.virtualisation.docker.enable [
           pkgs.docker
           pkgs.docker-compose
         ]

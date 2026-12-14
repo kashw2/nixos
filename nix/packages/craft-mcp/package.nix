@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   # Starts a craft app on the first MCP call that needs it.
   perSystem =
     { pkgs, lib, ... }:

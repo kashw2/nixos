@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   # Control server on 7676 for `gridcraft-cli mcp --connect`; the CLI finds the app's token.
   flake.wrappers.gridcraft =
     {

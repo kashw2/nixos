@@ -28,11 +28,10 @@
 
       config = {
         networking.firewall.allowedTCPPorts =
-          [ ]
-          ++ lib.optionals (config.services.prometheus.exporters.node.enable) [
+          lib.optionals config.services.prometheus.exporters.node.enable [
             config.services.prometheus.exporters.node.port
           ]
-          ++ lib.optionals (config.services.prometheus.exporters.nvidia-gpu.enable) [
+          ++ lib.optionals config.services.prometheus.exporters.nvidia-gpu.enable [
             config.services.prometheus.exporters.nvidia-gpu.port
           ];
 

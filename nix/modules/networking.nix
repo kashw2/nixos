@@ -65,8 +65,7 @@
         };
         firewall = {
           enable = true;
-          allowedTCPPorts =
-            [ ] ++ lib.optionals (config.services.openssh.enable) config.services.openssh.ports;
+          allowedTCPPorts = lib.optionals config.services.openssh.enable config.services.openssh.ports;
           logReversePathDrops = false;
           logRefusedUnicastsOnly = false;
           logRefusedPackets = false;

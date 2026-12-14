@@ -1,5 +1,4 @@
-{ ... }:
-{
+_: {
   flake.nixosModules.llm =
     { pkgs, lib, ... }:
     let
