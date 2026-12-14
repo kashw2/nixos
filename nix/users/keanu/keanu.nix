@@ -439,7 +439,6 @@
                   disableCallIdle.enable = true;
                   fakeNitro.enable = true;
                   fixSpotifyEmbeds.enable = true;
-                  fixYoutubeEmbeds.enable = true;
                   friendInvites.enable = true;
                   gameActivityToggle.enable = true;
                   implicitRelationships.enable = true;
@@ -451,7 +450,6 @@
                   silentTyping.enable = true;
                   spotifyCrack.enable = true;
                   typingTweaks.enable = true;
-                  youtubeAdblock.enable = true;
                   showHiddenChannels.enable = true;
                 };
               };

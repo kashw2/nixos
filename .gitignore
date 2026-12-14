@@ -3,3 +3,4 @@ result-man
 .worktrees
 *.qcow2
 .qmlls.ini
+.claude/worktrees/

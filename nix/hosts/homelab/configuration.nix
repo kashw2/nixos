@@ -63,6 +63,9 @@
             enable = true;
             name = "eno1";
             gateway = [ "192.168.1.1" ];
+            # DHCP is off, so without this resolved falls back to its built-in
+            # public resolvers; use the router like the DHCP hosts do.
+            dns = [ "192.168.1.1" ];
             address = [ "192.168.1.7" ];
             routes = [
               {
