@@ -18,6 +18,8 @@
       # DP-3's preferred mode is 4K; pin it to 1080p so plymouth renders the
       # 1080p splash frames without upscaling every frame.
       boot.kernelParams = [ "video=DP-3:1920x1080@60" ];
+      # Only home dual-boots (Windows on the NVMe), so only it needs os-prober.
+      boot.loader.grub.useOSProber = true;
 
       networking = {
         hostName = "home";

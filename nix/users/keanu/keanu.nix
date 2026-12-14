@@ -357,7 +357,7 @@
                   PreToolUse = [
                     {
                       # Shortcut comes from the org-level claude.ai connector; match any server name
-                      matcher = "^mcp__.*[Ss]hortcut.*__create_(story|epic)$";
+                      matcher = "^mcp__.*[Ss]hortcut.*__create_(story|stories|epic)$";
                       hooks = [
                         {
                           type = "command";
@@ -391,7 +391,8 @@
               ];
               settings = {
                 user.name = "kashw2";
-                user.author.name = "Keanu Ashwell";
+                # git reads author.name; user.author.name is not a git setting.
+                author.name = "Keanu Ashwell";
                 init.defaultBranch = "main";
                 core.autocrlf = "input";
                 alias = {
