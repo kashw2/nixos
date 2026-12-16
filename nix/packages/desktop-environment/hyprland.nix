@@ -245,4 +245,25 @@
         };
     };
 
+  # Catches config errors in CI instead of at login.
+  perSystem =
+    { pkgs, lib, ... }:
+    let
+      hyprland = self.packages.${pkgs.stdenv.hostPlatform.system}.hyprland;
+      verify =
+        lib.getExe' inputs.hyprland.packages.${pkgs.stdenv.hostPlatform.system}.hyprland
+          "Hyprland";
+      variants = [
+        hyprland
+        (hyprland.wrap { isLaptop = true; })
+        (hyprland.wrap { isDesktop = true; })
+      ];
+    in
+    {
+      checks.hyprland-config = pkgs.runCommand "hyprland-config" { } ''
+        export HOME=$TMPDIR XDG_RUNTIME_DIR=$TMPDIR
+        ${lib.concatMapStringsSep "\n" (v: "${verify} --verify-config -c ${v.configFile}") variants}
+        touch $out
+      '';
+    };
 }
