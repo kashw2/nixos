@@ -40,9 +40,6 @@
           interface = "eno1";
         };
         useNetworkd = true;
-        firewall.allowedTCPPorts = [
-          5201 # iperf3
-        ];
         interfaces = {
           eno1 = {
             useDHCP = false;

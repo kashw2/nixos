@@ -34,7 +34,11 @@
         extraUpFlags = [ "--advertise-tags=tag:nixos" ];
       };
 
-      services.iperf3.enable = true;
+      # Bandwidth tests between any two hosts.
+      services.iperf3 = {
+        enable = true;
+        openFirewall = true;
+      };
 
       networking = {
         networkmanager.dns = lib.mkIf (!config.isServer) "dnsmasq";
@@ -89,6 +93,7 @@
           pkgs.dstp
           pkgs.dig
           pkgs.traceroute
+          pkgs.iperf3
           pkgs.inetutils
           pkgs.unixtools.netstat
           (inputs.netwatch.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
