@@ -15,7 +15,11 @@
       isLaptop = false;
       isServer = false;
 
-      hardware.openrazer.enable = true;
+      hardware.openrazer = {
+        enable = true;
+        # The daemon exits unless its user is in the openrazer group.
+        users = [ "keanu" ];
+      };
 
       fonts.packages = [
         # Plain family name used by kitty, hyprlock and the bar; the Nerd
