@@ -100,8 +100,10 @@
                   subvolumes = {
                     "torrents" = {
                       mountpoint = "/mnt/torrents";
+                      # A missing disk shouldn't drop media into emergency mode.
                       mountOptions = [
                         "compress=zstd"
+                        "nofail"
                       ];
                     };
                   };
