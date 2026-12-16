@@ -386,6 +386,12 @@
               enable = true;
               package = if config.isServer then pkgs.gitMinimal else pkgs.git;
               lfs.enable = true;
+              # Each host's sops-provisioned key.
+              signing = {
+                format = "ssh";
+                key = "${config.users.users.keanu.home}/.ssh/id_ed25519.pub";
+                signByDefault = true;
+              };
               includes = [
                 { path = config.sops.templates."git_email_address".path; }
               ];
