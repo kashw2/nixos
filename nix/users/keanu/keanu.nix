@@ -116,7 +116,6 @@
                 ".local/share/tmux" # tmux-resurrect saved sessions
                 ".config/nushell" # nushell history
                 ".config/sops" # sops CLI age key
-                ".gnupg" # GPG keyring (signing/encryption keys)
                 ".docker" # docker registry auth tokens
                 ".pki" # NSS certificate DB (custom CA trust for chromium/firefox)
                 "nixos"
