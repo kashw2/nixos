@@ -35,6 +35,10 @@
           ++ lib.optionals config.virtualisation.libvirtd.enable [
             "libvirtd"
             "qemu-libvirtd"
+          ]
+          # The openrazer daemon exits unless its user is in this group.
+          ++ lib.optionals config.hardware.openrazer.enable [
+            "openrazer"
           ];
           shell = self.packages.${pkgs.stdenv.hostPlatform.system}.nushell;
           packages =
