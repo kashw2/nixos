@@ -337,6 +337,8 @@
               };
               # Top-level effortLevel in user settings only applies to models up to
               # Opus 5 / Fable 5.1; newer models read the per-model key instead.
+              # /model can't save here: settings.json is read-only.
+              settings.model = "opus";
               settings.effortLevel = "xhigh";
               settings.modelSettings.claude-opus-5-5.effortLevel = "xhigh";
               # Start every session with Claude in Chrome on (browser tools + the
