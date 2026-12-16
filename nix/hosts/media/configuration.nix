@@ -65,7 +65,6 @@
           config.services.bazarr.listenPort
           config.services.flaresolverr.port
           config.services.flood.port
-          5201 # iperf3
         ];
         firewall.allowedUDPPorts = [ config.services.rtorrent.port ];
         interfaces = {
