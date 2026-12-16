@@ -68,7 +68,11 @@
         };
         graphics = {
           enable = true;
-          extraPackages = [ pkgs.libvdpau-va-gl ];
+          # VA-API decode on the iGPU (iHD: Broadwell and newer).
+          extraPackages = [
+            pkgs.intel-media-driver
+            pkgs.libvdpau-va-gl
+          ];
         };
       };
 
