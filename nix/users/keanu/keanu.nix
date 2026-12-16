@@ -174,6 +174,8 @@
               memory = {
                 enable = true;
                 package = inputs.mcp-servers-nix.packages.${pkgs.stdenv.hostPlatform.system}.mcp-server-memory;
+                # Defaults to its own (read-only) store path.
+                env.MEMORY_FILE_PATH = "${config.users.users.keanu.home}/.local/state/mcp-memory.jsonl";
               };
               github = {
                 enable = true;
