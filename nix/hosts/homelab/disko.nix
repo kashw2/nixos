@@ -53,6 +53,8 @@
                     # created in its place (see impermanence.nix).
                     "root" = {
                       mountpoint = "/";
+                      # The first mount sets compression for the whole filesystem.
+                      mountOptions = [ "compress=zstd" ];
                     };
                     # Mounted at /home. Also wiped on every boot when
                     # impermanence is enabled; opt-in state is restored
