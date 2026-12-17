@@ -116,7 +116,6 @@
                 ".local/share/tmux" # tmux-resurrect saved sessions
                 ".config/nushell" # nushell history
                 ".config/sops" # sops CLI age key
-                ".gnupg" # GPG keyring (signing/encryption keys)
                 ".docker" # docker registry auth tokens
                 ".pki" # NSS certificate DB (custom CA trust for chromium/firefox)
                 "nixos"
@@ -388,6 +387,12 @@
               enable = true;
               package = if config.isServer then pkgs.gitMinimal else pkgs.git;
               lfs.enable = true;
+              # Each host's sops-provisioned key.
+              signing = {
+                format = "ssh";
+                key = "${config.users.users.keanu.home}/.ssh/id_ed25519.pub";
+                signByDefault = true;
+              };
               includes = [
                 { path = config.sops.templates."git_email_address".path; }
               ];
