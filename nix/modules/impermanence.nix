@@ -55,7 +55,11 @@
         boot.initrd.systemd.services.rollback-root = {
           description = "Roll back root + home btrfs subvolumes to empty";
           wantedBy = [ "initrd.target" ];
-          after = [ rootDeviceUnit ];
+          # After resume, or a resumed kernel finds its root replaced.
+          after = [
+            rootDeviceUnit
+            "systemd-hibernate-resume.service"
+          ];
           requires = [ rootDeviceUnit ];
           before = [ "sysroot.mount" ];
           unitConfig.DefaultDependencies = "no";
