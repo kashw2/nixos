@@ -109,7 +109,10 @@
           ++ lib.optionals config.virtualisation.docker.enable [ "/var/lib/docker" ]
           ++ lib.optionals config.virtualisation.podman.enable [ "/var/lib/containers" ]
           # Ban history, so bantime-increment escalates across reboots.
-          ++ lib.optionals config.services.fail2ban.enable [ "/var/lib/fail2ban" ];
+          ++ lib.optionals config.services.fail2ban.enable [ "/var/lib/fail2ban" ]
+          # Pending firmware updates must survive the reboot that applies them.
+          ++ lib.optionals config.services.fwupd.enable [ "/var/lib/fwupd" ]
+          ++ lib.optionals config.services.upower.enable [ "/var/lib/upower" ];
           files = [
             "/etc/machine-id"
             "/etc/ssh/ssh_host_ed25519_key"
