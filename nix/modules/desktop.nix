@@ -2,6 +2,18 @@
 {
   flake.nixosModules.desktopTemplate =
     { pkgs, lib, ... }:
+    let
+      # Chrome claims these otherwise; Firefox's desktop file doesn't list them.
+      viewer = lib.genAttrs [
+        "application/pdf"
+        "image/png"
+        "image/jpeg"
+        "image/gif"
+        "image/webp"
+        "image/svg+xml"
+        "image/avif"
+      ] (_: "firefox-devedition.desktop");
+    in
     {
 
       imports = [
@@ -34,14 +46,16 @@
             "x-scheme-handler/https" = "firefox-devedition.desktop";
             "x-scheme-handler/about" = "firefox-devedition.desktop";
             "x-scheme-handler/unknown" = "firefox-devedition.desktop";
-          };
+          }
+          // viewer;
           defaultApplications = {
             "text/html" = "firefox-devedition.desktop";
             "x-scheme-handler/http" = "firefox-devedition.desktop";
             "x-scheme-handler/https" = "firefox-devedition.desktop";
             "x-scheme-handler/about" = "firefox-devedition.desktop";
             "x-scheme-handler/unknown" = "firefox-devedition.desktop";
-          };
+          }
+          // viewer;
         };
       };
 
