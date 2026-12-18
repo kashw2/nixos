@@ -36,38 +36,7 @@
           ];
 
         services = {
-          logrotate =
-            let
-              mkLogRotateSetting = name: filePath: {
-                ${name} = {
-                  compress = true;
-                  delaycompress = true;
-                  files = filePath;
-                  frequency = "daily";
-                  rotate = 7;
-                };
-              };
-            in
-            {
-              settings = lib.mergeAttrsList (
-                lib.mapAttrsToList mkLogRotateSetting {
-                  auth = "/var/log/auth.log";
-                  cron = "/var/log/cron.log";
-                  messages = "/var/log/messages";
-                  user = "/var/log/user.log";
-                  warn = "/var/log/warn";
-                }
-              );
-            };
-          rsyslogd = {
-            enable = true;
-            extraConfig = ''
-              auth,authpriv.*              -/var/log/auth.log
-              kern.*                       -/var/log/kernel.log
-              cron.*                       -/var/log/cron.log
-              user.*                       -/var/log/user.log
-            '';
-          };
+          # journald is the only log store; it keeps 30 days.
           journald.settings.Journal.MaxRetentionSec = "30day";
           prometheus = {
             exporters = {
