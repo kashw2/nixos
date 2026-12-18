@@ -260,6 +260,14 @@
 
       systemd.services.rtorrent.serviceConfig.LimitNOFILE = 32768;
 
+      # Media services stay down without the disk instead of seeing an empty library.
+      systemd.services.rtorrent.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+      systemd.services.flood.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+      systemd.services.jellyfin.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+      systemd.services.sonarr.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+      systemd.services.radarr.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+      systemd.services.bazarr.unitConfig.RequiresMountsFor = [ "/mnt/torrents" ];
+
       systemd.services.flood.serviceConfig.SupplementaryGroups = [ "rtorrent" ];
 
     };
