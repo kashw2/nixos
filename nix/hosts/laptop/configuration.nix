@@ -85,5 +85,10 @@
       # hl.env(): aquamarine reads it before the config parses.
       environment.sessionVariables.AQ_DRM_DEVICES = "/dev/dri/igpu";
 
+      # TLP forces runtime PM off on AC (RUNTIME_PM_ON_AC=on). It skips the dGPU
+      # (nouveau is denylisted) but not its HDMI audio function, which holds the
+      # dGPU awake through its device link.
+      services.tlp.settings.RUNTIME_PM_ENABLE = "01:00.1";
+
     };
 }
