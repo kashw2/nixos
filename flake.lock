@@ -1862,11 +1862,11 @@
         "nixpkgs": "nixpkgs_14"
       },
       "locked": {
-        "lastModified": 1796390883,
-        "narHash": "sha256-+X6ldaTi7YMizhq8og+v8mqmaWrvF6eXnUi3K9C85wA=",
+        "lastModified": 1796715178,
+        "narHash": "sha256-w7gVjpzQEX74KtGg/P5XLNpbr59zOODYyfo39aFJC24=",
         "owner": "pranshuparmar",
         "repo": "witr",
-        "rev": "39b74172f8b2fffd976ebf83646885cb1c88c72c",
+        "rev": "0afbf84eef7d965db6f552d369d2fd851ad055e8",
         "type": "github"
       },
       "original": {
