@@ -31,6 +31,14 @@
 
       hardware.cpu.amd.updateMicrocode = config.hardware.enableRedistributableFirmware;
 
+      # XanMod boots amd-pstate-epp on the performance governor, which pins EPP to
+      # performance (~35W package at idle). powersave with balance_performance
+      # idles at ~24W. The governor must change first: EPP is read-only under
+      # performance.
+      services.udev.extraRules = ''
+        ACTION=="add", SUBSYSTEM=="cpu", KERNEL=="cpu[0-9]*", ATTR{cpufreq/scaling_governor}="powersave", ATTR{cpufreq/energy_performance_preference}="balance_performance"
+      '';
+
       # Windows install on the NVMe. Kept out of disko so a reinstall never
       # touches it. Automounted on first access; nofail keeps boot working if
       # Fast Startup has left the volume dirty.
