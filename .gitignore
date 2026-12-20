@@ -4,3 +4,6 @@ result-man
 *.qcow2
 .qmlls.ini
 .claude/worktrees/
+
+# Superpowers design docs and implementation plans stay local.
+docs/superpowers/
