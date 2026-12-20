@@ -9,7 +9,12 @@
 { self, inputs, ... }:
 {
   perSystem =
-    { pkgs, lib, ... }:
+    {
+      pkgs,
+      lib,
+      self',
+      ...
+    }:
     {
       packages.pentagi-isolation =
         (inputs.nixpkgs.lib.nixos.runTest {
@@ -364,6 +369,25 @@
                 tapcheck.succeed("systemctl start pentagi-tap")
                 tapcheck.succeed("systemctl stop pentagi-firewall")
                 tapcheck.fail("ip link show pentagi0")
+
+            with subtest("launcher: hardened QEMU command line"):
+                run = home.succeed("grep -o '/nix/store/[^\"]*/bin/run-pentagi-vm' ${self'.packages.pentagi-vm}/bin/pentagi-vm | head -1").strip()
+                home.succeed(f"grep -q 'ifname=pentagi0' {run}")
+                home.succeed(f"grep -q -- '-m 4096' {run}")
+                home.succeed(f"grep -q -- '-smp 2' {run}")
+                home.fail(f"grep -qE -- '-virtfs|vhost-user-fs|hostfwd|-netdev user' {run}")
+
+            with subtest("launcher: refuses without the tap, creates nothing"):
+                out = home.fail("HOME=/root ${self'.packages.pentagi-vm}/bin/pentagi-vm 2>&1")
+                assert "pentagi0" in out, out
+                home.fail("test -e /root/.local/share/pentagi")
+
+            with subtest("launcher: refuses a second instance"):
+                home.succeed("ip tuntap add dev pentagi0 mode tap")
+                home.succeed("mkdir -p /root/.local/share/pentagi && (setsid flock /root/.local/share/pentagi/lock sleep 120 >/dev/null 2>&1 &) && sleep 1")
+                out = home.fail("HOME=/root ${self'.packages.pentagi-vm}/bin/pentagi-vm 2>&1")
+                assert "already running" in out, out
+                home.fail("ls /root/.local/share/pentagi | grep -v lock")
           '';
         }).config.result;
     };
