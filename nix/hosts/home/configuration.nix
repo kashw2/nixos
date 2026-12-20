@@ -11,9 +11,16 @@
         self.nixosModules.desktopTemplate
         self.nixosModules.keanu
         self.nixosModules.llm
+        self.nixosModules.pentagiHost
       ];
 
       impermanence.enable = false;
+
+      # The PentAGI VM may only reach the internet through these.
+      pentagi.host.uplinks = [
+        "enp10s0"
+        "wlp9s0"
+      ];
 
       # DP-3's preferred mode is 4K; pin it to 1080p so plymouth renders the
       # 1080p splash frames without upscaling every frame.
