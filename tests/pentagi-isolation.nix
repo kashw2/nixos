@@ -381,6 +381,9 @@
                 home.succeed(f"grep -q -- '-smp 2' {run}")
                 home.fail(f"grep -qE -- '-virtfs|vhost-user-fs|hostfwd|-netdev user' {run}")
 
+            with subtest("launcher: 100 GB disk"):
+                home.succeed(f"grep -q '102400M' {run}")
+
             with subtest("launcher: refuses without the tap, creates nothing"):
                 out = home.fail("HOME=/root ${self'.packages.pentagi-vm}/bin/pentagi-vm 2>&1")
                 assert "pentagi0" in out, out
