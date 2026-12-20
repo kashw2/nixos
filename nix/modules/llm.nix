@@ -30,6 +30,12 @@ _: {
             sha256 = "b5346e5bfd906f5e16878c2d0b8243e948ca7410fa28ea35be9b0c54a0ac10b7";
           };
         };
+        "qwen3-0.6b-embedding" = {
+          repo = "Qwen/Qwen3-Embedding-0.6B-GGUF";
+          rev = "370f27d7550e0def9b39c1f16d3fbaa13aa67728";
+          file = "Qwen3-Embedding-0.6B-Q8_0.gguf";
+          sha256 = "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439";
+        };
       };
 
       # On disk, a model's weights are <name>.gguf and its vision projector
@@ -149,6 +155,30 @@ _: {
               ];
               ttl = 900;
             };
+            # Embeddings for PentAGI's memory. 0.6 GB, on the CPU so the
+            # chat models keep the card. Models that only embed end in
+            # -embedding.
+            "qwen3-0.6b-embedding" = {
+              cmd = lib.concatStringsSep " " [
+                (lib.getExe' llama-cpp "llama-server")
+                "--port \${PORT}"
+                "--model ${weights "qwen3-0.6b-embedding"}"
+                "--embedding"
+                "--pooling last"
+                "--device none"
+                "--n-gpu-layers 0"
+                "--ctx-size 8192"
+                "--batch-size 8192"
+                "--ubatch-size 8192"
+              ];
+            };
+          };
+          # Loading a chat model never unloads the embedding model.
+          groups.embeddings = {
+            swap = false;
+            exclusive = false;
+            persistent = true;
+            members = [ "qwen3-0.6b-embedding" ];
           };
         };
       };

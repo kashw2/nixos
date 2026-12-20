@@ -521,28 +521,36 @@
                   npm = "@ai-sdk/openai-compatible";
                   name = "llama-swap (local)";
                   options.baseURL = "http://localhost:${toString config.services.llama-swap.port}/v1";
-                  models = lib.mapAttrs (
-                    name: _:
-                    let
-                      # llm.nix loads a vision projector only for models named *-vision;
-                      # the others fail any request that carries an image.
-                      vision = lib.hasSuffix "-vision" name;
-                    in
-                    {
-                      tool_call = true;
-                      # Send earlier turns' reasoning back, as Flint's model card asks.
-                      interleaved.field = "reasoning_content";
-                      attachment = vision;
-                      modalities = {
-                        input = [ "text" ] ++ lib.optional vision "image";
-                        output = [ "text" ];
-                      };
-                      limit = {
-                        context = 65536;
-                        output = 16384;
-                      };
-                    }
-                  ) config.services.llama-swap.settings.models;
+                  models =
+                    lib.mapAttrs
+                      (
+                        name: _:
+                        let
+                          # llm.nix loads a vision projector only for models named *-vision;
+                          # the others fail any request that carries an image.
+                          vision = lib.hasSuffix "-vision" name;
+                        in
+                        {
+                          tool_call = true;
+                          # Send earlier turns' reasoning back, as Flint's model card asks.
+                          interleaved.field = "reasoning_content";
+                          attachment = vision;
+                          modalities = {
+                            input = [ "text" ] ++ lib.optional vision "image";
+                            output = [ "text" ];
+                          };
+                          limit = {
+                            context = 65536;
+                            output = 16384;
+                          };
+                        }
+                      )
+                      (
+                        # Embedding models can't chat.
+                        lib.filterAttrs (
+                          name: _: !lib.hasSuffix "-embedding" name
+                        ) config.services.llama-swap.settings.models
+                      );
                 };
               };
             };
