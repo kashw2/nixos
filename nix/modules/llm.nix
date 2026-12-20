@@ -42,6 +42,12 @@ _: {
           file = "Qwen3-Embedding-0.6B-Q8_0.gguf";
           sha256 = "06507c7b42688469c4e7298b0a1e16deff06caf291cf0a5b278c308249c3e439";
         };
+        "qwen3-4b-instruct" = {
+          repo = "unsloth/Qwen3-4B-Instruct-2507-GGUF";
+          rev = "a06e946bb6b655725eafa393f4a9745d460374c9";
+          file = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
+          sha256 = "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597";
+        };
       };
 
       # On disk, a model's weights are <name>.gguf and its vision projector
@@ -197,6 +203,30 @@ _: {
                 "--ubatch-size 8192"
               ];
             };
+            # PentAGI's trivial agents (memory lookup, short summaries). A small
+            # dense model on the CPU, so it takes that work off Qwen4 without
+            # touching the card. Non-thinking Instruct; samplers are the model
+            # card's. groups.pentagi-cpu keeps it loaded beside Qwen4.
+            "qwen3-4b-instruct" = {
+              cmd = lib.concatStringsSep " " [
+                (lib.getExe' llama-cpp "llama-server")
+                "--port \${PORT}"
+                "--model ${weights "qwen3-4b-instruct"}"
+                "--device none"
+                "--n-gpu-layers 0"
+                "--jinja"
+                "--ctx-size 32768"
+                "--parallel 1"
+                "--n-predict 16384"
+                "--temp 0.7"
+                "--top-p 0.8"
+                "--top-k 20"
+                "--min-p 0.0"
+                "--presence-penalty 1.5"
+              ];
+              # PentAGI bursts requests; queue past the limit instead of 429.
+              concurrencyLimit = 100;
+            };
           };
           # Loading a chat model never unloads the embedding model.
           groups.embeddings = {
@@ -204,6 +234,14 @@ _: {
             exclusive = false;
             persistent = true;
             members = [ "qwen3-0.6b-embedding" ];
+          };
+          # Qwen4 keeps the card; this small model stays loaded on the CPU
+          # beside it, so trivial-agent calls never evict Qwen4.
+          groups.pentagi-cpu = {
+            swap = false;
+            exclusive = false;
+            persistent = true;
+            members = [ "qwen3-4b-instruct" ];
           };
         };
       };
