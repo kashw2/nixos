@@ -71,6 +71,24 @@
 
             services.openssh.enable = true;
             environment.systemPackages = [ pkgs.ipset ];
+
+            # Stands in for llama-swap on localhost:8080. Each path answers
+            # "llama:<path>". The first three are the inference API; the rest
+            # are llama-swap controls the proxy must refuse.
+            systemd.services.llama-standin = {
+              wantedBy = [ "multi-user.target" ];
+              after = [ "network.target" ];
+              serviceConfig.ExecStart = "${lib.getExe pkgs.python3} -m http.server 8080 --bind 127.0.0.1 --directory ${
+                pkgs.linkFarm "llama-standin" {
+                  "v1/models" = pkgs.writeText "models" "llama:v1/models";
+                  "v1/chat/completions" = pkgs.writeText "completions" "llama:v1/chat/completions";
+                  "v1/embeddings" = pkgs.writeText "embeddings" "llama:v1/embeddings";
+                  "unload" = pkgs.writeText "unload" "llama:unload";
+                  "logs" = pkgs.writeText "logs" "llama:logs";
+                  "upstream/flint-1.1/health" = pkgs.writeText "health" "llama:upstream/flint-1.1/health";
+                }
+              }";
+            };
           };
 
           # Stands in for the PentAGI VM; port 8443 stands in for its web UI.
@@ -227,11 +245,14 @@
                 blocked(guest, "192.168.1.5", 22)
                 blocked(guest, "192.168.1.1", 80)
                 blocked(guest, "100.64.0.1", 80)
+                reachable(guest, "http://10.77.0.1:8080/v1/models", "llama:v1/models")
 
             start_all()
             home.wait_for_unit("docker.service")
             home.wait_for_unit("firewall.service")
             home.wait_for_unit("sshd.service")
+            home.wait_for_unit("multi-user.target")
+            home.wait_for_open_port(8080, "127.0.0.1")
             guest.wait_for_open_port(8443)
             router.wait_for_open_port(80)
             internet.wait_for_open_port(80)
@@ -262,6 +283,17 @@
                 router.succeed("ip route add 10.77.0.0/24 via 192.168.1.5")
                 blocked(router, "10.77.0.2", 8443)
                 reachable(home, "http://10.77.0.2:8443/", "guest")
+
+            with subtest("only inference paths reach llama-swap"):
+                reachable(guest, "http://10.77.0.1:8080/v1/models", "llama:v1/models")
+                reachable(guest, "http://10.77.0.1:8080/v1/chat/completions", "llama:v1/chat/completions")
+                reachable(guest, "http://10.77.0.1:8080/v1/embeddings", "llama:v1/embeddings")
+                for path in ["unload", "logs", "upstream/flint-1.1/health", ""]:
+                    code = guest.succeed(f"curl --silent --output /dev/null --write-out '%{{http_code}}' --max-time 5 http://10.77.0.1:8080/{path}").strip()
+                    assert code == "403", f"/{path}: expected 403, got {code}"
+                blocked(router, "192.168.1.5", 8080)
+                # The router has a route to 10.77.0.0/24 from the subtest above.
+                blocked(router, "10.77.0.1", 8080)
 
             with subtest("Docker restart, then firewall restart"):
                 home.succeed("systemctl restart docker")
