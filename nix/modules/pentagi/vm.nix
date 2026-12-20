@@ -14,7 +14,9 @@
 
       virtualisation.memorySize = 4096;
       virtualisation.cores = 2;
-      virtualisation.diskSize = 30720;
+      # PentAGI's Kali image alone is 24 GB. The qcow2 is sparse, so home only
+      # spends what the VM writes.
+      virtualisation.diskSize = 102400;
       virtualisation.graphics = false;
 
       # The VM gets its own copy of its store, not home's /nix/store.
