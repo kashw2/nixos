@@ -30,6 +30,12 @@ _: {
             sha256 = "b5346e5bfd906f5e16878c2d0b8243e948ca7410fa28ea35be9b0c54a0ac10b7";
           };
         };
+        "qwen4-35b-a3b" = {
+          repo = "bartowski/Qwen4-35B-A3B-GGUF";
+          rev = "beca70cfdea28322e3ed11e224848936fb0ccfc6";
+          file = "Qwen4-35B-A3B-Q3_K_M.gguf";
+          sha256 = "e36621e05ecf7f35b40ed0b774fed9a0875f7862956842c3b3cb22fe2899b713";
+        };
         "qwen3-0.6b-embedding" = {
           repo = "Qwen/Qwen3-Embedding-0.6B-GGUF";
           rev = "370f27d7550e0def9b39c1f16d3fbaa13aa67728";
@@ -154,6 +160,25 @@ _: {
                 "--cache-type-v q8_0"
               ];
               ttl = 900;
+            };
+            # PentAGI. An agentic MoE; 29.7 GB at Q3_K_M, of which 11.5 GB is
+            # n-gram embeddings that stay in system RAM, as do 20 layers of
+            # experts. Samplers are the model card's thinking mode.
+            "qwen4-35b-a3b" = {
+              cmd = serve "qwen4-35b-a3b" [
+                "--ctx-size 65536"
+                "--n-cpu-moe 20"
+                "--cache-type-k q8_0"
+                "--cache-type-v q8_0"
+                "--temp 1.0"
+                "--top-p 0.95"
+                "--top-k 20"
+                "--min-p 0.0"
+              ];
+              ttl = 900;
+              # PentAGI sends dozens of requests at once. Above the limit
+              # llama-swap answers 429 instead of queueing (default 10).
+              concurrencyLimit = 100;
             };
             # Embeddings for PentAGI's memory. 0.6 GB, on the CPU so the
             # chat models keep the card. Models that only embed end in
