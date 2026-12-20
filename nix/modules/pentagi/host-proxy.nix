@@ -81,8 +81,8 @@ _: {
         {
           assertion =
             !config.services.llama-swap.enable
-            || (config.services.llama-swap.settings.models or { }) ? "flint-1.1";
-          message = "pentagi: llama-swap has no flint-1.1 model, which PentAGI chats with.";
+            || (config.services.llama-swap.settings.models or { }) ? "qwen4-35b-a3b";
+          message = "pentagi: llama-swap has no qwen4-35b-a3b model, which PentAGI chats with.";
         }
         {
           assertion =

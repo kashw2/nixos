@@ -214,7 +214,7 @@ _: {
 
             LLM_SERVER_URL = "http://10.77.0.1:8080/v1";
             LLM_SERVER_KEY = "pentagi-vm";
-            LLM_SERVER_MODEL = "flint-1.1";
+            LLM_SERVER_MODEL = "qwen4-35b-a3b";
             EMBEDDING_PROVIDER = "openai";
             EMBEDDING_URL = "http://10.77.0.1:8080/v1";
             EMBEDDING_KEY = "pentagi-vm";
