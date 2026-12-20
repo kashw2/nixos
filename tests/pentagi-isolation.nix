@@ -299,6 +299,10 @@
                 home.fail("pentagi-public-ip not-an-ip")
                 home.succeed("ipset test pentagi-public 203.0.113.1")
 
+            with subtest("a failed lookup retries in 30s, not at the next 15-minute timer"):
+                home.succeed("systemctl show -p Restart --value pentagi-public-ip | grep -qx on-failure")
+                home.succeed("systemctl show -p RestartUSec --value pentagi-public-ip | grep -qx 30s")
+
             with subtest("nothing gets in from the LAN; home can reach the UI"):
                 router.succeed("ip route add 10.77.0.0/24 via 192.168.1.5")
                 blocked(router, "10.77.0.2", 8443)
