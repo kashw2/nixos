@@ -12,7 +12,9 @@
     {
       nixpkgs.hostPlatform = "x86_64-linux";
 
-      virtualisation.memorySize = 4096;
+      # The guest uses about 1 GB running a flow; 3 GB leaves headroom for the
+      # scraper's 2 GB of shared memory and a busy Kali container.
+      virtualisation.memorySize = 3072;
       virtualisation.cores = 2;
       # PentAGI's Kali image alone is 24 GB. The qcow2 is sparse, so home only
       # spends what the VM writes.
