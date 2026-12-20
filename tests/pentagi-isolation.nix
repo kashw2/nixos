@@ -91,10 +91,30 @@
             };
           };
 
-          # Stands in for the PentAGI VM; port 8443 stands in for its web UI.
+          # The PentAGI VM's system, without its containers (no image pulls
+          # here). Port 8443 stands in for the web UI.
           nodes.guest = {
+            imports = [ self.nixosModules.pentagiGuest ];
+
             virtualisation.vlans = [ 1 ];
 
+            pentagi.guest.interface = "eth1";
+            pentagi.guest.probe = {
+              reachable = [
+                "http://203.0.113.10/"
+                "http://10.77.0.1:8080/v1/models"
+              ];
+              blocked = [
+                "10.77.0.1:22"
+                "192.168.1.5:22"
+                "192.168.1.1:80"
+                "100.64.0.1:80"
+              ];
+              publicIpUrl = "http://203.0.113.10/ip";
+            };
+            virtualisation.oci-containers.containers = lib.mkForce { };
+
+            # Drop the address the test framework adds next to 10.77.0.2.
             networking.interfaces.eth1 = {
               ipv4.addresses = lib.mkForce [
                 {
@@ -104,12 +124,7 @@
               ];
               ipv6.addresses = lib.mkForce [ ];
             };
-            networking.defaultGateway = {
-              address = "10.77.0.1";
-              interface = "eth1";
-            };
 
-            networking.firewall.allowedTCPPorts = [ 8443 ];
             systemd.services.web = {
               wantedBy = [ "multi-user.target" ];
               after = [ "network.target" ];
@@ -300,6 +315,35 @@
                 boundary_holds()
                 home.succeed("systemctl restart firewall")
                 boundary_holds()
+
+            with subtest("first-boot secrets are consistent and stable"):
+                guest.wait_for_unit("pentagi-secrets.service")
+                env = lambda f: dict(l.split("=", 1) for l in guest.succeed(f"cat /var/lib/pentagi/{f}.env").split())
+                pg, sc, pa = env("pgvector"), env("scraper"), env("pentagi")
+                assert pa["DATABASE_URL"] == f"postgres://postgres:{pg['POSTGRES_PASSWORD']}@pgvector:5432/pentagidb?sslmode=disable"
+                assert pa["SCRAPER_PRIVATE_URL"] == f"https://{sc['USERNAME']}:{sc['PASSWORD']}@scraper/"
+                assert len(pa["COOKIE_SIGNING_SALT"]) >= 32
+                guest.succeed("stat -c %a /var/lib/pentagi/pentagi.env | grep -qx 600")
+                before = guest.succeed("sha256sum /var/lib/pentagi/*.env")
+                guest.succeed("systemctl restart pentagi-secrets")
+                assert guest.succeed("sha256sum /var/lib/pentagi/*.env") == before
+
+            with subtest("docker network exists; no IPv6"):
+                guest.wait_for_unit("pentagi-docker-network.service")
+                guest.succeed("docker network inspect pentagi-network")
+                guest.fail("ip -6 addr show dev eth1 | grep -q inet6")
+
+            with subtest("pentagi-probe passes, and fails when the guard is gone"):
+                guest.succeed("pentagi-probe")
+                home.succeed("iptables -t mangle -D FORWARD -j pentagi-guard-fwd")
+                guest.fail("pentagi-probe")
+                home.succeed("systemctl reload pentagi-firewall")
+                guest.succeed("pentagi-probe")
+
+            with subtest("secrets are not regenerated over an existing database"):
+                guest.succeed("docker volume create pentagi-postgres-data && rm /var/lib/pentagi/*.env")
+                guest.fail("systemctl restart pentagi-secrets")
+                guest.succeed("journalctl -u pentagi-secrets | grep -q 'pentagi-postgres-data exists'")
 
             with subtest("stopping pentagi-firewall removes every rule, chain and set"):
                 home.succeed("systemctl stop pentagi-firewall")
