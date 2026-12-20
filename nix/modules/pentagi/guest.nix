@@ -225,16 +225,16 @@ _: {
             AGENT_PLANNING_STEP_ENABLED = "true";
 
             DOCKER_INSIDE = "false";
-            PUBLIC_URL = "https://10.77.0.2:8443";
-            CORS_ORIGINS = "https://10.77.0.2:8443";
+            # Plain HTTP: the UI is only reachable over home's pentagi0 link.
+            PUBLIC_URL = "http://10.77.0.2:8443";
+            CORS_ORIGINS = "http://10.77.0.2:8443";
             SERVER_PORT = "8443";
             SERVER_HOST = "0.0.0.0";
-            SERVER_USE_SSL = "true";
+            SERVER_USE_SSL = "false";
           };
           environmentFiles = [ "/var/lib/pentagi/pentagi.env" ];
           volumes = [
             "pentagi-data:/opt/pentagi/data"
-            "pentagi-ssl:/opt/pentagi/ssl"
             "/var/run/docker.sock:/var/run/docker.sock"
           ];
           extraOptions = [ "--network=pentagi-network" ];
