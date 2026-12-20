@@ -174,9 +174,14 @@ _: {
           '';
         };
 
+        # Images are pinned to the Docker Hub digests of :latest as of
+        # 2026-12-20, so an upstream push can't change the VM on a reboot.
+        # To update: re-read each :latest digest from the registry and bump
+        # the three @sha256 values below. pull = "missing" fetches a pinned
+        # digest once, then serves it from the VM's disk on later boots.
         virtualisation.oci-containers.containers.pgvector = {
-          image = "vxcontrol/pgvector:latest";
-          pull = "always";
+          image = "vxcontrol/pgvector@sha256:09afd689127bdb42319a133b2ef7cd4318b7ebda58412644975d6eacd2367fb0";
+          pull = "missing";
           environment = {
             POSTGRES_USER = "postgres";
             POSTGRES_DB = "pentagidb";
@@ -187,8 +192,8 @@ _: {
         };
 
         virtualisation.oci-containers.containers.scraper = {
-          image = "vxcontrol/scraper:latest";
-          pull = "always";
+          image = "vxcontrol/scraper@sha256:679cc9317b40336c826444d2dbb0782de895dbcdd7421729bb8e6c651603c742";
+          pull = "missing";
           environment.MAX_CONCURRENT_SESSIONS = "10";
           environmentFiles = [ "/var/lib/pentagi/scraper.env" ];
           volumes = [ "scraper-ssl:/usr/src/app/ssl" ];
@@ -199,8 +204,8 @@ _: {
         };
 
         virtualisation.oci-containers.containers.pentagi = {
-          image = "vxcontrol/pentagi:latest";
-          pull = "always";
+          image = "vxcontrol/pentagi@sha256:03ff1a782a9b87a90375d898789934687cc9256edf3e87e7748eaaa6b1f49d27";
+          pull = "missing";
           dependsOn = [
             "pgvector"
             "scraper"
