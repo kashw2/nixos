@@ -9,6 +9,7 @@
         self.nixosModules.pentagiTap
         self.nixosModules.pentagiFirewall
         self.nixosModules.pentagiPublicIp
+        self.nixosModules.pentagiProxy
       ];
 
       options.pentagi.host = {
