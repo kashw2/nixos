@@ -168,12 +168,12 @@ _: {
               ttl = 900;
             };
             # PentAGI. An agentic MoE; 29.7 GB at Q3_K_M, of which 11.5 GB is
-            # n-gram embeddings that stay in system RAM, as do 20 layers of
+            # n-gram embeddings that stay in system RAM, as do 18 layers of
             # experts. Samplers are the model card's thinking mode.
             "qwen4-35b-a3b" = {
               cmd = serve "qwen4-35b-a3b" [
                 "--ctx-size 65536"
-                "--n-cpu-moe 20"
+                "--n-cpu-moe 18"
                 "--cache-type-k q8_0"
                 "--cache-type-v q8_0"
                 "--temp 1.0"
