@@ -316,6 +316,8 @@ _: {
               echo "all checks passed"
             '';
           })
+          # A live process and resource viewer for watching the VM under load.
+          pkgs.btop
         ];
       };
     };
