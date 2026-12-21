@@ -34,7 +34,19 @@
         polkit.enable = true;
         rtkit.enable = !config.isServer;
 
-        auditd.enable = true;
+        auditd = {
+          enable = true;
+          # The NixOS module writes only space_left, admin_space_left and
+          # plugin_dir to auditd.conf, so auditd's built-in defaults never
+          # rotate audit.log: it reached 102 GB on home by 2026-12. Rotate it
+          # at 100 MB and keep 10 files (about 1 GB); each rotation deletes the
+          # oldest file, so an existing oversized audit.log ages out on its own.
+          settings = {
+            max_log_file = 100;
+            max_log_file_action = "rotate";
+            num_logs = 10;
+          };
+        };
         audit = {
           enable = true;
           backlogLimit = 16384;
