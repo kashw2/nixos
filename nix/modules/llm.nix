@@ -48,6 +48,12 @@ _: {
           file = "Qwen3-4B-Instruct-2507-Q4_K_M.gguf";
           sha256 = "3605803b982cb64aead44f6c1b2ae36e3acdb41d8e46c8a94c6533bc4c67e597";
         };
+        "devstral-small-2-24b" = {
+          repo = "bartowski/mistralai_Devstral-Small-2-24B-Instruct-2512-GGUF";
+          rev = "027695770ae1de77c2f6fb19f8e1ba9d65fcd15d";
+          file = "mistralai_Devstral-Small-2-24B-Instruct-2512-IQ4_XS.gguf";
+          sha256 = "5c6b371fb28e229985294b68cd7d9d2ab926790b9c12960160370f54602fad72";
+        };
       };
 
       # On disk, a model's weights are <name>.gguf and its vision projector
@@ -230,6 +236,24 @@ _: {
                 "--min-p 0.0"
                 "--presence-penalty 1.5"
               ];
+              # PentAGI bursts requests; queue past the limit instead of 429.
+              concurrencyLimit = 100;
+            };
+            # An A/B against Qwen4 for PentAGI. A dense 24B that fits the card
+            # whole at IQ4_XS (12.8 GB), so nothing spills to system RAM the way
+            # Qwen4's experts do. A dense model's KV cache is too big for 64k on
+            # this card, so one 32k slot rather than Qwen4's two. Temperature is
+            # the model card's for agentic use.
+            "devstral-small-2-24b" = {
+              cmd = serve "devstral-small-2-24b" [
+                "--ctx-size 32768"
+                "--parallel 1"
+                "--cache-reuse 256"
+                "--cache-type-k q8_0"
+                "--cache-type-v q8_0"
+                "--temp 0.15"
+              ];
+              ttl = 900;
               # PentAGI bursts requests; queue past the limit instead of 429.
               concurrencyLimit = 100;
             };
