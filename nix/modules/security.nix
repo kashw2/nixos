@@ -1,8 +1,19 @@
 { self, inputs, ... }:
 {
   flake.nixosModules.security =
-    { config, ... }:
+    { config, lib, ... }:
     {
+
+      # auditd re-reads auditd.conf on SIGHUP, but the upstream unit has no
+      # ExecReload and sets RefuseManualStop=yes, so switch-to-configuration
+      # skips it and a changed auditd.conf only applied after a reboot.
+      # restartTriggers marks the unit changed when auditd.conf changes, and
+      # reloadIfChanged turns every change into a reload instead of a skip.
+      systemd.services.auditd = {
+        restartTriggers = [ config.environment.etc."audit/auditd.conf".source ];
+        reloadIfChanged = true;
+        serviceConfig.ExecReload = "${lib.getExe' config.security.auditd.package "auditctl"} --signal reload";
+      };
 
       services = {
         fail2ban = {
