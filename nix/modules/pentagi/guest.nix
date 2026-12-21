@@ -1,6 +1,6 @@
 # The PentAGI VM's own system (booted by vm.nix): PentAGI, its Postgres and
-# its scraper as Docker containers, talking to llama-swap through home's
-# inference proxy at 10.77.0.1:8080.
+# its scraper as Docker containers. The LLM backend is not wired here: set
+# PentAGI's LLM_SERVER_* and EMBEDDING_* env to a cloud model (see below).
 _: {
   flake.nixosModules.pentagiGuest =
     {
@@ -22,21 +22,9 @@ _: {
           reachable = lib.mkOption {
             type = lib.types.listOf lib.types.str;
             default = [
-              "http://10.77.0.1:8080/v1/models"
               "https://example.com"
             ];
             description = "URLs that must answer with a 2xx status.";
-          };
-
-          forbidden = lib.mkOption {
-            type = lib.types.listOf lib.types.str;
-            default = [
-              "http://10.77.0.1:8080/unload"
-              "http://10.77.0.1:8080/logs"
-              "http://10.77.0.1:8080/upstream/flint-1.1/health"
-              "http://10.77.0.1:8080/"
-            ];
-            description = "URLs that must answer 403.";
           };
 
           blocked = lib.mkOption {
@@ -217,17 +205,10 @@ _: {
             # No usage reports to the vendor.
             UPDATE_CHECK_INTERVAL = "0";
 
-            LLM_SERVER_URL = "http://10.77.0.1:8080/v1";
-            LLM_SERVER_KEY = "pentagi-vm";
-            LLM_SERVER_MODEL = "qwen4-35b-a3b";
-            EMBEDDING_PROVIDER = "openai";
-            EMBEDDING_URL = "http://10.77.0.1:8080/v1";
-            EMBEDDING_KEY = "pentagi-vm";
-            EMBEDDING_MODEL = "qwen3-0.6b-embedding";
-
-            # Upstream says models under 32B need these.
-            EXECUTION_MONITOR_ENABLED = "true";
-            AGENT_PLANNING_STEP_ENABLED = "true";
+            # The LLM backend is not wired. To use a cloud model, set
+            # LLM_SERVER_URL/LLM_SERVER_KEY/LLM_SERVER_MODEL and the
+            # EMBEDDING_* pair to the provider's OpenAI-compatible endpoint,
+            # and open the firewall to that host in host-firewall.nix.
 
             DOCKER_INSIDE = "false";
             # Plain HTTP: the UI is only reachable over home's pentagi0 link.
@@ -274,15 +255,6 @@ _: {
                 fi
               }
 
-              check_forbidden() {
-                code="$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 10 "$1" || true)"
-                if [ "$code" = 403 ]; then
-                  pass forbidden "$1"
-                else
-                  fail forbidden "$1" "got HTTP $code"
-                fi
-              }
-
               # A timeout (exit 124) means dropped; a refusal means it got through.
               check_blocked() {
                 rc=0
@@ -295,7 +267,6 @@ _: {
               }
 
               ${lib.concatMapStringsSep "\n" (url: "check_reachable ${url}") config.pentagi.guest.probe.reachable}
-              ${lib.concatMapStringsSep "\n" (url: "check_forbidden ${url}") config.pentagi.guest.probe.forbidden}
               ${lib.concatMapStringsSep "\n" (
                 target: "check_blocked ${lib.replaceStrings [ ":" ] [ " " ] target}"
               ) config.pentagi.guest.probe.blocked}

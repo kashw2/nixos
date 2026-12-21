@@ -1,4 +1,6 @@
-# Firewall for the PentAGI VM: internet and the inference proxy only.
+# Firewall for the PentAGI VM: internet only. The VM reaches nothing on home
+# or the LAN; a cloud model backend is reached out over an uplink like any
+# other internet host.
 #
 # The DROP rules live in mangle, which runs before filter, so Docker's and
 # tailscaled's filter rules can't let anything past them.
@@ -41,8 +43,7 @@ _: {
 
         # Traffic from the VM to home itself.
         -A pentagi-guard-in -i ${config.pentagi.host.interface} -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "replies to home" -j RETURN
-        -A pentagi-guard-in -i ${config.pentagi.host.interface} -d 10.77.0.1 -p tcp --dport 8080 -m comment --comment "inference proxy" -j RETURN
-        -A pentagi-guard-in -i ${config.pentagi.host.interface} -m comment --comment "nothing else on home" -j DROP
+        -A pentagi-guard-in -i ${config.pentagi.host.interface} -m comment --comment "nothing on home" -j DROP
 
         COMMIT
 
