@@ -1,9 +1,8 @@
-# Firewall for the PentAGI VM: internet only. The VM reaches nothing on home
-# or the LAN; a cloud model backend is reached out over an uplink like any
-# other internet host.
+# Firewall for the PentAGI VM: internet only. It reaches nothing on home or
+# the LAN; a cloud backend is just another internet host over an uplink.
 #
-# The DROP rules live in mangle, which runs before filter, so Docker's and
-# tailscaled's filter rules can't let anything past them.
+# DROP rules live in mangle (before filter), so Docker's and tailscaled's
+# filter rules can't let anything past.
 _: {
   flake.nixosModules.pentagiFirewall =
     {
@@ -18,7 +17,7 @@ _: {
       environment.etc."pentagi/ipv4.rules".text = ''
         *mangle
 
-        # Redeclaring an existing chain empties it; the refill happens in the same transaction.
+        # Redeclaring a chain empties it; the refill is in the same transaction.
         :pentagi-guard-fwd - [0:0]
         :pentagi-guard-in - [0:0]
 
@@ -76,8 +75,8 @@ _: {
         COMMIT
       '';
 
-      # Its own unit, not networking.firewall.extraCommands: removing the
-      # module stops this unit, and stopping it removes every rule.
+      # Its own unit, not firewall.extraCommands: removing the module stops it,
+      # and stopping it removes every rule.
       systemd.services.pentagi-firewall = {
         description = "Firewall rules for the PentAGI VM";
         wantedBy = [ "multi-user.target" ];
@@ -120,8 +119,8 @@ _: {
           fi
         '';
 
-        # A config change reloads the rules in place instead of stopping the
-        # unit, which would leave the VM unguarded for a moment.
+        # A config change reloads in place; stopping the unit would leave the
+        # VM unguarded for a moment.
         reloadIfChanged = true;
         reload = config.systemd.services.pentagi-firewall.script;
 

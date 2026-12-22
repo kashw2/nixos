@@ -13,8 +13,8 @@ _: {
         systemd.services.pentagi-tap = {
           description = "Tap device for the PentAGI VM";
           wantedBy = [ "multi-user.target" ];
-          # Only exists while the firewall rules do: starts after them, stops
-          # before them, and stops with them.
+          # Lives only with the firewall rules: starts after, stops before and
+          # with them.
           requires = [ "pentagi-firewall.service" ];
           after = [
             "network-pre.target"

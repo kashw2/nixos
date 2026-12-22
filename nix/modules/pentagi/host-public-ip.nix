@@ -51,8 +51,8 @@ _: {
         serviceConfig = {
           Type = "oneshot";
           ExecStart = lib.getExe publicIpCommand;
-          # DNS can be down at boot or mid-switch; don't leave the list
-          # empty until the next timer run.
+          # DNS can be down at boot; don't leave the set empty until the next
+          # timer run.
           Restart = "on-failure";
           RestartSec = "30s";
         };
