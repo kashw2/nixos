@@ -16,9 +16,10 @@
       # scraper's 2 GB of shared memory and a busy Kali container.
       virtualisation.memorySize = 3072;
       virtualisation.cores = 2;
-      # PentAGI's Kali image alone is 24 GB. The qcow2 is sparse, so home only
-      # spends what the VM writes.
-      virtualisation.diskSize = 102400;
+      # 48 GiB holds the 24 GB Kali image, the three containers and Postgres,
+      # with room for a flow. The qcow2 is sparse, so home only spends what the
+      # VM writes.
+      virtualisation.diskSize = 49152;
       virtualisation.graphics = false;
 
       # The VM gets its own copy of its store, not home's /nix/store.
