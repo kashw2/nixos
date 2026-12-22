@@ -9,10 +9,10 @@
     {
       nixpkgs.hostPlatform = "x86_64-linux";
 
-      # ~1 GB per flow; 3 GB leaves room for the scraper's 2 GB shm and a busy
-      # Kali container.
-      virtualisation.memorySize = 3072;
-      virtualisation.cores = 2;
+      # 4 cores / 4 GiB: 2 cores oversubscribe (~5 load) during scans and the
+      # Kali container; the host has ample headroom.
+      virtualisation.memorySize = 4096;
+      virtualisation.cores = 4;
       # 48 GiB: the 24 GB Kali image, three containers, Postgres and a flow.
       # Sparse qcow2, so home only spends what the VM writes.
       virtualisation.diskSize = 49152;
