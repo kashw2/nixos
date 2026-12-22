@@ -57,15 +57,10 @@
 
       # ath12k can fail to resume from deep sleep ("failed to resume core: -110"),
       # leaving wlp9s0 dead until reboot. Unload it before suspend and load it
-      # fresh on resume. The fresh probe needs an order-8 (1 MiB) contiguous
-      # allocation, which fails with "failed to init DP: -12" once days of uptime
-      # fragment memory, so compact memory before loading it.
+      # fresh on resume.
       powerManagement = {
         powerDownCommands = "${lib.getExe' pkgs.kmod "modprobe"} -r ath12k_wifi7 ath12k";
-        resumeCommands = ''
-          echo 1 > /proc/sys/vm/compact_memory || true
-          ${lib.getExe' pkgs.kmod "modprobe"} ath12k_wifi7
-        '';
+        resumeCommands = "${lib.getExe' pkgs.kmod "modprobe"} ath12k_wifi7";
       };
 
       nixpkgs.hostPlatform = "x86_64-linux";
