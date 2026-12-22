@@ -217,6 +217,13 @@ _: {
             SERVER_PORT = "8443";
             SERVER_HOST = "0.0.0.0";
             SERVER_USE_SSL = "false";
+
+            # Summarizer limits raised for DeepSeek flash's 1M window; the
+            # 64 KB / 10-section defaults re-summarize on every scan dump.
+            SUMMARIZER_MAX_QA_BYTES = "524288";
+            SUMMARIZER_MAX_QA_SECTIONS = "40";
+            SUMMARIZER_LAST_SEC_BYTES = "204800";
+            SUMMARIZER_KEEP_QA_SECTIONS = "4";
           };
           environmentFiles = [
             "/var/lib/pentagi/pentagi.env"
