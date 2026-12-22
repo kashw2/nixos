@@ -147,6 +147,8 @@
           "terraform_state_passphrase" = lib.mkIf (!config.isServer) {
             owner = "keanu";
           };
+          # Only home runs the PentAGI VM (`nix run .#pentagi-vm`).
+          "deepseek_api_key" = lib.mkIf (config.networking.hostName == "home") { };
         };
 
         templates."oneuptime.env" = lib.mkIf config.oneuptime.enable {
@@ -245,6 +247,14 @@
           owner = "keanu";
           mode = "0600";
           path = "${homeDir}/.npmrc";
+        };
+
+        # `nix run .#pentagi-vm` passes this to the VM over fw_cfg as the
+        # pentagi container's DEEPSEEK_API_KEY; keanu-owned so the launcher
+        # reads it.
+        templates."pentagi-deepseek.env" = lib.mkIf (config.networking.hostName == "home") {
+          content = "DEEPSEEK_API_KEY=${config.sops.placeholder.deepseek_api_key}";
+          owner = "keanu";
         };
       };
     };

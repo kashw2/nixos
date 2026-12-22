@@ -1,9 +1,6 @@
-# `nix run .#pentagi-vm`: boots the PentAGI VM (guest.nix) in QEMU, plugged
-# into home's pentagi0 tap device. Run it on home after deploying home with
-# the pentagiHost module.
-#
-# The VM isn't a nixosConfigurations entry: deploy-rs.nix and installer.nix
-# turn every one of those into a host.
+# `nix run .#pentagi-vm`: boots the VM (guest.nix) in QEMU on home's pentagi0
+# tap. Run on home after deploying pentagiHost. Not a nixosConfigurations
+# entry, which deploy-rs.nix and installer.nix would turn into a host.
 { self, inputs, ... }:
 {
   # QEMU settings for the VM. Nothing from home is shared into it.
@@ -12,13 +9,12 @@
     {
       nixpkgs.hostPlatform = "x86_64-linux";
 
-      # The guest uses about 1 GB running a flow; 3 GB leaves headroom for the
-      # scraper's 2 GB of shared memory and a busy Kali container.
+      # ~1 GB per flow; 3 GB leaves room for the scraper's 2 GB shm and a busy
+      # Kali container.
       virtualisation.memorySize = 3072;
       virtualisation.cores = 2;
-      # 48 GiB holds the 24 GB Kali image, the three containers and Postgres,
-      # with room for a flow. The qcow2 is sparse, so home only spends what the
-      # VM writes.
+      # 48 GiB: the 24 GB Kali image, three containers, Postgres and a flow.
+      # Sparse qcow2, so home only spends what the VM writes.
       virtualisation.diskSize = 49152;
       virtualisation.graphics = false;
 
@@ -59,8 +55,8 @@
             exit 1
           fi
 
-          # The run script builds a copy of the VM's store in TMPDIR and never
-          # deletes it, so give it a directory that goes when the VM stops.
+          # The run script leaves a store copy in TMPDIR; give it one that goes
+          # when the VM stops.
           TMPDIR="$(mktemp -d "''${XDG_DATA_HOME:-$HOME/.local/share}/pentagi/run.XXXXXX")"
           trap 'rm -rf "$TMPDIR"' EXIT
           trap 'exit 1' INT TERM HUP
@@ -68,6 +64,16 @@
           export USE_TMPDIR=1
 
           export NIX_DISK_IMAGE="''${XDG_DATA_HOME:-$HOME/.local/share}/pentagi/pentagi.qcow2"
+
+          # Pass the DeepSeek key to the VM over fw_cfg when home has rendered
+          # it (sops; owned by keanu); the guest reads it as the pentagi
+          # container's env-file. Absent → the VM still boots, deepseek off.
+          deepseek_env="/run/secrets/rendered/pentagi-deepseek.env"
+          if [ -r "$deepseek_env" ]; then
+            export QEMU_OPTS="''${QEMU_OPTS:-} -fw_cfg name=opt/deepseek-env,file=$deepseek_env"
+          else
+            echo "pentagi-vm: no DeepSeek key at $deepseek_env; deploy home to enable deepseek" >&2
+          fi
 
           ${
             (inputs.nixpkgs.lib.nixosSystem {

@@ -1,6 +1,5 @@
-# The PentAGI VM's own system (booted by vm.nix): PentAGI, its Postgres and
-# its scraper as Docker containers. The LLM backend is not wired here: set
-# PentAGI's LLM_SERVER_* and EMBEDDING_* env to a cloud model (see below).
+# The PentAGI VM's system (booted by vm.nix): PentAGI, Postgres and the
+# scraper as Docker containers. DeepSeek backend; key via QEMU fw_cfg.
 _: {
   flake.nixosModules.pentagiGuest =
     {
@@ -17,7 +16,7 @@ _: {
           description = "The VM's network card. The VM test uses eth1.";
         };
 
-        # What pentagi-probe checks. The defaults match the real home.
+        # pentagi-probe's defaults, matching the real home.
         probe = {
           reachable = lib.mkOption {
             type = lib.types.listOf lib.types.str;
@@ -77,6 +76,10 @@ _: {
 
         virtualisation.docker.enable = true;
         virtualisation.oci-containers.backend = "docker";
+
+        # qemu_fw_cfg exposes the DeepSeek key blob vm.nix passes under
+        # /sys/firmware; the pentagi container reads it as an env-file (below).
+        boot.kernelModules = [ "qemu_fw_cfg" ];
 
         # Passwords shared between the containers, made on first boot.
         systemd.services.pentagi-secrets = {
@@ -162,11 +165,9 @@ _: {
           '';
         };
 
-        # Images are pinned to the Docker Hub digests of :latest as of
-        # 2026-12-20, so an upstream push can't change the VM on a reboot.
-        # To update: re-read each :latest digest from the registry and bump
-        # the three @sha256 values below. pull = "missing" fetches a pinned
-        # digest once, then serves it from the VM's disk on later boots.
+        # Pinned to the :latest digests on 2026-12-20 so an upstream push
+        # can't change the VM; pull = "missing" fetches each once. Re-read the
+        # digests to update.
         virtualisation.oci-containers.containers.pgvector = {
           image = "vxcontrol/pgvector@sha256:09afd689127bdb42319a133b2ef7cd4318b7ebda58412644975d6eacd2367fb0";
           pull = "missing";
@@ -205,10 +206,9 @@ _: {
             # No usage reports to the vendor.
             UPDATE_CHECK_INTERVAL = "0";
 
-            # The LLM backend is not wired. To use a cloud model, set
-            # LLM_SERVER_URL/LLM_SERVER_KEY/LLM_SERVER_MODEL and the
-            # EMBEDDING_* pair to the provider's OpenAI-compatible endpoint,
-            # and open the firewall to that host in host-firewall.nix.
+            # DEEPSEEK_API_KEY arrives over fw_cfg (see environmentFiles).
+            # No embeddings API, so memory is off.
+            EMBEDDING_PROVIDER = "none";
 
             DOCKER_INSIDE = "false";
             # Plain HTTP: the UI is only reachable over home's pentagi0 link.
@@ -218,7 +218,12 @@ _: {
             SERVER_HOST = "0.0.0.0";
             SERVER_USE_SSL = "false";
           };
-          environmentFiles = [ "/var/lib/pentagi/pentagi.env" ];
+          environmentFiles = [
+            "/var/lib/pentagi/pentagi.env"
+            # DEEPSEEK_API_KEY, passed in by vm.nix over fw_cfg. Absent (key
+            # not deployed) → the container won't start.
+            "/sys/firmware/qemu_fw_cfg/by_name/opt/deepseek-env/raw"
+          ];
           volumes = [
             "pentagi-data:/opt/pentagi/data"
             "/var/run/docker.sock:/var/run/docker.sock"
@@ -287,7 +292,7 @@ _: {
               echo "all checks passed"
             '';
           })
-          # A live process and resource viewer for watching the VM under load.
+          # Process/resource viewer for watching the VM under load.
           pkgs.btop
         ];
       };
