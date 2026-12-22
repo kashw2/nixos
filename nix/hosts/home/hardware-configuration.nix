@@ -63,6 +63,18 @@
         resumeCommands = "${lib.getExe' pkgs.kmod "modprobe"} ath12k_wifi7";
       };
 
+      # Every resume (and every reload above) reallocates ath12k's 1 MiB tx_status
+      # ring with kmalloc, which needs physically contiguous memory and fails with
+      # "failed to init DP: -12" after a day or so of uptime. The ring is only
+      # memcpy'd into by the CPU, so kvmalloc is safe. Drop this once upstream
+      # fixes https://bugzilla.kernel.org/show_bug.cgi?id=222384.
+      boot.kernelPatches = [
+        {
+          name = "ath12k-tx-status-kvmalloc";
+          patch = ./ath12k-tx-status-kvmalloc.patch;
+        }
+      ];
+
       nixpkgs.hostPlatform = "x86_64-linux";
     };
 
