@@ -101,7 +101,6 @@ _: {
           ++ [
             "--n-gpu-layers 99"
             "--flash-attn on"
-            "--parallel 1"
             "--jinja"
             # opencode sends no output limit, so a model stuck in a loop would
             # otherwise generate until the context is full.
@@ -126,6 +125,7 @@ _: {
             "flint-1.1" = {
               cmd = serve "flint-1.1" [
                 "--ctx-size 65536"
+                "--parallel 1"
                 "--n-cpu-moe 20"
                 "--ubatch-size 1024"
                 "--batch-size 2048"
@@ -143,6 +143,7 @@ _: {
             "gemma-4-26b-a4b-vision" = {
               cmd = serve "gemma-4-26b-a4b-vision" [
                 "--ctx-size 65536"
+                "--parallel 1"
                 "--n-cpu-moe 12"
                 "--cache-type-k q8_0"
                 "--cache-type-v q8_0"

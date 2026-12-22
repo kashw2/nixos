@@ -29,7 +29,7 @@ nix build .#nixosConfigurations.thinkpad.config.system.build.toplevel
 nix build .#nixosConfigurations.media.config.system.build.toplevel
 nix build .#nixosConfigurations.homelab.config.system.build.toplevel
 
-# Run a VM test (arr-stack, jellyfin, telemetry-host, telemetry-client).
+# Run a VM test (arr-stack, jellyfin, telemetry-host, telemetry-client, pentagi-isolation).
 # Tests are exposed as packages, not checks, so `nix flake check` skips them.
 nix build .#jellyfin -L
 
@@ -60,7 +60,7 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 
 - **`hosts/`** — Per-machine configs (hardware, disko partitions, GPU drivers). Each host imports the same ordered set of feature modules.
 - **`modules/desktop.nix`**, **`modules/laptop.nix`**, **`modules/server.nix`** — Host templates (`desktopTemplate`, `laptopTemplate`, `serverTemplate`) that compose feature modules for each host class. Desktop enables display manager, audio, etc.; laptop adds laptop-specific tweaks; server is minimal with no desktop environment.
-- **`modules/`** — Reusable NixOS modules: `environment.nix` (the shared base; also imports `boot.nix`, `qemu.nix` and `storage.nix`), `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `jellyfin.nix`, and `llm.nix` (llama-swap on ROCm; home only). `attic.nix` is not imported by any host.
+- **`modules/`** — Reusable NixOS modules: `environment.nix` (the shared base; also imports `boot.nix`, `qemu.nix` and `storage.nix`), `security.nix`, `networking.nix`, `audio.nix`, `virtualisation.nix`, `sops.nix`, `impermanence.nix`, `jellyfin.nix`, `llm.nix` (llama-swap on ROCm; home only), and `pentagi/` (the PentAGI sandbox VM: `host*.nix` on home, `guest.nix` and `vm.nix` for `nix run .#pentagi-vm`). `attic.nix` is not imported by any host.
 - **`modules/nix/`** — Nix daemon settings plus distributed builders (`homelab`, `macmini`, `buildbox`)
 - **`modules/desktop-environment.nix`** — Hyprland session module wiring the desktop packages and greetd/tuigreet together
 - **`modules/nixvim/`** — Neovim config split across: `default.nix` (core), `plugins.nix`, `lsp.nix`, `keymaps.nix`, `colorschemes.nix`, `highlights.nix`, `options.nix`
@@ -78,7 +78,7 @@ This repo follows the [dendritic pattern](https://github.com/mightyiam/dendritic
 ### Outside `nix/`
 
 - **`secrets/secrets.yaml`** — SOPS-encrypted secrets, including per-host SSH host keys; recipients in `.sops.yaml`
-- **`tests/`** — NixOS VM tests, exposed as packages: `arr-stack`, `jellyfin`, `telemetry-host`, `telemetry-client`
+- **`tests/`** — NixOS VM tests, exposed as packages: `arr-stack`, `jellyfin`, `telemetry-host`, `telemetry-client`, `pentagi-isolation`
 - **`terraform/`** — OpenTofu config for OneUptime, with in-repo encrypted state (see `terraform/README.MD`)
 
 ### Wrapper Modules Pattern

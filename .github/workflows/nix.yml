@@ -202,6 +202,7 @@ jobs:
           - telemetry-client
           - arr-stack
           - jellyfin
+          - pentagi-isolation
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: jlumbroso/free-disk-space@v2.0.0
