@@ -262,10 +262,11 @@
                       "${config.users.users.keanu.home}/.local/state/photocraft/control.token"
                     ];
                   };
+                  # Wrapped CLI loads the token.
                   vectorcraft = {
                     port = 7979;
                     live = [
-                      (lib.getExe' pkgs.vectorcraft "vectorcraft-cli")
+                      (lib.getExe' self.packages.${pkgs.stdenv.hostPlatform.system}.vectorcraft "vectorcraft-cli")
                       "mcp"
                       "--connect"
                       "127.0.0.1:7979"
