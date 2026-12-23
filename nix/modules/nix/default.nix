@@ -38,6 +38,7 @@
           experimental-features = [
             "nix-command"
             "flakes"
+            "configurable-impure-env"
           ];
           substituters = [
             "https://nix-community.cachix.org"
