@@ -79,6 +79,13 @@
               }
           )}
 
+          # Hands the gh login to Nix builds that fetch from GitHub Packages through NIX_NPM_TOKENS.
+          let gh_token = (${lib.getExe pkgs.gh} auth token | complete)
+          if $gh_token.exit_code == 0 {
+            $env.NIX_NPM_TOKENS = $'{"npm.pkg.github.com":"($gh_token.stdout | str trim)"}'
+            $env.NIX_CONFIG = $"impure-env = NIX_NPM_TOKENS=($env.NIX_NPM_TOKENS)"
+          }
+
           alias ".." = cd ..
           alias "cd" = z
           alias "cls" = ${lib.getExe' pkgs.ncurses "clear"}
