@@ -82,6 +82,7 @@
               self.packages.${pkgs.stdenv.hostPlatform.system}.deckcraft
               self.packages.${pkgs.stdenv.hostPlatform.system}.vectorcraft
               self.packages.${pkgs.stdenv.hostPlatform.system}.filmcraft
+              self.packages.${pkgs.stdenv.hostPlatform.system}.effectcraft
             ]
             ++ [
               inputs.deploy-rs.packages.${pkgs.stdenv.hostPlatform.system}.default
@@ -315,6 +316,22 @@
                       "127.0.0.1:7777"
                     ];
                   };
+                  # CLI finds the app's token. Plain `mcp` only finds the window
+                  # through the ArtCraft Launcher, so this uses the deprecated bridge.
+                  effectcraft = {
+                    port = 7474;
+                    live = [
+                      (lib.getExe' pkgs.effectcraft "effectcraft-cli")
+                      "mcp"
+                      "--bridge"
+                      "7474"
+                    ];
+                    catalog = [
+                      (lib.getExe' pkgs.effectcraft "effectcraft-cli")
+                      "mcp"
+                      "--headless"
+                    ];
+                  };
                 }
             );
           };
@@ -501,6 +518,7 @@
                     )
                     // lib.optionalAttrs (lib.elem name [
                       "deckcraft"
+                      "effectcraft"
                       "filmcraft"
                       "gridcraft"
                       "photocraft"
