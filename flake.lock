@@ -1114,11 +1114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797033148,
-        "narHash": "sha256-8tuUSoNeHR6kHwfV1YaTVkdEZ8ErRm1ZlzyVKin6NRc=",
+        "lastModified": 1797105798,
+        "narHash": "sha256-uS9EdbetNiGq4lT5LucJ8dWrAtOguTe5oVv+snncWOI=",
         "owner": "matthart1983",
         "repo": "netwatch",
-        "rev": "98319b9677ee76f899f1a92beffe87b524e3ace0",
+        "rev": "952f04edd774f8ea010cb217d21a32267aa264a9",
         "type": "github"
       },
       "original": {
