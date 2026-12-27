@@ -12,7 +12,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: Popups.batteryHovered && Popups.activePopup !== "battery" && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
+        visible: Popups.batteryHovered && !(Popups.activePopup === "quick" && Popups.quickPage === "battery") && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
 
         anchors {
             top: true
@@ -29,8 +29,10 @@ Variants {
 
         Rectangle {
             anchors.fill: parent
-            radius: 6
-            color: Theme.surfaceBg
+            radius: 10
+            color: Theme.panelBg
+            border.width: 1
+            border.color: Theme.hairline
 
             Text {
                 id: batteryTooltipText

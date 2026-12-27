@@ -1,23 +1,31 @@
-import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "."
 
-Variants {
-    id: root
-    model: Popups.popupScreens("bt")
+// The quick panel's Bluetooth page: the on/off toggle and the connected,
+// paired and discovered devices.
+Column {
+    id: page
 
-    BasePopup {
-        popupName: "bt"
+    required property var screen
 
-    HeaderWithToggle {
+    width: parent ? parent.width : 0
+    spacing: 8
+    focus: true
+
+    Keys.onEscapePressed: Popups.showQuickPage("main")
+
+    PageHeader {
         title: "Bluetooth"
-        active: BluetoothService.powered
-        onToggled: BluetoothService.toggle()
+
+        ToggleSwitch {
+            active: BluetoothService.powered
+            onClicked: BluetoothService.toggle()
+        }
     }
 
-    SectionSeparator { color: Theme.surfaceSubtle }
+    SectionSeparator {}
 
     // Connected devices header
     Text {
@@ -35,44 +43,44 @@ Variants {
         delegate: Rectangle {
             required property var modelData
             property bool isConnected: modelData.connected
-            property bool hovered: false
 
             visible: isConnected
             width: parent.width
             height: 36
-            radius: 6
-            color: hovered ? Theme.surfaceActive : Theme.surfaceBg
+            radius: 14
+            color: connectedHover.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 10
-                anchors.rightMargin: 10
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
                 spacing: 8
 
                 Text {
                     text: modelData.name
-                    color: Theme.text
+                    color: Theme.textOnAccent
                     font.pixelSize: Theme.fontTitle
                     font.bold: true
+                    elide: Text.ElideRight
                     Layout.fillWidth: true
                 }
 
                 Text {
                     readonly property var level: modelData.batteryAvailable ? Math.round(modelData.battery * 100) : undefined
                     text: level !== undefined ? level + "%" : "Connected"
-                    color: level !== undefined && level <= 20 ? Theme.accentDanger : Theme.textDim
+                    color: Theme.textOnAccent
                     font.pixelSize: Theme.fontLabel
+                    font.bold: level !== undefined && level <= 20
                 }
             }
 
             MouseArea {
+                id: connectedHover
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: parent.hovered = true
-                onExited: parent.hovered = false
                 onClicked: BluetoothService.disconnectDevice(modelData)
             }
         }
@@ -80,7 +88,6 @@ Variants {
 
     SectionSeparator {
         visible: BluetoothService.powered && BluetoothService.connected.length > 0
-        color: Theme.surfaceSubtle
     }
 
     // Paired devices header
@@ -104,7 +111,7 @@ Variants {
         Column {
             id: btDeviceColumn
             width: parent.width
-            spacing: 2
+            spacing: 6
 
             Repeater {
                 model: BluetoothService.paired
@@ -117,21 +124,22 @@ Variants {
                     visible: !isConnected
                     width: btDeviceColumn.width
                     height: 36
-                    radius: 6
-                    color: hovered ? Theme.buttonHover : "transparent"
+                    radius: 14
+                    color: hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
 
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
                         spacing: 8
 
                         Text {
                             text: modelData.name
                             color: Theme.text
                             font.pixelSize: Theme.fontTitle
+                            elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
 
@@ -157,7 +165,6 @@ Variants {
 
     SectionSeparator {
         visible: BluetoothService.powered && BluetoothService.discovered.length > 0
-        color: Theme.surfaceSubtle
     }
 
     // Available devices header
@@ -176,8 +183,8 @@ Variants {
 
         Text {
             text: BluetoothService.scanning ? "Scanning…" : ""
-            color: Theme.iconDim
-            font.pixelSize: Theme.fontCaption
+            color: Theme.textDim
+            font.pixelSize: Theme.fontLabel
             font.italic: true
         }
     }
@@ -194,7 +201,7 @@ Variants {
         Column {
             id: btAvailableColumn
             width: parent.width
-            spacing: 2
+            spacing: 6
 
             Repeater {
                 model: BluetoothService.discovered
@@ -205,15 +212,15 @@ Variants {
 
                     width: btAvailableColumn.width
                     height: 36
-                    radius: 6
-                    color: hovered ? Theme.buttonHover : "transparent"
+                    radius: 14
+                    color: hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
 
                     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: 10
-                        anchors.rightMargin: 10
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
                         spacing: 8
 
                         Text {
@@ -245,10 +252,10 @@ Variants {
             Text {
                 visible: BluetoothService.discovered.length === 0
                 text: BluetoothService.scanning ? "Searching for devices…" : "No devices found"
-                color: Theme.iconDim
+                color: Theme.textDim
                 font.pixelSize: Theme.fontBody
                 font.italic: true
-                leftPadding: 10
+                leftPadding: 12
             }
         }
     }
@@ -259,6 +266,5 @@ Variants {
         text: "Bluetooth is disabled"
         color: Theme.textDim
         font.pixelSize: Theme.fontBody
-    }
     }
 }

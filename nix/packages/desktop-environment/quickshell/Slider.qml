@@ -15,13 +15,13 @@ Rectangle {
 
     height: 6
     radius: 3
-    color: Theme.surfaceStrong
+    color: Theme.panelTile
 
     Rectangle {
         width: parent.width * root.fraction
         height: parent.height
         radius: 3
-        color: root.dimmed ? Theme.surfaceBg : Theme.accent
+        color: root.dimmed ? Qt.rgba(1, 1, 1, 0.30) : Theme.accent
 
         Behavior on width { NumberAnimation { duration: 100 } }
     }

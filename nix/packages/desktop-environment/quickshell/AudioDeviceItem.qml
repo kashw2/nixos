@@ -8,33 +8,35 @@ Rectangle {
     signal activated(string deviceId)
 
     width: parent.width
-    height: 22
-    radius: 4
-    color: hoverArea.containsMouse ? Theme.surfaceInner
-         : modelData.isDefault ? Theme.surfaceSubtle
-         : "transparent"
+    height: 28
+    radius: 14
+    color: modelData.isDefault ? Theme.accent
+         : hoverArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14)
+         : Theme.panelTile
+
+    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
     Row {
         anchors.fill: parent
-        anchors.leftMargin: 6
-        anchors.rightMargin: 6
+        anchors.leftMargin: 10
+        anchors.rightMargin: 10
         spacing: 6
 
         Rectangle {
             width: 8
             height: 8
             radius: 4
-            color: root.modelData.isDefault ? Qt.rgba(0.4, 0.85, 0.4, 0.9) : Theme.surfaceStrong
+            color: root.modelData.isDefault ? Theme.textOnAccent : Theme.textDim
             anchors.verticalCenter: parent.verticalCenter
         }
 
         Text {
             text: root.modelData.name
-            color: Theme.text
+            color: root.modelData.isDefault ? Theme.textOnAccent : Theme.text
             font.pixelSize: Theme.fontLabel
             font.bold: root.modelData.isDefault
             elide: Text.ElideRight
-            width: parent.width - 20
+            width: parent.width - 26
             anchors.verticalCenter: parent.verticalCenter
         }
     }

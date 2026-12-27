@@ -6,17 +6,16 @@ Rectangle {
 
     property string label: ""
     property bool busy: false
-    // The fill, and the fill under the pointer. The defaults suit the
-    // translucent popups; the quick panel's notifications pass lighter ones
-    // that show on its near-black card.
-    property color baseColor: Theme.surfaceBg
-    property color hoverColor: Theme.surfaceActive
+    // The fill, and the fill under the pointer. The defaults are the quick
+    // panel tile look.
+    property color baseColor: Theme.panelTile
+    property color hoverColor: Qt.rgba(1, 1, 1, 0.14)
 
     signal clicked()
 
     width: 56
     height: 24
-    radius: 4
+    radius: 10
     color: hover.containsMouse ? root.hoverColor : root.baseColor
     opacity: root.busy ? 0.5 : 1.0
 

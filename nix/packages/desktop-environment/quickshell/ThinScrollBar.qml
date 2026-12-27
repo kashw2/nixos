@@ -12,12 +12,10 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: 4
         radius: 2
-        color: Theme.iconPrimary
-        opacity: root.pressed ? 0.75
-               : root.hovered ? 0.50
-               : root.active ? 0.32 : 0.16
-
-        Behavior on opacity { NumberAnimation { duration: Theme.animFast } }
+        // size is the visible fraction of the content; below 1 the content
+        // overflows, so only then is there a handle to draw.
+        visible: root.size < 1.0
+        color: Qt.rgba(1, 1, 1, 0.20)
     }
 
     background: Item {}

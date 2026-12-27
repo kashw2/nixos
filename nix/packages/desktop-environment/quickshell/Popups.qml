@@ -4,19 +4,24 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 
-// Which popup is open and on which screen: the island's popups, the launcher
-// and the notification shade. Each is only built while open: its Variants
-// uses popupScreens() as its model. One that was just closed or replaced
-// lingers until its fade-out ends and it reports back via popupHidden().
+// Which popup is open and on which screen: the quick-settings panel, the
+// launcher and the notification shade, plus the page the panel shows. Each
+// popup is only built while open: its Variants uses popupScreens() as its
+// model. One that was just closed or replaced lingers until its fade-out ends
+// and it reports back via popupHidden().
 Singleton {
     id: root
 
-    // Valid activePopup names: "wifi", "bt", "volume", "battery", "notifshade", "sysMon", "quick", "weather", "media", "power", "applauncher"
+    // Valid activePopup names: "quick", "applauncher", "notifshade"
     // The open popup and its screen. setPopup() replaces both at once, so
     // nothing ever pairs one popup's name with another's screen.
     property var popupState: ({ name: "", screen: null })
     readonly property string activePopup: popupState.name
     readonly property var activePopupScreen: popupState.screen
+
+    // The page the quick panel shows. Valid quickPage names: "main", "wifi",
+    // "bt", "volume", "battery", "power", "weather", "sysMon", "media"
+    property string quickPage: "main"
 
     property var lingeringPopups: []
 
@@ -80,9 +85,30 @@ Singleton {
         return screens.length > 0 ? screens[0] : null;
     }
 
+    // Opening the quick panel this way always shows its main page.
     function togglePopup(name, screen) {
         if (root.activePopup === name) root.setPopup("", null);
-        else root.setPopup(name, screen);
+        else {
+            if (name === "quick") root.quickPage = "main";
+            root.setPopup(name, screen);
+        }
+    }
+
+    // Switches the open quick panel to page `name` ("main" for the main page).
+    function showQuickPage(name) {
+        root.quickPage = name;
+    }
+
+    // Closes the quick panel if it is open on `screen` showing page `name`;
+    // otherwise opens it on `screen` showing that page. The page is set
+    // first, so a panel built by this call starts on it.
+    function toggleQuickPage(name, screen) {
+        if (root.isOpenOn("quick", screen) && root.quickPage === name) {
+            root.setPopup("", null);
+            return;
+        }
+        root.quickPage = name;
+        if (!root.isOpenOn("quick", screen)) root.setPopup("quick", screen);
     }
 
     function closePopup() {

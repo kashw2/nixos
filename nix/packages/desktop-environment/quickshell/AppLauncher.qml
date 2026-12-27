@@ -658,8 +658,10 @@ Variants {
                     id: searchCard
                     Layout.fillWidth: true
                     Layout.preferredHeight: launcherBox.searchHeight
-                    radius: 12
-                    color: Theme.surfaceBg
+                    radius: 18
+                    color: Theme.panelBg
+                    border.width: 1
+                    border.color: Theme.hairline
                     clip: true
 
                     // Swallow clicks so the outer dismiss MouseArea doesn't fire
@@ -694,8 +696,10 @@ Variants {
                     Rectangle {
                         anchors.fill: parent
                         anchors.margins: 12
-                        radius: 8
-                        color: Theme.surfaceInner
+                        radius: 10
+                        color: Theme.panelTile
+                        border.width: searchField.activeFocus ? 1 : 0
+                        border.color: Theme.accent
                         clip: true
 
                         Canvas {
@@ -819,8 +823,10 @@ Variants {
                         Layout.fillHeight: true
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        radius: 12
-                        color: Theme.surfaceBg
+                        radius: 18
+                        color: Theme.panelBg
+                        border.width: 1
+                        border.color: Theme.hairline
                         clip: true
 
                         MouseArea {
@@ -887,7 +893,7 @@ Variants {
                                             Layout.fillWidth: true
                                             Layout.alignment: Qt.AlignVCenter
                                             height: 1
-                                            color: Theme.surfaceStrong
+                                            color: Theme.hairline
                                         }
 
                                         Text {
@@ -900,11 +906,13 @@ Variants {
                                     Rectangle {
                                         visible: !resultRow.isHeader
                                         anchors.fill: parent
-                                        radius: 6
+                                        anchors.topMargin: 2
+                                        anchors.bottomMargin: 2
+                                        radius: 14
                                         color: resultRow.index === launcherWindow.selectedRow
-                                            ? Theme.surfaceActive
-                                            : rowHover.containsMouse ? Theme.surfaceStrong
-                                            : "transparent"
+                                            ? Theme.accent
+                                            : rowHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14)
+                                            : Theme.panelTile
 
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -931,9 +939,9 @@ Variants {
                                                 Text {
                                                     text: resultRow.isHeader
                                                         ? ""
-                                                        : launcherWindow.highlightMatch(launcherWindow.rowTitle(resultRow.modelData), launcherWindow.searchText)
+                                                        : launcherWindow.highlightMatch(launcherWindow.rowTitle(resultRow.modelData), resultRow.index === launcherWindow.selectedRow ? "" : launcherWindow.searchText)
                                                     textFormat: Text.StyledText
-                                                    color: Theme.text
+                                                    color: resultRow.index === launcherWindow.selectedRow ? Theme.textOnAccent : Theme.text
                                                     font.pixelSize: Theme.fontTitle
                                                     font.bold: true
                                                     elide: Text.ElideRight
@@ -943,7 +951,7 @@ Variants {
                                                 Text {
                                                     visible: text !== ""
                                                     text: resultRow.isHeader ? "" : launcherWindow.rowSubtitle(resultRow.modelData)
-                                                    color: Theme.textDim
+                                                    color: resultRow.index === launcherWindow.selectedRow ? Theme.textOnAccent : Theme.textDim
                                                     font.pixelSize: Theme.fontLabel
                                                     elide: Text.ElideLeft
                                                     width: parent.width
@@ -952,7 +960,7 @@ Variants {
 
                                             Text {
                                                 text: resultRow.isHeader ? "" : launcherWindow.rowKind(resultRow.modelData)
-                                                color: Theme.iconDim
+                                                color: resultRow.index === launcherWindow.selectedRow ? Theme.textOnAccent : Theme.iconDim
                                                 font.pixelSize: Theme.fontLabel
                                                 Layout.alignment: Qt.AlignVCenter
                                             }
@@ -993,8 +1001,10 @@ Variants {
                         Layout.fillHeight: true
                         Layout.fillWidth: true
                         Layout.preferredWidth: 1
-                        radius: 12
-                        color: Theme.surfaceBg
+                        radius: 18
+                        color: Theme.panelBg
+                        border.width: 1
+                        border.color: Theme.hairline
                         clip: true
 
                         MouseArea {
@@ -1019,7 +1029,7 @@ Variants {
                                     Layout.preferredHeight: 46
                                     Layout.alignment: Qt.AlignTop
                                     radius: 10
-                                    color: Theme.surfaceInner
+                                    color: Theme.panelTile
 
                                     ResultIcon {
                                         anchors.centerIn: parent
@@ -1079,7 +1089,7 @@ Variants {
                             Rectangle {
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 1
-                                color: Theme.surfaceStrong
+                                color: Theme.hairline
                             }
 
                             GridLayout {

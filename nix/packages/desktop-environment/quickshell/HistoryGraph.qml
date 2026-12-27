@@ -8,7 +8,7 @@ Canvas {
     property var secondaryHistory: []
     property color lineColor: Theme.graphRam
     property color secondaryColor: "transparent"
-    property color gridColor: Theme.surfaceSubtle
+    property color gridColor: Qt.rgba(1, 1, 1, 0.12)
     property real maxValue: 100
     property int maxPoints: 60
     property bool showGrid: true
@@ -44,7 +44,7 @@ Canvas {
         ctx.clearRect(0, 0, width, height);
 
         if (root.level >= 0) {
-            ctx.fillStyle = Theme.surfaceStrong;
+            ctx.fillStyle = Qt.rgba(1, 1, 1, 0.12);
             ctx.fillRect(0, height - 3, width, 3);
             ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.85);
             ctx.fillRect(0, height - 3, width * Math.min(1, Math.max(0, root.level)), 3);

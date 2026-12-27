@@ -13,8 +13,10 @@ Rectangle {
     function focusInput() { input.forceActiveFocus(); }
 
     height: 24
-    radius: 4
-    color: Theme.surfaceInner
+    radius: 10
+    color: Theme.panelTile
+    border.width: input.activeFocus ? 1 : 0
+    border.color: Theme.accent
 
     TextInput {
         id: input

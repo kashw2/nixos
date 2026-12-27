@@ -10,8 +10,8 @@ Flow {
     // The live Notification, or null once it has closed.
     property var notification: null
     // Passed to each ActionButton's baseColor and hoverColor.
-    property color buttonColor: Theme.surfaceBg
-    property color buttonHoverColor: Theme.surfaceActive
+    property color buttonColor: Theme.panelTile
+    property color buttonHoverColor: Qt.rgba(1, 1, 1, 0.14)
 
     // Sent after an action runs. Invoking already dismisses a non-resident
     // notification, so there's nothing left to close.

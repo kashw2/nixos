@@ -107,7 +107,7 @@ Variants {
             id: sheet
 
             readonly property int padding: 16
-            readonly property int cornerRadius: 16
+            readonly property int cornerRadius: 18
             readonly property int edgeMargin: 40
             readonly property real listCap: Math.max(120, shadeWindow.height * 0.45
                 - padding * 2 - header.implicitHeight - content.spacing * 2 - 1)
@@ -122,7 +122,7 @@ Variants {
             width: Math.min(parent.width - 80, 1100)
             height: sheetHeight
             radius: cornerRadius
-            color: Theme.surfaceBg
+            color: Theme.panelBg
             border.width: 1
             border.color: Theme.hairline
             clip: true
@@ -183,8 +183,10 @@ Variants {
                         Layout.fillWidth: true
                         Layout.leftMargin: 6
                         implicitHeight: 26
-                        radius: 6
-                        color: Theme.surfaceInner
+                        radius: 10
+                        color: Theme.panelTile
+                        border.width: searchInput.activeFocus ? 1 : 0
+                        border.color: Theme.accent
 
                         TextInput {
                             id: searchInput
@@ -212,39 +214,21 @@ Variants {
                         }
                     }
 
-                    Rectangle {
+                    ActionButton {
                         visible: NotificationService.notifCount > 0
-                        width: clearText.implicitWidth + 16
-                        height: 24
-                        radius: 4
-                        color: clearHover.containsMouse ? Theme.surfaceBg : Theme.surfaceInner
-
-                        Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
-                        Text {
-                            id: clearText
-                            anchors.centerIn: parent
-                            text: "Clear all"
-                            color: Theme.text
-                            font.pixelSize: Theme.fontLabel
-                        }
-
-                        MouseArea {
-                            id: clearHover
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: NotificationService.clearNotifications()
-                        }
+                        width: 72
+                        height: 26
+                        label: "Clear all"
+                        onClicked: NotificationService.clearNotifications()
                     }
                 }
 
-                SectionSeparator { color: Theme.surfaceSubtle }
+                SectionSeparator {}
 
                 Text {
                     visible: shadeWindow.matches.length === 0
                     text: NotificationService.notifCount === 0 ? "No notifications" : "No matching notifications"
-                    color: Theme.iconDim
+                    color: Theme.textDim
                     font.pixelSize: Theme.fontBody
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter

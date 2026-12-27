@@ -10,7 +10,7 @@ import "."
 Singleton {
     id: root
 
-    // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
+    // MPRIS: set by clicking a source chip in MediaPage; cleared when that player goes away.
     property string preferredMprisPlayerDbusName: ""
 
     readonly property var mprisPlayer: {

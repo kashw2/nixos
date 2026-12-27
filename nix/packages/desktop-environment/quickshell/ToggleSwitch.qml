@@ -12,7 +12,7 @@ Rectangle {
     property int knobSize: 16
     property int knobPadding: 2
     property color activeColor: Theme.accent
-    property color inactiveColor: Theme.surfaceBg
+    property color inactiveColor: Theme.panelTile
 
     implicitWidth: trackWidth
     implicitHeight: trackHeight

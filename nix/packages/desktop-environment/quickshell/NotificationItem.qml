@@ -8,13 +8,11 @@ Rectangle {
     required property var modelData
     required property int index
     property bool hovered: false
-    // The card and action-button fills, plain and under the pointer. The
-    // defaults suit the notification shade; the quick panel passes lighter
-    // ones that show on its near-black card.
-    property color cardColor: Theme.surfaceSubtle
-    property color cardHoverColor: Theme.surfaceStrong
-    property color buttonColor: Theme.surfaceBg
-    property color buttonHoverColor: Theme.surfaceActive
+    // The card and action-button fills, plain and under the pointer.
+    property color cardColor: Theme.panelTile
+    property color cardHoverColor: Qt.rgba(1, 1, 1, 0.14)
+    property color buttonColor: Theme.panelTile
+    property color buttonHoverColor: Qt.rgba(1, 1, 1, 0.14)
 
     signal dismissed()
 
@@ -62,7 +60,7 @@ Rectangle {
                     width: 16
                     height: 16
                     radius: 8
-                    color: dismissHover.containsMouse ? Theme.surfaceBg : "transparent"
+                    color: dismissHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
 
                     Text {
                         anchors.centerIn: parent

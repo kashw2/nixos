@@ -126,6 +126,7 @@ PanelWindow {
                 margins: root.padding
             }
             spacing: root.spacing
+            clip: true
         }
     }
 }

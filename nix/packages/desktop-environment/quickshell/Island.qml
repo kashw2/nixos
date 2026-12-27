@@ -145,7 +145,7 @@ Variants {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: Popups.togglePopup("media", islandWindow.modelData)
+                        onClicked: Popups.toggleQuickPage("media", islandWindow.modelData)
                     }
                 }
 
@@ -242,13 +242,13 @@ Variants {
                     anchors.verticalCenter: parent.verticalCenter
                 }
 
-                // The art and title open the media popup.
+                // The art and title open the panel on its Media page.
                 MouseArea {
                     anchors.verticalCenter: parent.verticalCenter
                     width: trackLinkRow.implicitWidth
                     height: trackLinkRow.implicitHeight
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: Popups.togglePopup("media", islandWindow.modelData)
+                    onClicked: Popups.toggleQuickPage("media", islandWindow.modelData)
 
                     Row {
                         id: trackLinkRow

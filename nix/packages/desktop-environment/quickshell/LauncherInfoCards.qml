@@ -47,8 +47,10 @@ Item {
 
         width: root.cardWidth
         height: card.expanded ? root.expandedHeight : root.collapsedHeight
-        radius: 12
-        color: Theme.surfaceBg
+        radius: 18
+        color: Theme.panelBg
+        border.width: 1
+        border.color: Theme.hairline
         clip: true
 
         Behavior on height {
@@ -164,7 +166,7 @@ Item {
             width: parent.width
             height: 4
             radius: 2
-            color: Theme.surfaceStrong
+            color: Theme.hairline
 
             Rectangle {
                 width: parent.width * Math.max(0, Math.min(1, meter.fraction))
@@ -184,7 +186,7 @@ Item {
         width: 26
         height: 26
         radius: 13
-        color: hover.containsMouse ? Theme.buttonHover : "transparent"
+        color: hover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
 
         Text {
             anchors.centerIn: parent
@@ -297,7 +299,7 @@ Item {
                             width: (parent.width - 12) / 3
                             height: 58
                             radius: 8
-                            color: Theme.surfaceInner
+                            color: Theme.panelTile
 
                             Column {
                                 anchors.centerIn: parent
@@ -470,7 +472,7 @@ Item {
                         width: 52
                         height: 52
                         radius: 8
-                        color: Theme.surfaceInner
+                        color: Theme.panelTile
                         clip: true
 
                         Image {
@@ -700,7 +702,7 @@ Item {
                     width: parent.width
                     height: 4
                     radius: 2
-                    color: Theme.surfaceStrong
+                    color: Theme.hairline
 
                     Rectangle {
                         width: parent.width * Math.max(0, Math.min(1, BatteryService.percent / 100))

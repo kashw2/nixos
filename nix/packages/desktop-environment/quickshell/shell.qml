@@ -11,8 +11,8 @@ import "."
 // quick panel toggles, and the popups and windows it opens. Shared state lives
 // in singletons: the accent colour, audio, battery, brightness, Bluetooth,
 // launcher stats, media, network, notifications, system stats and weather in
-// the *Service.qml ones, which popup is open in Popups.qml, and the animation
-// clock in AnimClock.qml.
+// the *Service.qml ones, which popup is open and the quick panel's page in
+// Popups.qml, and the animation clock in AnimClock.qml.
 ShellRoot {
     id: shell
 
@@ -30,42 +30,20 @@ ShellRoot {
         running: shell.nightLight
     }
 
-    // Services that should only do work while their popup is open.
-    Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "volume" }
-    Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "bt" }
+    // Services that should only do work while their quick-panel page is shown.
+    Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "quick" && Popups.quickPage === "volume" }
+    Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "quick" && Popups.quickPage === "bt" }
 
     // The island - one capsule per screen
     Island {}
 
-    // Quick-settings panel the capsule opens - one per screen
+    // Quick-settings panel the capsule opens, with its Wi-Fi, Bluetooth,
+    // Sound, Battery, Power, Weather, System monitor and Media pages - one
+    // per screen
     QuickPanel { shell: shell }
-
-    // WiFi popup - one per screen
-    WifiPopup {}
-
-    // Bluetooth popup - one per screen
-    BluetoothPopup {}
-
-    // Volume popup - one per screen
-    VolumePopup {}
 
     // Battery tooltip - one per screen
     BatteryTooltip {}
-
-    // Battery popup - one per screen
-    BatteryPopup {}
-
-    // System monitor popup - one per screen
-    SystemMonitorPopup {}
-
-    // Power menu popup - one per screen
-    PowerPopup {}
-
-    // Weather forecast popup - one per screen
-    WeatherPopup {}
-
-    // Media player popup - one per screen
-    MediaPlayerPopup {}
 
     // === Weather Effects Overlay ===
     WeatherOverlay { shell: shell }

@@ -1,14 +1,22 @@
-import Quickshell
 import QtQuick
+import QtQuick.Controls
 import QtQuick.Layouts
 import "."
 
-Variants {
-    id: root
-    model: Popups.popupScreens("volume")
+// The quick panel's Sound page: output volume and devices, and the
+// microphone's gain, level meter and devices.
+Column {
+    id: page
 
-    BasePopup {
-        popupName: "volume"
+    required property var screen
+
+    width: parent ? parent.width : 0
+    spacing: 8
+    focus: true
+
+    Keys.onEscapePressed: Popups.showQuickPage("main")
+
+    PageHeader { title: "Sound" }
 
     // Header with mute toggle
     RowLayout {
@@ -108,20 +116,49 @@ Variants {
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: 6
         visible: AudioService.sinks.length > 0
 
         Text {
             text: "Output"
-            color: Theme.iconDim
-            font.pixelSize: Theme.fontCaption
+            color: Theme.textDim
+            font.pixelSize: Theme.fontLabel
         }
 
-        Repeater {
-            model: AudioService.sinks
+        Flickable {
+            id: outputFlick
+            ScrollBar.vertical: ThinScrollBar {}
+            width: parent.width
+            height: Math.min(contentHeight, 252)
+            contentHeight: outputColumn.implicitHeight
+            clip: true
 
-            AudioDeviceItem {
-                onActivated: id => AudioService.setDefaultDevice(id)
+            // Row height 28 plus column spacing 4. Brings the active device
+            // into view whenever the list is built or its length changes.
+            function scrollToSelected() {
+                var devices = AudioService.sinks;
+                var selected = 0;
+                for (var i = 0; i < devices.length; i++) {
+                    if (devices[i].isDefault) selected = i;
+                }
+                contentY = Math.max(0, Math.min(selected * 32, contentHeight - height));
+            }
+
+            Component.onCompleted: scrollToSelected()
+            onContentHeightChanged: scrollToSelected()
+
+            Column {
+                id: outputColumn
+                width: parent.width
+                spacing: 4
+
+                Repeater {
+                    model: AudioService.sinks
+
+                    AudioDeviceItem {
+                        onActivated: id => AudioService.setDefaultDevice(id)
+                    }
+                }
             }
         }
     }
@@ -229,9 +266,11 @@ Variants {
 
     // Mic input level meter — shows that the input source is
     // actually capturing audio. Bars stay dark when muted.
-    Item {
+    Rectangle {
         width: parent.width
-        height: 14
+        height: 24
+        radius: 10
+        color: Theme.panelTile
 
         Row {
             anchors.centerIn: parent
@@ -250,7 +289,7 @@ Variants {
                     radius: 1
                     anchors.verticalCenter: parent.verticalCenter
                     color: {
-                        if (!active) return Theme.surfaceSubtle;
+                        if (!active) return Qt.rgba(1, 1, 1, 0.12);
                         if (threshold > 0.8) return Qt.rgba(0.95, 0.3, 0.3, 0.9);
                         if (threshold > 0.55) return Qt.rgba(0.95, 0.85, 0.2, 0.85);
                         return Qt.rgba(0.4, 0.85, 0.4, 0.85);
@@ -264,29 +303,57 @@ Variants {
     // Caption shown when muted, otherwise show "Input"
     Text {
         text: AudioService.micMuted ? "input muted" : "input level"
-        color: Theme.iconDim
-        font.pixelSize: 9
+        color: Theme.textDim
+        font.pixelSize: Theme.fontCaption
         anchors.horizontalCenter: parent.horizontalCenter
     }
 
     Column {
         width: parent.width
-        spacing: 2
+        spacing: 6
         visible: AudioService.sources.length > 0
 
         Text {
             text: "Input"
-            color: Theme.iconDim
-            font.pixelSize: Theme.fontCaption
+            color: Theme.textDim
+            font.pixelSize: Theme.fontLabel
         }
 
-        Repeater {
-            model: AudioService.sources
+        Flickable {
+            id: inputFlick
+            ScrollBar.vertical: ThinScrollBar {}
+            width: parent.width
+            height: Math.min(contentHeight, 252)
+            contentHeight: inputColumn.implicitHeight
+            clip: true
 
-            AudioDeviceItem {
-                onActivated: id => AudioService.setDefaultDevice(id)
+            // Row height 28 plus column spacing 4. Brings the active device
+            // into view whenever the list is built or its length changes.
+            function scrollToSelected() {
+                var devices = AudioService.sources;
+                var selected = 0;
+                for (var i = 0; i < devices.length; i++) {
+                    if (devices[i].isDefault) selected = i;
+                }
+                contentY = Math.max(0, Math.min(selected * 32, contentHeight - height));
+            }
+
+            Component.onCompleted: scrollToSelected()
+            onContentHeightChanged: scrollToSelected()
+
+            Column {
+                id: inputColumn
+                width: parent.width
+                spacing: 4
+
+                Repeater {
+                    model: AudioService.sources
+
+                    AudioDeviceItem {
+                        onActivated: id => AudioService.setDefaultDevice(id)
+                    }
+                }
             }
         }
-    }
     }
 }

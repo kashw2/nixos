@@ -99,8 +99,8 @@ Scope {
                 anchors.centerIn: parent
                 width: 340
                 height: content.implicitHeight + 32
-                radius: 12
-                color: Theme.surfaceBg
+                radius: 18
+                color: Theme.panelBg
                 border.width: 1
                 border.color: Theme.hairline
                 opacity: dialog.shown ? 1 : 0
@@ -195,11 +195,30 @@ Scope {
                             onClicked: dialog.cancel()
                         }
 
-                        ActionButton {
+                        Rectangle {
+                            id: authenticateButton
                             width: 92
-                            label: "Authenticate"
-                            busy: !dialog.flow?.isResponseRequired
-                            onClicked: dialog.submit()
+                            height: 24
+                            radius: 10
+                            color: authHover.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
+                            opacity: dialog.flow?.isResponseRequired ? 1.0 : 0.5
+
+                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "Authenticate"
+                                color: Theme.textOnAccent
+                                font.pixelSize: Theme.fontLabel
+                            }
+
+                            MouseArea {
+                                id: authHover
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: dialog.flow?.isResponseRequired ? Qt.PointingHandCursor : Qt.BusyCursor
+                                onClicked: dialog.submit()
+                            }
                         }
                     }
                 }
