@@ -55,8 +55,9 @@ Column {
             width: parent.width
             height: 40
             radius: 14
-            color: armed ? (danger ? Theme.accentDanger : Theme.accent)
-                 : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+            color: armed ? (danger ? Theme.accentDanger : Theme.accent) : "transparent"
+            border.width: armed ? 0 : 1
+            border.color: hovered ? Theme.controlOutlineHover : Theme.controlOutline
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
 

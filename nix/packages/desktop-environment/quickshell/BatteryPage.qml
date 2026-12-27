@@ -17,12 +17,12 @@ Column {
 
     PageHeader { title: "Battery" }
 
-    // Charge tile: large percentage, status and the read-only charge bar
+    // Charge section: large percentage, status and the read-only charge bar
     Rectangle {
         width: parent.width
         height: chargeColumn.implicitHeight + 24
         radius: 14
-        color: Theme.panelTile
+        color: "transparent"
 
         Column {
             id: chargeColumn
@@ -71,13 +71,15 @@ Column {
         }
     }
 
-    // Power draw tile
+    SectionSeparator { }
+
+    // Power draw section
     Rectangle {
         visible: BatteryService.powerDraw !== ""
         width: parent.width
         height: 40
         radius: 14
-        color: Theme.panelTile
+        color: "transparent"
 
         RowLayout {
             anchors.fill: parent
@@ -99,12 +101,14 @@ Column {
         }
     }
 
-    // Battery health tile
+    SectionSeparator { visible: BatteryService.powerDraw !== "" }
+
+    // Battery health section
     Rectangle {
         width: parent.width
         height: 40
         radius: 14
-        color: Theme.panelTile
+        color: "transparent"
 
         RowLayout {
             anchors.fill: parent
@@ -126,13 +130,15 @@ Column {
         }
     }
 
-    // Charge history tile
+    SectionSeparator { visible: BatteryService.historyCount >= 2 }
+
+    // Charge history section
     Rectangle {
         visible: BatteryService.historyCount >= 2
         width: parent.width
         height: 12 + historyTitle.implicitHeight + 8 + 60 + 12
         radius: 14
-        color: Theme.panelTile
+        color: "transparent"
 
         Text {
             id: historyTitle

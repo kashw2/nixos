@@ -57,8 +57,9 @@ Column {
         width: parent.width
         height: 32
         radius: 10
-        color: page.editingCity ? Theme.accent
-            : hovered ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+        color: page.editingCity ? Theme.accent : "transparent"
+        border.width: page.editingCity ? 0 : 1
+        border.color: hovered ? Theme.controlOutlineHover : Theme.controlOutline
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -108,9 +109,9 @@ Column {
         width: parent.width
         height: 36
         radius: 10
-        color: Theme.panelTile
+        color: "transparent"
         border.width: 1
-        border.color: cityInput.activeFocus ? Theme.accent : "transparent"
+        border.color: cityInput.activeFocus ? Theme.accent : Theme.controlOutline
 
         Row {
             anchors.fill: parent
@@ -155,7 +156,9 @@ Column {
                 width: visible ? 48 : 0
                 height: 24
                 radius: 10
-                color: resetHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+                color: "transparent"
+                border.width: 1
+                border.color: resetHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
                 Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -291,6 +294,8 @@ Column {
         }
     }
 
+    SectionSeparator { visible: WeatherService.hourly.length > 1 }
+
     // Next 24 hours: temperature line with hour ticks.
     Rectangle {
         id: hourlyStrip
@@ -298,7 +303,7 @@ Column {
         width: parent.width
         height: 78
         radius: 14
-        color: Theme.panelTile
+        color: "transparent"
 
         readonly property var hours: WeatherService.hourly
         readonly property real minTemp: {
@@ -376,6 +381,8 @@ Column {
         }
     }
 
+    SectionSeparator { visible: WeatherService.hourly.length > 1 }
+
     // Loading placeholder
     Text {
         visible: page.upcoming.length === 0
@@ -403,7 +410,18 @@ Column {
                 width: (forecastRow.width - forecastRow.spacing * (page.upcoming.length - 1)) / page.upcoming.length
                 height: 145
                 radius: 14
-                color: Theme.panelTile
+                color: "transparent"
+
+                // Vertical hairline between neighbouring days
+                Rectangle {
+                    visible: card.index > 0
+                    anchors.left: parent.left
+                    anchors.leftMargin: -3
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 1
+                    color: Theme.hairline
+                }
 
                 // Day name pinned to the top
                 Text {

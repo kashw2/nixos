@@ -59,12 +59,10 @@ Column {
             Layout.preferredWidth: 96
             Layout.preferredHeight: 96
             radius: 14
-            color: Theme.panelTile
+            color: "transparent"
             border.width: 1
-            border.color: MediaService.mediaAccent
+            border.color: Theme.controlOutline
             clip: true
-
-            Behavior on border.color { ColorAnimation { duration: 320 } }
 
             Image {
                 anchors.fill: parent
@@ -213,7 +211,9 @@ Column {
             radius: 10
             enabled: page.player && page.player.canGoPrevious
             opacity: enabled ? 1.0 : 0.4
-            color: prevHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+            color: "transparent"
+            border.width: 1
+            border.color: prevHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -291,7 +291,9 @@ Column {
             radius: 10
             enabled: page.player && page.player.canGoNext
             opacity: enabled ? 1.0 : 0.4
-            color: nextHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+            color: "transparent"
+            border.width: 1
+            border.color: nextHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -345,9 +347,9 @@ Column {
                     implicitWidth: chipLabel.implicitWidth + 16
                     implicitHeight: 24
                     radius: 10
-                    color: chip.isActive ? Qt.rgba(1, 1, 1, 0.14) : Theme.panelTile
+                    color: "transparent"
                     border.width: 1
-                    border.color: chip.isActive ? MediaService.mediaAccent : "transparent"
+                    border.color: chip.isActive ? MediaService.mediaAccent : Theme.controlOutline
 
                     Text {
                         id: chipLabel
