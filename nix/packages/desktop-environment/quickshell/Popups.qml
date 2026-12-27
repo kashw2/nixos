@@ -4,14 +4,14 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 
-// Which popup is open and on which screen: the bar's popups, the launcher
+// Which popup is open and on which screen: the island's popups, the launcher
 // and the notification shade. Each is only built while open: its Variants
 // uses popupScreens() as its model. One that was just closed or replaced
 // lingers until its fade-out ends and it reports back via popupHidden().
 Singleton {
     id: root
 
-    // Valid activePopup names: "wifi", "bt", "volume", "brightness", "battery", "notif", "notifshade", "sysMon", "overflow", "weather", "media", "power", "applauncher"
+    // Valid activePopup names: "wifi", "bt", "volume", "battery", "notifshade", "sysMon", "quick", "weather", "media", "power", "applauncher"
     // The open popup and its screen. setPopup() replaces both at once, so
     // nothing ever pairs one popup's name with another's screen.
     property var popupState: ({ name: "", screen: null })
@@ -20,7 +20,7 @@ Singleton {
 
     property var lingeringPopups: []
 
-    // The bar's battery button, for its hover tooltip.
+    // The island's battery icon, for its hover tooltip.
     property bool batteryHovered: false
     property var batteryHoveredScreen: null
     property real batteryIconX: 0

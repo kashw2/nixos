@@ -33,7 +33,7 @@
       isServer = false;
 
       fonts.packages = [
-        # Plain family name used by kitty, hyprlock and the bar; the Nerd
+        # Plain family name used by kitty, hyprlock and the island; the Nerd
         # Font variant is named "JetBrainsMono Nerd Font".
         pkgs.jetbrains-mono
         pkgs.nerd-fonts.jetbrains-mono

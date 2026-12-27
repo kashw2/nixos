@@ -11,7 +11,7 @@ VectorIcon {
     iconSize: 24
     designSize: 14
     // Only precipitation moves; calmer weather draws a still frame, so the
-    // bar's always-visible icon doesn't repaint 20 times a second.
+    // island's always-visible icon doesn't repaint 20 times a second.
     animated: iconType === "rain" || iconType === "snow" || iconType === "thunder"
     repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
 

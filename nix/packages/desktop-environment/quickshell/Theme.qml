@@ -2,7 +2,6 @@ pragma Singleton
 import QtQuick
 
 QtObject {
-    readonly property color barBg:           Qt.rgba(0, 0, 0, 0.45)
     readonly property color buttonHover:     Qt.rgba(0, 0, 0, 0.35)
 
     readonly property color surfaceBg:       Qt.rgba(0, 0, 0, 0.45)
@@ -15,8 +14,6 @@ QtObject {
     readonly property color textDim:       Qt.rgba(1, 1, 1, 0.70)
     readonly property color iconPrimary:   "#ffffff"
     readonly property color iconDim:       Qt.rgba(1, 1, 1, 0.40)
-
-    readonly property color workspaceHover:  Qt.rgba(0, 0, 0, 0.35)
 
     property color accent:                 "#89b4fa"
     Behavior on accent { ColorAnimation { duration: 260; easing.type: Easing.OutCubic } }

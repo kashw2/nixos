@@ -8,7 +8,7 @@ import "."
 
 Variants {
     id: root
-    // Built only while open, like the bar's popups (see Popups.popupScreens()).
+    // Built only while open, like the island's popups (see Popups.popupScreens()).
     model: Popups.popupScreens("applauncher")
 
     PanelWindow {

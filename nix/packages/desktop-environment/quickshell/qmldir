@@ -24,7 +24,6 @@ BellOffIcon 1.0 BellOffIcon.qml
 BluetoothIcon 1.0 BluetoothIcon.qml
 BluetoothPopup 1.0 BluetoothPopup.qml
 BrightnessIcon 1.0 BrightnessIcon.qml
-BrightnessPopup 1.0 BrightnessPopup.qml
 EthernetIcon 1.0 EthernetIcon.qml
 HeaderWithToggle 1.0 HeaderWithToggle.qml
 ActionButton 1.0 ActionButton.qml
@@ -38,17 +37,13 @@ MicIcon 1.0 MicIcon.qml
 MoonIcon 1.0 MoonIcon.qml
 MediaPlayerPopup 1.0 MediaPlayerPopup.qml
 NotificationActions 1.0 NotificationActions.qml
-NotificationCenter 1.0 NotificationCenter.qml
 NotificationItem 1.0 NotificationItem.qml
 NotificationShade 1.0 NotificationShade.qml
 SectionSeparator 1.0 SectionSeparator.qml
 Slider 1.0 Slider.qml
-SysMonIcon 1.0 SysMonIcon.qml
 SystemMonitorPopup 1.0 SystemMonitorPopup.qml
-NotchNotification 1.0 NotchNotification.qml
 ResultIcon 1.0 ResultIcon.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
-TrayOverflowPopup 1.0 TrayOverflowPopup.qml
 VolumeIcon 1.0 VolumeIcon.qml
 VolumePopup 1.0 VolumePopup.qml
 WeatherIcon 1.0 WeatherIcon.qml
