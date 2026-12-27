@@ -22,17 +22,7 @@ ShellRoot {
     // and setting Theme.accent.
     readonly property list<QtObject> startedServices: [NotificationService, LauncherService, AccentService]
 
-    property bool idleInhibited: false
     property bool nightLight: false
-
-    Process {
-        id: idleInhibitor
-        command: ["systemd-inhibit", "--what=idle:sleep", "--who=quickshell",
-            "--why=Manually inhibited from the quick panel", "--mode=block",
-            "cat"]
-        stdinEnabled: true
-        running: shell.idleInhibited
-    }
 
     Process {
         id: nightLightProcess

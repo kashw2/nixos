@@ -54,7 +54,6 @@ WifiPopup 1.0 WifiPopup.qml
 WorkspaceDots 1.0 WorkspaceDots.qml
 AlbumArtColor 1.0 AlbumArtColor.qml
 WeatherBackdrop 1.0 WeatherBackdrop.qml
-IdleIcon 1.0 IdleIcon.qml
 PowerIcon 1.0 PowerIcon.qml
 PowerPopup 1.0 PowerPopup.qml
 QuickPanel 1.0 QuickPanel.qml
