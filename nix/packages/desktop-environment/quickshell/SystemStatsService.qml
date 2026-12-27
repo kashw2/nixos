@@ -22,6 +22,8 @@ Singleton {
     property int ramHistoryCount: 0
 
     property int cpuTemp: 0
+    property var tempHistory: []
+    property int tempHistoryCount: 0
 
     property string diskUsed: ""
     property string diskTotal: ""
@@ -73,6 +75,10 @@ Singleton {
             root.cpuHistoryCount = root.cpuHistory.length;
             root.ramHistory = root.pushHistory(root.ramHistory, root.ramPercent, 60);
             root.ramHistoryCount = root.ramHistory.length;
+            if (root.cpuTemp > 0) {
+                root.tempHistory = root.pushHistory(root.tempHistory, root.cpuTemp, 60);
+                root.tempHistoryCount = root.tempHistory.length;
+            }
         }
     }
 

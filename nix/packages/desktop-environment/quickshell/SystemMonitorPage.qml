@@ -1,259 +1,331 @@
 import QtQuick
-import QtQuick.Layouts
 import "."
 
-// The quick panel's System monitor page: CPU, memory, temperature, disk
-// and network, each in its own tile with its recent history.
+// The quick panel's System monitor page: an instrument list of CPU, memory,
+// temperature, disk and network. Each row is a glyph, a name with its detail,
+// a small trend and the current value, with hairlines between rows.
 Column {
     id: page
 
     required property var screen
 
     width: parent ? parent.width : 0
-    spacing: 8
+    spacing: 0
     focus: true
 
     Keys.onEscapePressed: Popups.showQuickPage("main")
 
     PageHeader { title: "System monitor" }
 
-    Rectangle {
-        width: parent.width
-        height: cpuColumn.implicitHeight + 24
-        radius: 14
-        color: Theme.panelTile
-
-        Column {
-            id: cpuColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
-            spacing: 8
-
-            RowLayout {
-                width: parent.width
-                Text {
-                    text: "CPU"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.fontLabel
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: SystemStatsService.cpuPercent + "%"
-                    color: Theme.text
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 6
-                radius: 3
-                color: Qt.rgba(1, 1, 1, 0.12)
-
-                Rectangle {
-                    width: parent.width * SystemStatsService.cpuPercent / 100
-                    height: parent.height
-                    radius: 3
-                    color: SystemStatsService.cpuPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                         : SystemStatsService.cpuPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
-                         : Qt.rgba(0.4, 0.8, 0.4, 0.7)
-                    Behavior on width { NumberAnimation { duration: 300 } }
-                }
-            }
-
-            HistoryGraph {
-                visible: SystemStatsService.cpuHistoryCount >= 2
-                width: parent.width
-                height: 40
-                history: SystemStatsService.cpuHistory
-                lineColor: Theme.graphCpu
-            }
-        }
+    Item {
+        width: 1
+        height: 8
     }
 
-    Rectangle {
+    Item {
         width: parent.width
-        height: ramColumn.implicitHeight + 24
-        radius: 14
-        color: Theme.panelTile
+        height: 60
+
+        Text {
+            x: 0
+            width: 32
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: "\uf4bc"
+            color: Theme.textDim
+            font.family: "JetBrainsMono Nerd Font Propo"
+            font.pixelSize: 16
+        }
 
         Column {
-            id: ramColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
-            spacing: 8
-
-            RowLayout {
-                width: parent.width
-                Text {
-                    text: "Memory"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.fontLabel
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: SystemStatsService.ramUsedGb + " / " + SystemStatsService.ramTotalGb + " GB (" + SystemStatsService.ramPercent + "%)"
-                    color: Theme.text
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                }
-            }
-
-            Rectangle {
-                width: parent.width
-                height: 6
-                radius: 3
-                color: Qt.rgba(1, 1, 1, 0.12)
-
-                Rectangle {
-                    width: parent.width * SystemStatsService.ramPercent / 100
-                    height: parent.height
-                    radius: 3
-                    color: SystemStatsService.ramPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                         : SystemStatsService.ramPercent > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
-                         : Qt.rgba(0.3, 0.6, 0.9, 0.7)
-                    Behavior on width { NumberAnimation { duration: 300 } }
-                }
-            }
-
-            HistoryGraph {
-                visible: SystemStatsService.ramHistoryCount >= 2
-                width: parent.width
-                height: 40
-                history: SystemStatsService.ramHistory
-                lineColor: Theme.graphRam
-            }
-        }
-    }
-
-    Rectangle {
-        width: parent.width
-        height: tempRow.implicitHeight + 24
-        radius: 14
-        color: Theme.panelTile
-
-        RowLayout {
-            id: tempRow
-            x: 12
-            y: 12
-            width: parent.width - 24
+            x: 44
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
             Text {
-                text: "CPU Temperature"
+                text: "CPU"
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
+            }
+            Text {
+                text: "peak " + Math.round(Math.max.apply(null, SystemStatsService.cpuHistory.concat([SystemStatsService.cpuPercent]))) + "% · 5 min"
                 color: Theme.textDim
-                font.pixelSize: Theme.fontLabel
-                Layout.fillWidth: true
+                font.pixelSize: Theme.fontCaption
+            }
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: Math.round(SystemStatsService.cpuPercent) + "%"
+            color: Theme.text
+            font.pixelSize: 20
+            font.bold: true
+        }
+        HistoryGraph {
+            x: parent.width - 80 - width
+            anchors.verticalCenter: parent.verticalCenter
+            width: 96
+            height: 28
+            visible: SystemStatsService.cpuHistoryCount >= 2
+            history: SystemStatsService.cpuHistory
+            minValue: 0
+            maxValue: 100
+            showGrid: false
+            fillArea: false
+            lineWidth: 1.5
+            lineColor: Theme.accent
+            maxPoints: 60
+        }
+    }
+
+    SectionSeparator { }
+
+    Item {
+        width: parent.width
+        height: 60
+
+        Text {
+            x: 0
+            width: 32
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: "\uefc5"
+            color: Theme.textDim
+            font.family: "JetBrainsMono Nerd Font Propo"
+            font.pixelSize: 16
+        }
+
+        Column {
+            x: 44
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+
+            Text {
+                text: "Memory"
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
             }
             Text {
-                text: SystemStatsService.cpuTemp + "\u00b0C"
-                color: SystemStatsService.cpuTemp > 85 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                     : SystemStatsService.cpuTemp > 70 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
-                     : Theme.text
-                font.pixelSize: Theme.fontLabel
-                font.bold: true
+                text: SystemStatsService.ramUsedGb.toFixed(1) + " / " + SystemStatsService.ramTotalGb.toFixed(1) + " GB"
+                color: Theme.textDim
+                font.pixelSize: Theme.fontCaption
             }
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: Math.round(SystemStatsService.ramPercent) + "%"
+            color: Theme.text
+            font.pixelSize: 20
+            font.bold: true
+        }
+        HistoryGraph {
+            x: parent.width - 80 - width
+            anchors.verticalCenter: parent.verticalCenter
+            width: 96
+            height: 28
+            visible: SystemStatsService.ramHistoryCount >= 2
+            history: SystemStatsService.ramHistory
+            minValue: 0
+            maxValue: 100
+            showGrid: false
+            fillArea: false
+            lineWidth: 1.5
+            lineColor: Theme.accent
+            maxPoints: 60
         }
     }
 
-    Rectangle {
+    SectionSeparator { }
+
+    Item {
         width: parent.width
-        height: diskColumn.implicitHeight + 24
-        radius: 14
-        color: Theme.panelTile
+        height: 60
+
+        Text {
+            x: 0
+            width: 32
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: "\u{f050f}"
+            color: Theme.textDim
+            font.family: "JetBrainsMono Nerd Font Propo"
+            font.pixelSize: 16
+        }
 
         Column {
-            id: diskColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
-            spacing: 8
+            x: 44
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
-            RowLayout {
-                width: parent.width
-                Text {
-                    text: "Disk (/)"
-                    color: Theme.textDim
-                    font.pixelSize: Theme.fontLabel
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: SystemStatsService.diskUsed + " / " + SystemStatsService.diskTotal + " (" + SystemStatsService.diskPercent + "%)"
-                    color: Theme.text
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                }
+            Text {
+                text: "Temperature"
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
             }
+            Text {
+                text: SystemStatsService.cpuTemp === 0 ? "no sensor" : "max " + Math.max.apply(null, SystemStatsService.tempHistory.concat([SystemStatsService.cpuTemp])) + "°C · 5 min"
+                color: Theme.textDim
+                font.pixelSize: Theme.fontCaption
+            }
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: SystemStatsService.cpuTemp === 0 ? "—" : SystemStatsService.cpuTemp + "°"
+            color: SystemStatsService.cpuTemp >= 90 ? Theme.accentDanger
+                 : SystemStatsService.cpuTemp >= 80 ? "#e0a040"
+                 : Theme.text
+            font.pixelSize: 20
+            font.bold: true
+        }
+        HistoryGraph {
+            x: parent.width - 80 - width
+            anchors.verticalCenter: parent.verticalCenter
+            width: 96
+            height: 28
+            visible: SystemStatsService.cpuTemp > 0 && SystemStatsService.tempHistoryCount >= 2
+            history: SystemStatsService.tempHistory
+            minValue: 30
+            maxValue: 100
+            showGrid: false
+            fillArea: false
+            lineWidth: 1.5
+            lineColor: Theme.accent
+            maxPoints: 60
+        }
+    }
+
+    SectionSeparator { }
+
+    Item {
+        width: parent.width
+        height: 60
+
+        Text {
+            x: 0
+            width: 32
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: "\u{f02ca}"
+            color: Theme.textDim
+            font.family: "JetBrainsMono Nerd Font Propo"
+            font.pixelSize: 16
+        }
+
+        Column {
+            x: 44
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+
+            Text {
+                text: "Disk /"
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
+            }
+            Text {
+                text: SystemStatsService.diskUsed + " / " + SystemStatsService.diskTotal
+                color: Theme.textDim
+                font.pixelSize: Theme.fontCaption
+            }
+        }
+
+        Text {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            text: SystemStatsService.diskPercent + "%"
+            color: Theme.text
+            font.pixelSize: 20
+            font.bold: true
+        }
+        Rectangle {
+            x: parent.width - 80 - width
+            anchors.verticalCenter: parent.verticalCenter
+            width: 96
+            height: 6
+            radius: 3
+            color: Qt.rgba(1, 1, 1, 0.12)
 
             Rectangle {
-                width: parent.width
-                height: 6
+                width: parent.width * SystemStatsService.diskPercent / 100
+                height: parent.height
                 radius: 3
-                color: Qt.rgba(1, 1, 1, 0.12)
-
-                Rectangle {
-                    width: parent.width * SystemStatsService.diskPercent / 100
-                    height: parent.height
-                    radius: 3
-                    color: SystemStatsService.diskPercent > 90 ? Qt.rgba(0.9, 0.2, 0.2, 0.9)
-                         : SystemStatsService.diskPercent > 80 ? Qt.rgba(0.95, 0.5, 0.15, 0.85)
-                         : Qt.rgba(0.6, 0.5, 0.8, 0.7)
-                    Behavior on width { NumberAnimation { duration: 300 } }
-                }
+                color: Theme.accent
             }
         }
     }
 
-    Rectangle {
+    SectionSeparator { }
+
+    Item {
         width: parent.width
-        height: netColumn.implicitHeight + 24
-        radius: 14
-        color: Theme.panelTile
+        height: 60
+
+        Text {
+            x: 0
+            width: 32
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: "\u{f04e1}"
+            color: Theme.textDim
+            font.family: "JetBrainsMono Nerd Font Propo"
+            font.pixelSize: 16
+        }
 
         Column {
-            id: netColumn
-            x: 12
-            y: 12
-            width: parent.width - 24
-            spacing: 8
+            x: 44
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
 
             Text {
                 text: "Network"
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
+            }
+            Text {
+                text: "↑ " + SystemStatsService.formatBytesPerSec(SystemStatsService.netTxRate)
                 color: Theme.textDim
-                font.pixelSize: Theme.fontLabel
+                font.pixelSize: Theme.fontCaption
             }
+        }
 
-            RowLayout {
-                width: parent.width
-                spacing: 8
-                Text {
-                    text: "\u2193 " + SystemStatsService.formatBytesPerSec(SystemStatsService.netRxRate)
-                    color: Qt.rgba(0.4, 0.8, 0.4, 1.0)
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: "\u2191 " + SystemStatsService.formatBytesPerSec(SystemStatsService.netTxRate)
-                    color: Qt.rgba(0.95, 0.6, 0.3, 1.0)
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                    horizontalAlignment: Text.AlignRight
-                }
-            }
+        Column {
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
 
-            HistoryGraph {
-                visible: SystemStatsService.netHistoryCount >= 2
-                width: parent.width
-                height: 40
-                history: SystemStatsService.netRxHistory
-                secondaryHistory: SystemStatsService.netTxHistory
-                maxValue: SystemStatsService.netRxPeak
-                lineColor: Qt.rgba(0.4, 0.8, 0.4, 0.9)
-                secondaryColor: Qt.rgba(0.95, 0.6, 0.3, 0.9)
+            Text {
+                anchors.right: parent.right
+                text: SystemStatsService.formatBytesPerSec(SystemStatsService.netRxRate).split(" ")[0]
+                color: Theme.text
+                font.pixelSize: 20
+                font.bold: true
             }
+            Text {
+                anchors.right: parent.right
+                text: SystemStatsService.formatBytesPerSec(SystemStatsService.netRxRate).split(" ")[1] + " ↓"
+                color: Theme.textDim
+                font.pixelSize: 10
+            }
+        }
+        HistoryGraph {
+            x: parent.width - 80 - width
+            anchors.verticalCenter: parent.verticalCenter
+            width: 96
+            height: 28
+            visible: SystemStatsService.netHistoryCount >= 2
+            history: SystemStatsService.netRxHistory
+            secondaryHistory: SystemStatsService.netTxHistory
+            secondaryColor: Qt.rgba(1, 1, 1, 0.6)
+            maxValue: Math.max(1, Math.max.apply(null, SystemStatsService.netRxHistory), Math.max.apply(null, SystemStatsService.netTxHistory))
+            showGrid: false
+            fillArea: false
+            lineWidth: 1.5
+            lineColor: Theme.accent
+            maxPoints: 60
         }
     }
 }
