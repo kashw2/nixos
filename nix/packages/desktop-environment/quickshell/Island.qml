@@ -260,7 +260,9 @@ Variants {
                             width: 22
                             height: 22
                             radius: 5
-                            color: Theme.panelTile
+                            color: "transparent"
+                            border.width: 1
+                            border.color: Theme.controlOutline
 
                             Image {
                                 anchors.fill: parent
@@ -360,8 +362,8 @@ Variants {
                     width: 180
                     height: 4
                     radius: 2
-                    // Brighter than the panel's tile colour, which is
-                    // nearly invisible on the black capsule.
+                    // Faint white track: anything darker is nearly invisible
+                    // on the black capsule.
                     color: Qt.rgba(1, 1, 1, 0.20)
 
                     Rectangle {

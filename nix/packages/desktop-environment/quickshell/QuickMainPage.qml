@@ -157,18 +157,23 @@ Column {
         }
 
         Rectangle {
+            id: powerButton
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             radius: 16
-            color: Theme.panelTile
+            color: "transparent"
+            border.width: 1
+            border.color: powerHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
             PowerIcon {
                 anchors.centerIn: parent
             }
 
             MouseArea {
+                id: powerHover
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Popups.showQuickPage("power")
             }
@@ -292,10 +297,15 @@ Column {
         width: parent.width
         spacing: 12
 
-        Item {
+        Rectangle {
+            id: muteButton
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
+            Layout.preferredWidth: 28
+            Layout.preferredHeight: 28
+            radius: 14
+            color: "transparent"
+            border.width: 1
+            border.color: muteHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
             VolumeIcon {
                 anchors.centerIn: parent
@@ -304,7 +314,9 @@ Column {
             }
 
             MouseArea {
+                id: muteHover
                 anchors.fill: parent
+                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: AudioService.toggleVolumeMute()
             }
@@ -313,7 +325,6 @@ Column {
         Slider {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            color: Theme.panelTile
             value: AudioService.volumePercent
             dimmed: AudioService.volumeMuted
             onMoved: v => AudioService.setVolume(v)
@@ -337,8 +348,8 @@ Column {
 
         Item {
             Layout.alignment: Qt.AlignVCenter
-            Layout.preferredWidth: 20
-            Layout.preferredHeight: 20
+            Layout.preferredWidth: 28
+            Layout.preferredHeight: 28
 
             BrightnessIcon {
                 anchors.centerIn: parent
@@ -349,7 +360,6 @@ Column {
         Slider {
             Layout.fillWidth: true
             Layout.alignment: Qt.AlignVCenter
-            color: Theme.panelTile
             value: BrightnessService.brightnessPercent
             onMoved: v => BrightnessService.setBrightness(Math.max(1, v))
         }
@@ -500,9 +510,11 @@ Column {
             Layout.preferredWidth: clearText.implicitWidth + 12
             Layout.preferredHeight: 20
             radius: 4
-            color: clearHover.containsMouse ? Theme.panelTile : "transparent"
+            color: "transparent"
+            border.width: 1
+            border.color: clearHover.containsMouse ? Theme.controlOutline : "transparent"
 
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
+            Behavior on border.color { ColorAnimation { duration: Theme.animFast } }
 
             Text {
                 id: clearText
@@ -554,6 +566,8 @@ Column {
 
                 NotificationItem {
                     width: notifList.width
+                    divider: index < NotificationService.notifHistory.length - 1
+                    dividerGap: notifList.spacing / 2
                     onDismissed: NotificationService.dismissNotification(index)
                 }
             }
