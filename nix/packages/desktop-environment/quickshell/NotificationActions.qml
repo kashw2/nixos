@@ -9,6 +9,9 @@ Flow {
 
     // The live Notification, or null once it has closed.
     property var notification: null
+    // Passed to each ActionButton's baseColor and hoverColor.
+    property color buttonColor: Theme.surfaceBg
+    property color buttonHoverColor: Theme.surfaceActive
 
     // Sent after an action runs. Invoking already dismisses a non-resident
     // notification, so there's nothing left to close.
@@ -55,6 +58,8 @@ Flow {
 
             width: Math.max(56, Math.min(root.width, metrics.advanceWidth + 16))
             label: metrics.elidedText
+            baseColor: root.buttonColor
+            hoverColor: root.buttonHoverColor
             onClicked: root.invoke(modelData)
         }
     }

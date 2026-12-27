@@ -60,6 +60,8 @@ WeatherBackdrop 1.0 WeatherBackdrop.qml
 IdleIcon 1.0 IdleIcon.qml
 PowerIcon 1.0 PowerIcon.qml
 PowerPopup 1.0 PowerPopup.qml
+QuickPanel 1.0 QuickPanel.qml
+QuickTile 1.0 QuickTile.qml
 ThinScrollBar 1.0 ThinScrollBar.qml
 AuthDialog 1.0 AuthDialog.qml
 AnimClockUser 1.0 AnimClockUser.qml

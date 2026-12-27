@@ -8,12 +8,19 @@ Rectangle {
     required property var modelData
     required property int index
     property bool hovered: false
+    // The card and action-button fills, plain and under the pointer. The
+    // defaults suit the notification shade; the quick panel passes lighter
+    // ones that show on its near-black card.
+    property color cardColor: Theme.surfaceSubtle
+    property color cardHoverColor: Theme.surfaceStrong
+    property color buttonColor: Theme.surfaceBg
+    property color buttonHoverColor: Theme.surfaceActive
 
     signal dismissed()
 
     implicitHeight: itemContent.implicitHeight + 16
     radius: 8
-    color: hovered ? Theme.surfaceStrong : Theme.surfaceSubtle
+    color: root.hovered ? root.cardHoverColor : root.cardColor
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -101,6 +108,8 @@ Rectangle {
                 width: parent.width
                 topPadding: 2
                 notification: root.modelData.notification || null
+                buttonColor: root.buttonColor
+                buttonHoverColor: root.buttonHoverColor
             }
         }
     }
