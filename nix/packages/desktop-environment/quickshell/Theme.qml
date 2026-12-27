@@ -23,7 +23,6 @@ QtObject {
     readonly property color islandBg:      "#000000"
     readonly property color panelBg:       Qt.rgba(0, 0, 0, 0.88)
     readonly property color textOnAccent:  "#1a1712"
-    readonly property color panelTile:     Qt.rgba(1, 1, 1, 0.08)
 
     readonly property color hairline:      Qt.rgba(1, 1, 1, 0.10)
     readonly property color controlOutline: Qt.rgba(1, 1, 1, 0.20)
