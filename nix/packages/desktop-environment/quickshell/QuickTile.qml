@@ -21,7 +21,9 @@ Rectangle {
     implicitWidth: 200
     implicitHeight: 52
     radius: 14
-    color: tile.active ? Theme.accent : Theme.panelTile
+    color: tile.active ? Theme.accent : "transparent"
+    border.width: tile.active ? 0 : 1
+    border.color: bodyArea.containsMouse || detailsArea.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
     opacity: tile.enabled ? 1 : 0.5
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
@@ -63,6 +65,8 @@ Rectangle {
 
     // The tile body, left of the `›` when there is one.
     MouseArea {
+        id: bodyArea
+        hoverEnabled: true
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
@@ -78,6 +82,7 @@ Rectangle {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 24
+        hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: tile.detailsClicked()
 

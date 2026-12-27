@@ -5,16 +5,27 @@ Rectangle {
     id: root
 
     required property var modelData
+    // Draws a hairline in the middle of the caller's 4 px list spacing.
+    property bool divider: false
     signal activated(string deviceId)
 
     width: parent.width
     height: 28
     radius: 14
-    color: modelData.isDefault ? Theme.accent
-         : hoverArea.containsMouse ? Qt.rgba(1, 1, 1, 0.14)
-         : Theme.panelTile
+    color: modelData.isDefault ? Theme.accent : "transparent"
+    border.width: !modelData.isDefault && hoverArea.containsMouse ? 1 : 0
+    border.color: Theme.controlOutline
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+    Rectangle {
+        visible: root.divider
+        x: 0
+        y: root.height + 1
+        width: root.width
+        height: 1
+        color: Theme.hairline
+    }
 
     Row {
         anchors.fill: parent

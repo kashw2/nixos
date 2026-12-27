@@ -15,7 +15,9 @@ Rectangle {
 
     height: 6
     radius: 3
-    color: Theme.panelTile
+    color: "transparent"
+    border.width: 1
+    border.color: Theme.controlOutline
 
     Rectangle {
         width: parent.width * root.fraction

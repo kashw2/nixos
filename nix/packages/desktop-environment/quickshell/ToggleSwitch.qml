@@ -12,7 +12,7 @@ Rectangle {
     property int knobSize: 16
     property int knobPadding: 2
     property color activeColor: Theme.accent
-    property color inactiveColor: Theme.panelTile
+    property color inactiveColor: "transparent"
 
     implicitWidth: trackWidth
     implicitHeight: trackHeight
@@ -20,6 +20,8 @@ Rectangle {
     height: trackHeight
     radius: trackHeight / 2
     color: active ? activeColor : inactiveColor
+    border.width: root.active ? 0 : 1
+    border.color: Theme.controlOutline
 
     Behavior on color { ColorAnimation { duration: 200 } }
 

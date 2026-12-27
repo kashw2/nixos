@@ -20,9 +20,9 @@ Item {
         width: 28
         height: 28
         radius: 10
-        color: backHover.containsMouse ? Theme.panelTile : "transparent"
-
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        color: "transparent"
+        border.width: backHover.containsMouse ? 1 : 0
+        border.color: Theme.controlOutline
 
         Text {
             anchors.centerIn: parent

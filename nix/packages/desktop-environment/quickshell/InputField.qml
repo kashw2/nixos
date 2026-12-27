@@ -14,9 +14,9 @@ Rectangle {
 
     height: 24
     radius: 10
-    color: Theme.panelTile
-    border.width: input.activeFocus ? 1 : 0
-    border.color: Theme.accent
+    color: "transparent"
+    border.width: 1
+    border.color: input.activeFocus ? Theme.accent : Theme.controlOutline
 
     TextInput {
         id: input

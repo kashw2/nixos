@@ -26,6 +26,8 @@ QtObject {
     readonly property color panelTile:     Qt.rgba(1, 1, 1, 0.08)
 
     readonly property color hairline:      Qt.rgba(1, 1, 1, 0.10)
+    readonly property color controlOutline: Qt.rgba(1, 1, 1, 0.20)
+    readonly property color controlOutlineHover: Qt.rgba(1, 1, 1, 0.40)
     readonly property color hairlineTop:   Qt.rgba(1, 1, 1, 0.22)
 
     readonly property color accentDanger:  "#e04040"

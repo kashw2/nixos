@@ -9,18 +9,33 @@ Rectangle {
     required property int index
     property bool hovered: false
     // The card and action-button fills, plain and under the pointer.
-    property color cardColor: Theme.panelTile
-    property color cardHoverColor: Qt.rgba(1, 1, 1, 0.14)
-    property color buttonColor: Theme.panelTile
-    property color buttonHoverColor: Qt.rgba(1, 1, 1, 0.14)
+    property color cardColor: "transparent"
+    property color cardHoverColor: "transparent"
+    property color buttonColor: "transparent"
+    property color buttonHoverColor: "transparent"
+    // Draws a hairline dividerGap below the card. A caller sets dividerGap
+    // to half its own list spacing.
+    property bool divider: false
+    property int dividerGap: 4
 
     signal dismissed()
 
     implicitHeight: itemContent.implicitHeight + 16
     radius: 8
     color: root.hovered ? root.cardHoverColor : root.cardColor
+    border.width: root.hovered ? 1 : 0
+    border.color: Theme.controlOutline
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+    Rectangle {
+        visible: root.divider
+        x: 0
+        y: root.height + root.dividerGap
+        width: root.width
+        height: 1
+        color: Theme.hairline
+    }
 
     RowLayout {
         id: itemContent
@@ -60,7 +75,9 @@ Rectangle {
                     width: 16
                     height: 16
                     radius: 8
-                    color: dismissHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+                    color: "transparent"
+                    border.width: dismissHover.containsMouse ? 1 : 0
+                    border.color: Theme.controlOutline
 
                     Text {
                         anchors.centerIn: parent

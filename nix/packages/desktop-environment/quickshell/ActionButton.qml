@@ -6,10 +6,11 @@ Rectangle {
 
     property string label: ""
     property bool busy: false
-    // The fill, and the fill under the pointer. The defaults are the quick
-    // panel tile look.
-    property color baseColor: Theme.panelTile
-    property color hoverColor: Qt.rgba(1, 1, 1, 0.14)
+    // The fill, and the fill under the pointer. The defaults are outline only.
+    property color baseColor: "transparent"
+    property color hoverColor: "transparent"
+    // A caller that passes an accent or danger baseColor sets outlined: false.
+    property bool outlined: true
 
     signal clicked()
 
@@ -17,6 +18,8 @@ Rectangle {
     height: 24
     radius: 10
     color: hover.containsMouse ? root.hoverColor : root.baseColor
+    border.width: root.outlined ? 1 : 0
+    border.color: hover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
     opacity: root.busy ? 0.5 : 1.0
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
