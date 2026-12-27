@@ -23,8 +23,6 @@ Variants {
         popupName: "weather"
         popupWidth: 560
 
-        followAnchor: false
-        margins.left: popup.screen ? Math.max(8, (popup.screen.width - popup.popupWidth) / 2) : 8
 
         backgroundColor: root.backdropFor(WeatherService.iconType)
 

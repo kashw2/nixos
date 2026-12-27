@@ -9,13 +9,10 @@ PanelWindow {
     required property var modelData
 
     property int popupWidth: 280
-    property int marginTop: 41
-    property int marginRight: 8
-    property bool followAnchor: true
+    property int marginTop: 44
+    property int cardRadius: 12
 
-    readonly property real anchorCentre: Popups.popupAnchorX + Popups.popupAnchorWidth / 2
     readonly property real screenWidth: modelData ? modelData.width : 0
-    readonly property real anchoredLeft: Math.max(8, Math.min(root.anchorCentre - root.popupWidth / 2, root.screenWidth - root.popupWidth - 8))
     property int padding: 12
     property int spacing: 8
     property real maxImplicitHeight: -1
@@ -62,7 +59,8 @@ PanelWindow {
     }
     margins {
         top: root.marginTop
-        left: root.anchoredLeft
+        // Centred under the island at the top of the screen.
+        left: Math.max(8, (root.screenWidth - root.popupWidth) / 2)
     }
     implicitWidth: root.popupWidth
     implicitHeight: {
@@ -80,7 +78,7 @@ PanelWindow {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 12
+        radius: root.cardRadius
         color: root.backgroundColor
         border.width: 1
         border.color: root.borderColor
@@ -113,15 +111,12 @@ PanelWindow {
 
         Rectangle {
             id: anchorMark
-            visible: root.followAnchor && Popups.popupAnchorWidth > 0
             y: 0
             width: 28
             height: 2
             radius: 1
             color: Theme.accent
-            x: Math.max(8, Math.min(root.anchorCentre - root.anchoredLeft - width / 2, card.width - width - 8))
-
-            Behavior on x { NumberAnimation { duration: Theme.animPopup; easing.type: Easing.OutCubic } }
+            x: card.width / 2 - width / 2
         }
 
         Column {

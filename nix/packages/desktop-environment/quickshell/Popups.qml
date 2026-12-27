@@ -20,11 +20,6 @@ Singleton {
 
     property var lingeringPopups: []
 
-    // Where the bar button that opened the popup sits, for the popup to
-    // line up under it.
-    property real popupAnchorX: 0
-    property real popupAnchorWidth: 0
-
     // The bar's battery button, for its hover tooltip.
     property bool batteryHovered: false
     property var batteryHoveredScreen: null
@@ -83,13 +78,6 @@ Singleton {
             }
         }
         return screens.length > 0 ? screens[0] : null;
-    }
-
-    function togglePopupFrom(item, name, screen) {
-        var pos = item.mapToItem(null, 0, 0);
-        root.popupAnchorX = pos.x;
-        root.popupAnchorWidth = item.width;
-        root.togglePopup(name, screen);
     }
 
     function togglePopup(name, screen) {

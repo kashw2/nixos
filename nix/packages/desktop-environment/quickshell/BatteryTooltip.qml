@@ -19,7 +19,7 @@ Variants {
             left: true
         }
         margins {
-            top: 39
+            top: 38
             left: Popups.batteryIconX + Popups.batteryIconWidth / 2 - (batteryTooltipText.implicitWidth + 16) / 2
         }
         implicitWidth: batteryTooltipText.implicitWidth + 16
