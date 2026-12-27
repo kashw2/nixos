@@ -454,13 +454,12 @@
             nixcord = {
               # Only enable if discord is installed for this user, that way servers aren't getting it
               enable = !config.isServer;
-              discord = {
-                equicord = {
-                  enable = true;
-                  package = inputs.nixcord.packages.${pkgs.stdenv.hostPlatform.system}.equicord;
-                };
+              discord.electron = {
+                enable = true;
+                clientMod = "equicord";
                 openASAR.enable = false;
               };
+              equicord.package = inputs.nixcord.packages.${pkgs.stdenv.hostPlatform.system}.equicord;
               config = {
                 plugins = {
                   alwaysAnimate.enable = true;
