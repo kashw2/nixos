@@ -11,6 +11,7 @@ import "."
 Singleton {
     id: root
 
+    property bool doNotDisturb: false
     property bool toastVisible: false
     // The history entry the toast shows.
     property var toastNotification: null
@@ -93,7 +94,8 @@ Singleton {
             root.toastNotification = release(root.toastNotification);
     }
 
-    function showToast(entry) {
+    function showToast(entry, ignoreDoNotDisturb) {
+        if (root.doNotDisturb && !ignoreDoNotDisturb) return;
         root.toastNotification = entry;
         root.toastVisible = true;
         root.toastSeq++;
@@ -107,7 +109,7 @@ Singleton {
             : threshold <= 10
                 ? "Battery very low. Connect a charger soon."
                 : "Battery low. Consider plugging in.";
-        showToast(addNotification("Battery", summary, body, "battery-low", ""));
+        showToast(addNotification("Battery", summary, body, "battery-low", ""), true);
     }
 
     Connections {
@@ -130,7 +132,7 @@ Singleton {
             var entry = root.addNotification(notification.appName, notification.summary,
                 notification.body, notification.appIcon, notification.image, notification);
             // Ones carried over a config reload were already shown.
-            if (!notification.lastGeneration) root.showToast(entry);
+            if (!notification.lastGeneration) root.showToast(entry, false);
         }
     }
 

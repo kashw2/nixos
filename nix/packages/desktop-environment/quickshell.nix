@@ -11,6 +11,8 @@ let
       pkgs.chroma
       pkgs.wl-clipboard
       pkgs.systemd
+      pkgs.hyprsunset
+      pkgs.util-linux
     ]
     ++ pkgs.lib.optionals isLaptop [
       pkgs.brightnessctl

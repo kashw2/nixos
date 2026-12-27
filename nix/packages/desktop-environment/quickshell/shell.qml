@@ -28,6 +28,7 @@ ShellRoot {
     property bool showFullDate: true
 
     property bool idleInhibited: false
+    property bool nightLight: false
 
     Process {
         id: idleInhibitor
@@ -36,6 +37,12 @@ ShellRoot {
             "cat"]
         stdinEnabled: true
         running: shell.idleInhibited
+    }
+
+    Process {
+        id: nightLightProcess
+        command: ["setpriv", "--pdeathsig", "TERM", "hyprsunset", "-t", "4000"]
+        running: shell.nightLight
     }
 
     // Services that should only do work while their popup is open.
