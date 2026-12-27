@@ -186,7 +186,9 @@ Item {
         width: 26
         height: 26
         radius: 13
-        color: hover.containsMouse ? Qt.rgba(1, 1, 1, 0.14) : "transparent"
+        color: "transparent"
+        border.width: hover.containsMouse ? 1 : 0
+        border.color: Theme.controlOutline
 
         Text {
             anchors.centerIn: parent
@@ -299,7 +301,18 @@ Item {
                             width: (parent.width - 12) / 3
                             height: 58
                             radius: 8
-                            color: Theme.panelTile
+                            color: "transparent"
+
+                            Rectangle {
+                                id: forecastDivider
+                                visible: forecastCell.index < 2
+                                anchors.left: parent.right
+                                anchors.leftMargin: 3
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 1
+                                height: 40
+                                color: Theme.hairline
+                            }
 
                             Column {
                                 anchors.centerIn: parent
@@ -472,7 +485,9 @@ Item {
                         width: 52
                         height: 52
                         radius: 8
-                        color: Theme.panelTile
+                        color: "transparent"
+                        border.width: 1
+                        border.color: Theme.controlOutline
                         clip: true
 
                         Image {

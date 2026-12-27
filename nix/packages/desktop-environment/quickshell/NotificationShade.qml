@@ -184,9 +184,9 @@ Variants {
                         Layout.leftMargin: 6
                         implicitHeight: 26
                         radius: 10
-                        color: Theme.panelTile
-                        border.width: searchInput.activeFocus ? 1 : 0
-                        border.color: Theme.accent
+                        color: "transparent"
+                        border.width: 1
+                        border.color: searchInput.activeFocus ? Theme.accent : Theme.controlOutline
 
                         TextInput {
                             id: searchInput
@@ -254,6 +254,8 @@ Variants {
 
                             NotificationItem {
                                 width: shadeList.width
+                                divider: index < shadeWindow.matches.length - 1
+                                dividerGap: shadeList.spacing / 2
                                 onDismissed: {
                                     var i = NotificationService.notifHistory.indexOf(modelData);
                                     if (i >= 0) NotificationService.dismissNotification(i);

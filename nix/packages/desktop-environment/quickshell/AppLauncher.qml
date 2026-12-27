@@ -697,9 +697,9 @@ Variants {
                         anchors.fill: parent
                         anchors.margins: 12
                         radius: 10
-                        color: Theme.panelTile
-                        border.width: searchField.activeFocus ? 1 : 0
-                        border.color: Theme.accent
+                        color: "transparent"
+                        border.width: 1
+                        border.color: searchField.activeFocus ? Theme.accent : Theme.controlOutline
                         clip: true
 
                         Canvas {
@@ -904,6 +904,20 @@ Variants {
                                     }
 
                                     Rectangle {
+                                        id: rowDivider
+                                        visible: !resultRow.isHeader
+                                            && resultRow.index < launcherWindow.rows.length - 1
+                                            && launcherWindow.rows[resultRow.index + 1].type !== "header"
+                                        anchors.left: parent.left
+                                        anchors.right: parent.right
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 10
+                                        height: 1
+                                        color: Theme.hairline
+                                    }
+
+                                    Rectangle {
                                         visible: !resultRow.isHeader
                                         anchors.fill: parent
                                         anchors.topMargin: 2
@@ -911,8 +925,9 @@ Variants {
                                         radius: 14
                                         color: resultRow.index === launcherWindow.selectedRow
                                             ? Theme.accent
-                                            : rowHover.containsMouse ? Qt.rgba(1, 1, 1, 0.14)
-                                            : Theme.panelTile
+                                            : "transparent"
+                                        border.width: resultRow.index !== launcherWindow.selectedRow && rowHover.containsMouse ? 1 : 0
+                                        border.color: Theme.controlOutline
 
                                         Behavior on color { ColorAnimation { duration: 100 } }
 
@@ -1029,7 +1044,7 @@ Variants {
                                     Layout.preferredHeight: 46
                                     Layout.alignment: Qt.AlignTop
                                     radius: 10
-                                    color: Theme.panelTile
+                                    color: "transparent"
 
                                     ResultIcon {
                                         anchors.centerIn: parent
