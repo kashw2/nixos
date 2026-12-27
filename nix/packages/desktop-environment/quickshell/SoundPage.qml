@@ -156,6 +156,8 @@ Column {
                     model: AudioService.sinks
 
                     AudioDeviceItem {
+                        required property int index
+                        divider: index < AudioService.sinks.length - 1
                         onActivated: id => AudioService.setDefaultDevice(id)
                     }
                 }
@@ -270,7 +272,7 @@ Column {
         width: parent.width
         height: 24
         radius: 10
-        color: Theme.panelTile
+        color: "transparent"
 
         Row {
             anchors.centerIn: parent
@@ -350,6 +352,8 @@ Column {
                     model: AudioService.sources
 
                     AudioDeviceItem {
+                        required property int index
+                        divider: index < AudioService.sources.length - 1
                         onActivated: id => AudioService.setDefaultDevice(id)
                     }
                 }

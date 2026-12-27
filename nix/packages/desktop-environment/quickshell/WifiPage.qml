@@ -17,6 +17,17 @@ Column {
 
     Keys.onEscapePressed: Popups.showQuickPage("main")
 
+    // True when a network after this index is still listed (the connected
+    // network is shown above, not in this list).
+    function hasLaterListedNetwork(index) {
+        if (!NetworkService.wifiDev) return false;
+        var networks = NetworkService.wifiDev.networks.values;
+        for (var i = index + 1; i < networks.length; i++) {
+            if (!networks[i].connected) return true;
+        }
+        return false;
+    }
+
     function connectPsk(network) {
         if (NetworkService.passwordInput.length === 0) return;
         network.connectWithPsk(NetworkService.passwordInput);
@@ -169,6 +180,7 @@ Column {
 
                 delegate: Column {
                     required property var modelData
+                    required property int index
                     width: networkColumn.width
                     spacing: 6
                     visible: !modelData.connected
@@ -181,11 +193,22 @@ Column {
                         width: parent.width
                         height: 36
                         radius: 14
-                        color: isSelected ? Theme.accent
-                            : hovered ? Qt.rgba(1, 1, 1, 0.14)
-                            : Theme.panelTile
+                        color: isSelected ? Theme.accent : "transparent"
+                        border.width: !isSelected && hovered ? 1 : 0
+                        border.color: Theme.controlOutline
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+                        // Hairline in the middle of the 6 px gap below this row
+                        // (and its password form), except after the last row.
+                        Rectangle {
+                            visible: page.hasLaterListedNetwork(index)
+                            x: 0
+                            y: netItem.parent.height + 2
+                            width: netItem.width
+                            height: 1
+                            color: Theme.hairline
+                        }
 
                         RowLayout {
                             anchors.fill: parent
