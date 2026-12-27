@@ -30,6 +30,7 @@ HeaderWithToggle 1.0 HeaderWithToggle.qml
 ActionButton 1.0 ActionButton.qml
 HistoryGraph 1.0 HistoryGraph.qml
 InputField 1.0 InputField.qml
+Island 1.0 Island.qml
 VectorIcon 1.0 VectorIcon.qml
 LauncherInfoCards 1.0 LauncherInfoCards.qml
 MediaPlayerIcon 1.0 MediaPlayerIcon.qml
@@ -55,6 +56,7 @@ WifiIcon 1.0 WifiIcon.qml
 WeatherOverlay 1.0 WeatherOverlay.qml
 WeatherPopup 1.0 WeatherPopup.qml
 WifiPopup 1.0 WifiPopup.qml
+WorkspaceDots 1.0 WorkspaceDots.qml
 AlbumArtColor 1.0 AlbumArtColor.qml
 WeatherBackdrop 1.0 WeatherBackdrop.qml
 IdleIcon 1.0 IdleIcon.qml
