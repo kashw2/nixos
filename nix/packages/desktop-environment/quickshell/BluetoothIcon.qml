@@ -5,13 +5,14 @@ VectorIcon {
     id: root
 
     property bool powered: false
+    property color iconColor: Theme.iconPrimary
 
     width: 12
     height: 16
-    repaintOn: [powered]
+    repaintOn: [powered, iconColor]
 
     function draw(ctx) {
-        ctx.strokeStyle = powered ? Theme.iconPrimary : Theme.iconDim;
+        ctx.strokeStyle = powered ? root.iconColor : Theme.iconDim;
         ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";

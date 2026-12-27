@@ -5,13 +5,14 @@ VectorIcon {
     id: root
 
     property bool wifiEnabled: false
+    property color iconColor: Theme.iconPrimary
 
     width: 18
     height: 14
-    repaintOn: [wifiEnabled]
+    repaintOn: [wifiEnabled, iconColor]
 
     function draw(ctx) {
-        var col = wifiEnabled ? Theme.iconPrimary : Theme.iconDim;
+        var col = wifiEnabled ? root.iconColor : Theme.iconDim;
         ctx.strokeStyle = col;
         ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
