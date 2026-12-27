@@ -51,7 +51,6 @@ WeatherPage 1.0 WeatherPage.qml
 WifiPage 1.0 WifiPage.qml
 WorkspaceDots 1.0 WorkspaceDots.qml
 AlbumArtColor 1.0 AlbumArtColor.qml
-WeatherBackdrop 1.0 WeatherBackdrop.qml
 PowerIcon 1.0 PowerIcon.qml
 PowerPage 1.0 PowerPage.qml
 PageHeader 1.0 PageHeader.qml

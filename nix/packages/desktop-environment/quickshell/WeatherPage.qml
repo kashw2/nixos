@@ -14,19 +14,6 @@ Column {
 
     Keys.onEscapePressed: Popups.showQuickPage("main")
 
-    // Tinted fill of the current-conditions tile, derived from the current
-    // condition. Subtle so the content still reads cleanly; the alpha keeps
-    // it translucent.
-    function backdropFor(iconType) {
-        if (iconType === "sunny")        return Qt.rgba(0.18, 0.12, 0.04, 0.55);
-        if (iconType === "partlycloudy") return Qt.rgba(0.08, 0.11, 0.18, 0.55);
-        if (iconType === "rain")         return Qt.rgba(0.05, 0.10, 0.22, 0.58);
-        if (iconType === "snow")         return Qt.rgba(0.08, 0.15, 0.20, 0.55);
-        if (iconType === "thunder")      return Qt.rgba(0.10, 0.05, 0.20, 0.60);
-        if (iconType === "fog")          return Qt.rgba(0.10, 0.10, 0.12, 0.55);
-        return Qt.rgba(0.07, 0.08, 0.10, 0.55); // cloudy
-    }
-
     property bool editingCity: false
     // The hidden city field would otherwise keep keyboard focus, taking
     // every Escape (so the page never goes back) and every typed key.
@@ -216,20 +203,12 @@ Column {
         }
     }
 
-    // Current conditions: a condition-tinted tile with the animated backdrop.
+    // Current conditions: no fill, sits directly on the panel card.
     Rectangle {
         id: topBanner
         width: parent.width
         height: 76
-        radius: 14
-        color: page.backdropFor(WeatherService.iconType)
-
-        WeatherBackdrop {
-            anchors.fill: parent
-            iconType: WeatherService.iconType
-            phase: AnimClock.time
-            cornerRadius: 14
-        }
+        color: "transparent"
 
         Row {
             anchors.verticalCenter: parent.verticalCenter
