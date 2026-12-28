@@ -41,6 +41,8 @@ SectionSeparator 1.0 SectionSeparator.qml
 Slider 1.0 Slider.qml
 SystemMonitorPage 1.0 SystemMonitorPage.qml
 ResultIcon 1.0 ResultIcon.qml
+SearchField 1.0 SearchField.qml
+SearchIcon 1.0 SearchIcon.qml
 ToggleSwitch 1.0 ToggleSwitch.qml
 VolumeIcon 1.0 VolumeIcon.qml
 SoundPage 1.0 SoundPage.qml
