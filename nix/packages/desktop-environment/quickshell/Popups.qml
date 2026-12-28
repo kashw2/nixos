@@ -21,7 +21,7 @@ Singleton {
 
     // The page the quick panel shows. Valid quickPage names: "main", "wifi",
     // "bt", "volume", "battery", "power", "weather", "sysMon", "media",
-    // "notifications"
+    // "notifications", "launcher"
     property string quickPage: "main"
 
     property var lingeringPopups: []

@@ -4,7 +4,7 @@ import "."
 
 // The quick-settings panel the capsule opens: one card holding the main page
 // (QuickMainPage) and the pages it opens in place: Wi-Fi, Bluetooth, Sound,
-// Battery, Power, Weather, System monitor, Media and Notifications.
+// Battery, Power, Weather, System monitor, Media, Notifications and Launcher.
 // Popups.quickPage is the page to show.
 Variants {
     id: root
@@ -54,6 +54,7 @@ Variants {
                 if (pager.pageState.shown === "sysMon") return systemMonitorLoader.height;
                 if (pager.pageState.shown === "media") return mediaLoader.height;
                 if (pager.pageState.shown === "notifications") return notificationsLoader.height;
+                if (pager.pageState.shown === "launcher") return launcherLoader.height;
                 return mainPage.implicitHeight;
             }
 
@@ -240,6 +241,23 @@ Variants {
                     NotificationsPage { screen: popup.modelData }
                 }
                 onLoaded: (notificationsLoader.item as NotificationsPage).forceActiveFocus()
+
+                Behavior on x {
+                    enabled: popup.revealed
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+            }
+
+            Loader {
+                id: launcherLoader
+                x: pager.pageState.shown === "launcher" ? 0 : pager.width
+                width: pager.width
+                active: pager.pageState.shown === "launcher" || pager.pageState.leaving === "launcher"
+                focus: pager.pageState.shown === "launcher"
+                sourceComponent: Component {
+                    LauncherPage { screen: popup.modelData }
+                }
+                onLoaded: (launcherLoader.item as LauncherPage).forceActiveFocus()
 
                 Behavior on x {
                     enabled: popup.revealed

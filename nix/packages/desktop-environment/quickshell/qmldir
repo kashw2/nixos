@@ -30,6 +30,7 @@ InputField 1.0 InputField.qml
 Island 1.0 Island.qml
 VectorIcon 1.0 VectorIcon.qml
 LauncherInfoCards 1.0 LauncherInfoCards.qml
+LauncherPage 1.0 LauncherPage.qml
 MediaPlayerIcon 1.0 MediaPlayerIcon.qml
 MicIcon 1.0 MicIcon.qml
 MoonIcon 1.0 MoonIcon.qml
