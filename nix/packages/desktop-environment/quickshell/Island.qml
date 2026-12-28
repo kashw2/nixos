@@ -6,10 +6,20 @@ import QtQuick
 import "."
 
 // The tide-pool island: a black capsule hanging from the top centre of each
-// screen. Highest priority first, it shows the notification toast, the
-// volume or brightness level for 2s after it changes, the playing track, or
-// the idle row of workspace dots, clock and status icons. Clicking it opens
-// the quick-settings panel and scrolling over it changes the volume.
+// screen. Highest priority first, it shows the notification toast, the volume
+// or brightness level for 2s after it changes, the playing track, or the idle
+// row of workspace dots, clock and status icons. Clicking it opens or closes
+// the quick-settings pod and scrolling over it changes the volume.
+//
+// The pod grows out of this capsule: its one black shape starts on the
+// capsule's live width (capsuleWidth) and corners, grows to the 440-wide card
+// and on close shrinks back onto it (BasePopup). The capsule keeps its mode's
+// width and row the whole time. While the shape is under 48 tall it leaves the
+// capsule's straight part unpainted, so this row shows through it on the
+// open's first frames and the close's last ones; taller, the shape covers it.
+// The toast, OSD and playing modes are at most 440 wide and the idle row far
+// narrower, so the shape always covers the capsule. Only items animate: this
+// window stays 40 tall.
 Variants {
     id: root
 
@@ -43,6 +53,9 @@ Variants {
         readonly property var toastContent: NotificationService.toastNotification !== null
             ? (NotificationService.toastNotification.notification || NotificationService.toastNotification)
             : null
+
+        // The pod's shape starts on this width and lands back on it.
+        readonly property real capsuleWidth: capsule.width
 
         function showOsd(kind) {
             if (!islandWindow.osdArmed) return;
@@ -92,7 +105,10 @@ Variants {
 
         Rectangle {
             id: capsule
-            anchors.horizontalCenter: parent.horizontalCenter
+            // Centred by hand on a whole pixel, with the same Math.round as
+            // the pod's shape that starts on it, so the two match exactly and
+            // the row stays sharp: a fractional x softens the clock and icons.
+            x: Math.round((parent.width - capsule.width) / 2)
             y: 0
             height: 34
             // One binding over the mode, so the width is always the current
@@ -101,7 +117,7 @@ Variants {
             width: {
                 if (islandWindow.mode === "notification") return 420;
                 if (islandWindow.mode === "osd") return 280;
-                if (islandWindow.mode === "playing") return Math.min(460, playingRow.implicitWidth + 28);
+                if (islandWindow.mode === "playing") return Math.min(440, playingRow.implicitWidth + 28);
                 return idleRow.implicitWidth + 28;
             }
             topLeftRadius: 0
@@ -123,8 +139,13 @@ Variants {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: Popups.togglePopup("quick", islandWindow.modelData)
-                onWheel: event => AudioService.setVolume(Math.max(0, Math.min(100,
-                    AudioService.volumePercent + (event.angleDelta.y > 0 ? 5 : -5))))
+                // Not while the pod is open on this screen: the volume level
+                // would show on the capsule under the card.
+                onWheel: event => {
+                    if (Popups.isOpenOn("quick", islandWindow.modelData)) return;
+                    AudioService.setVolume(Math.max(0, Math.min(100,
+                        AudioService.volumePercent + (event.angleDelta.y > 0 ? 5 : -5))));
+                }
             }
 
             Row {
@@ -286,15 +307,15 @@ Variants {
                             }
                         }
 
-                        // The 460 cap less the capsule's 14px sides leaves
-                        // 432 for the row. The title gets what the dots, art,
+                        // The 440 cap less the capsule's 14px sides leaves
+                        // 412 for the row. The title gets what the dots, art,
                         // artist, elapsed time, playing icon and the five
                         // 10px gaps leave, at least 60.
                         Text {
                             id: titleText
                             anchors.verticalCenter: parent.verticalCenter
                             width: Math.min(titleText.implicitWidth, 200, Math.max(60,
-                                432 - playingDots.width - artBox.width - playingArtist.width
+                                412 - playingDots.width - artBox.width - playingArtist.width
                                     - playingElapsed.width - playingIcon.width - 50))
                             text: MediaService.mprisPlayer !== null ? MediaService.mprisPlayer.trackTitle : ""
                             color: Theme.text

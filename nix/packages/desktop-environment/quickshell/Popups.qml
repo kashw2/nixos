@@ -7,8 +7,8 @@ import QtQuick
 // Which popup is open and on which screen: the quick-settings pod, plus
 // the page it shows (launcher, notifications and the rest). Each
 // popup is only built while open: its Variants uses popupScreens() as its
-// model. One that was just closed or replaced lingers until its fade-out ends
-// and it reports back via popupHidden().
+// model. One that was just closed or replaced lingers until its shape has
+// shrunk back onto the pill and it reports back via popupHidden().
 Singleton {
     id: root
 
@@ -43,7 +43,7 @@ Singleton {
         }
         root.popupState = { name: name, screen: screen };
         // Drop the popup being opened from the lingering list only now, in
-        // case it's reopened mid fade-out. Dropping it first would briefly
+        // case it's reopened mid-close. Dropping it first would briefly
         // empty its model, so it'd be rebuilt instead of reused.
         if (root.lingeringPopups.some(l => l.name === name && l.screen === screen))
             root.lingeringPopups = root.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);

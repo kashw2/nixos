@@ -9,12 +9,14 @@ Item {
 
     required property string title
     default property alias trailing: trailingRow.data
+    property bool showBack: true
 
     width: parent ? parent.width : 0
     height: 32
 
     Rectangle {
         id: backButton
+        visible: header.showBack
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
         width: 28
@@ -41,8 +43,8 @@ Item {
     }
 
     Text {
-        anchors.left: backButton.right
-        anchors.leftMargin: 8
+        anchors.left: header.showBack ? backButton.right : parent.left
+        anchors.leftMargin: header.showBack ? 8 : 0
         anchors.right: trailingRow.left
         anchors.rightMargin: 8
         anchors.verticalCenter: parent.verticalCenter

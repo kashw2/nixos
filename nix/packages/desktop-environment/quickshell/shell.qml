@@ -35,13 +35,14 @@ ShellRoot {
     Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "quick" && Popups.quickPage === "bt" }
 
     // The island - one capsule per screen
-    Island {}
+    Island { id: island }
 
     // Quick-settings panel the capsule opens, with its Wi-Fi, Bluetooth,
     // Sound, Battery, Power, Weather, System monitor, Media, Notifications and
     // Launcher pages (Super+N and Super+M open straight onto the last two) - one
-    // per screen
-    QuickPanel { shell: shell }
+    // per screen, joined to that screen's island, which its focus grab lets
+    // through
+    QuickPanel { shell: shell; island: island }
 
     // Battery tooltip - one per screen
     BatteryTooltip {}

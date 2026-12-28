@@ -2,14 +2,20 @@ import Quickshell
 import QtQuick
 import "."
 
-// The quick-settings panel the capsule opens: one card holding the main page
+// The quick-settings pod the capsule opens: one card holding the main page
 // (QuickMainPage) and the pages it opens in place: Wi-Fi, Bluetooth, Sound,
 // Battery, Power, Weather, System monitor, Media, Notifications and Launcher.
-// Popups.quickPage is the page to show.
+// Popups.quickPage is the page to show. The card is the island's capsule
+// grown: BasePopup's shape starts on this screen's capsule (pillWidth), grows
+// to 440 by the card's height and shrinks back onto it on close, covering
+// the capsule the whole time. The Notifications and Launcher pages carry
+// their own title row at the shape's top; the others start 16px below it.
 Variants {
     id: root
 
     required property var shell
+    // The Island Variants, for this screen's island window.
+    required property var island
 
     model: Popups.popupScreens("quick")
 
@@ -21,9 +27,29 @@ Variants {
         popupWidth: 440
         padding: 16
         spacing: 12
-        cardRadius: 18
-        backgroundColor: Theme.panelBg
-        maxImplicitHeight: popup.modelData.height - 60
+        // The card may reach 26px above the screen's bottom.
+        maxImplicitHeight: popup.modelData.height - 26
+        // The live width of this screen's island capsule, which the shape
+        // starts on and lands back on; never another screen's.
+        pillWidth: {
+            var list = root.island.instances;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].modelData === popup.modelData) return list[i].capsuleWidth;
+            }
+            return 0;
+        }
+        // This screen's island, so the focus grab lets its clicks through.
+        // Only once the card is revealed: with the island in the grab at the
+        // start, Hyprland may give it the keyboard instead of the pod.
+        grabWindows: {
+            var out = [];
+            if (!popup.revealed) return out;
+            var list = root.island.instances;
+            for (var i = 0; i < list.length; i++) {
+                if (list[i].modelData === popup.modelData) out.push(list[i]);
+            }
+            return out;
+        }
 
         // === Pages ===
         // The main page and one Loader per page. Opening a page slides the
@@ -31,7 +57,11 @@ Variants {
         // back slides the page out to the right and the main page in from
         // the left. A page is loaded while it is shown and while it slides
         // out, then unloads, which stops its work (the Wi-Fi scan). The
-        // pager is as tall as the page shown, so the card resizes to it.
+        // Notifications and Launcher pages sit at the shape's top (y 0),
+        // as each begins with its own 34px title row, hairline and gap; every
+        // other page sits 16px down (y 16), where the island's row was. The
+        // pager is as tall as the page shown plus that offset, so the card
+        // resizes to it.
         Item {
             id: pager
 
@@ -45,17 +75,17 @@ Variants {
             width: parent.width
             clip: true
             implicitHeight: {
-                if (pager.pageState.shown === "wifi") return wifiLoader.height;
-                if (pager.pageState.shown === "bt") return bluetoothLoader.height;
-                if (pager.pageState.shown === "volume") return soundLoader.height;
-                if (pager.pageState.shown === "battery") return batteryLoader.height;
-                if (pager.pageState.shown === "power") return powerLoader.height;
-                if (pager.pageState.shown === "weather") return weatherLoader.height;
-                if (pager.pageState.shown === "sysMon") return systemMonitorLoader.height;
-                if (pager.pageState.shown === "media") return mediaLoader.height;
+                if (pager.pageState.shown === "wifi") return 16 + wifiLoader.height;
+                if (pager.pageState.shown === "bt") return 16 + bluetoothLoader.height;
+                if (pager.pageState.shown === "volume") return 16 + soundLoader.height;
+                if (pager.pageState.shown === "battery") return 16 + batteryLoader.height;
+                if (pager.pageState.shown === "power") return 16 + powerLoader.height;
+                if (pager.pageState.shown === "weather") return 16 + weatherLoader.height;
+                if (pager.pageState.shown === "sysMon") return 16 + systemMonitorLoader.height;
+                if (pager.pageState.shown === "media") return 16 + mediaLoader.height;
                 if (pager.pageState.shown === "notifications") return notificationsLoader.height;
                 if (pager.pageState.shown === "launcher") return launcherLoader.height;
-                return mainPage.implicitHeight;
+                return 16 + mainPage.implicitHeight;
             }
 
             // A panel built straight onto a page starts on it, with nothing
@@ -82,6 +112,7 @@ Variants {
                 screen: popup.modelData
                 shell: root.shell
                 x: pager.pageState.shown === "main" ? 0 : -pager.width
+                y: 16
                 // Hidden behind a page, so its graphs and animated weather
                 // icon stop.
                 visible: pager.pageState.shown === "main" || pager.pageState.leaving === "main"
@@ -98,6 +129,7 @@ Variants {
             Loader {
                 id: wifiLoader
                 x: pager.pageState.shown === "wifi" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "wifi" || pager.pageState.leaving === "wifi"
                 focus: pager.pageState.shown === "wifi"
@@ -115,6 +147,7 @@ Variants {
             Loader {
                 id: bluetoothLoader
                 x: pager.pageState.shown === "bt" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "bt" || pager.pageState.leaving === "bt"
                 focus: pager.pageState.shown === "bt"
@@ -132,6 +165,7 @@ Variants {
             Loader {
                 id: soundLoader
                 x: pager.pageState.shown === "volume" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "volume" || pager.pageState.leaving === "volume"
                 focus: pager.pageState.shown === "volume"
@@ -149,6 +183,7 @@ Variants {
             Loader {
                 id: batteryLoader
                 x: pager.pageState.shown === "battery" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "battery" || pager.pageState.leaving === "battery"
                 focus: pager.pageState.shown === "battery"
@@ -166,6 +201,7 @@ Variants {
             Loader {
                 id: powerLoader
                 x: pager.pageState.shown === "power" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "power" || pager.pageState.leaving === "power"
                 focus: pager.pageState.shown === "power"
@@ -183,6 +219,7 @@ Variants {
             Loader {
                 id: weatherLoader
                 x: pager.pageState.shown === "weather" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "weather" || pager.pageState.leaving === "weather"
                 focus: pager.pageState.shown === "weather"
@@ -200,6 +237,7 @@ Variants {
             Loader {
                 id: systemMonitorLoader
                 x: pager.pageState.shown === "sysMon" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "sysMon" || pager.pageState.leaving === "sysMon"
                 focus: pager.pageState.shown === "sysMon"
@@ -217,6 +255,7 @@ Variants {
             Loader {
                 id: mediaLoader
                 x: pager.pageState.shown === "media" ? 0 : pager.width
+                y: 16
                 width: pager.width
                 active: pager.pageState.shown === "media" || pager.pageState.leaving === "media"
                 focus: pager.pageState.shown === "media"
@@ -234,6 +273,7 @@ Variants {
             Loader {
                 id: notificationsLoader
                 x: pager.pageState.shown === "notifications" ? 0 : pager.width
+                y: 0
                 width: pager.width
                 active: pager.pageState.shown === "notifications" || pager.pageState.leaving === "notifications"
                 focus: pager.pageState.shown === "notifications"
@@ -251,6 +291,7 @@ Variants {
             Loader {
                 id: launcherLoader
                 x: pager.pageState.shown === "launcher" ? 0 : pager.width
+                y: 0
                 width: pager.width
                 active: pager.pageState.shown === "launcher" || pager.pageState.leaving === "launcher"
                 focus: pager.pageState.shown === "launcher"
