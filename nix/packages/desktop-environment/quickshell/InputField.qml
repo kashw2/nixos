@@ -36,7 +36,7 @@ Rectangle {
             text: root.placeholder
             color: Theme.textDim
             font.pixelSize: Theme.fontBody
-            visible: root.placeholder !== "" && !input.text && !input.activeFocus
+            visible: root.placeholder !== "" && !input.text
         }
     }
 }
