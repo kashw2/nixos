@@ -5,8 +5,8 @@ import Quickshell.Services.Notifications
 import QtQuick
 import "."
 
-// The notification server, the history the notification panel and shade
-// list, and the toast. BatteryService's low-battery warnings come through
+// The notification server, the history the pod's Notifications page
+// lists, and the toast. BatteryService's low-battery warnings come through
 // here too.
 Singleton {
     id: root

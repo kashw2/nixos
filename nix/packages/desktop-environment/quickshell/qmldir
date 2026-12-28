@@ -12,7 +12,6 @@ singleton SystemStatsService 1.0 SystemStatsService.qml
 singleton WeatherService 1.0 WeatherService.qml
 singleton Popups 1.0 Popups.qml
 singleton AnimClock 1.0 AnimClock.qml
-AppLauncher 1.0 AppLauncher.qml
 AudioDeviceItem 1.0 AudioDeviceItem.qml
 BasePopup 1.0 BasePopup.qml
 BatteryIcon 1.0 BatteryIcon.qml
@@ -29,7 +28,6 @@ HistoryGraph 1.0 HistoryGraph.qml
 InputField 1.0 InputField.qml
 Island 1.0 Island.qml
 VectorIcon 1.0 VectorIcon.qml
-LauncherInfoCards 1.0 LauncherInfoCards.qml
 LauncherPage 1.0 LauncherPage.qml
 MediaPlayerIcon 1.0 MediaPlayerIcon.qml
 MicIcon 1.0 MicIcon.qml
@@ -37,7 +35,6 @@ MoonIcon 1.0 MoonIcon.qml
 MediaPage 1.0 MediaPage.qml
 NotificationActions 1.0 NotificationActions.qml
 NotificationItem 1.0 NotificationItem.qml
-NotificationShade 1.0 NotificationShade.qml
 NotificationRow 1.0 NotificationRow.qml
 NotificationsPage 1.0 NotificationsPage.qml
 SectionSeparator 1.0 SectionSeparator.qml

@@ -5,7 +5,7 @@ import Quickshell.Services.Mpris
 import QtQuick
 import "."
 
-// The MPRIS player the island, media popup and launcher show, its progress,
+// The MPRIS player the island and media popup show, its progress,
 // and an accent colour picked from its track art.
 Singleton {
     id: root

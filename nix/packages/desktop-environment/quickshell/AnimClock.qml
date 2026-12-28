@@ -4,7 +4,7 @@ import Quickshell
 import QtQuick
 
 // Shared animation clock for animated icons: the island's weather, media and
-// idle icons, plus the weather popup and launcher cards. `time` counts
+// idle icons, plus the weather popup. `time` counts
 // seconds in 20 Hz steps, but only while an AnimClockUser is active, so
 // nothing repaints while no visible icon is animating.
 Singleton {

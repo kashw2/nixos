@@ -38,7 +38,8 @@ ShellRoot {
     Island {}
 
     // Quick-settings panel the capsule opens, with its Wi-Fi, Bluetooth,
-    // Sound, Battery, Power, Weather, System monitor and Media pages - one
+    // Sound, Battery, Power, Weather, System monitor, Media, Notifications and
+    // Launcher pages (Super+N and Super+M open straight onto the last two) - one
     // per screen
     QuickPanel { shell: shell }
 
@@ -48,12 +49,6 @@ ShellRoot {
     // === Weather Effects Overlay ===
     WeatherOverlay { shell: shell }
 
-    // App launcher - one per screen, surfaced via IPC from Hyprland
-    AppLauncher {}
-
-    // Notification shade - one per screen, surfaced via IPC from Hyprland
-    NotificationShade {}
-
     // Polkit authentication agent - password dialog on the focused screen
     AuthDialog {}
 
@@ -61,16 +56,16 @@ ShellRoot {
         target: "applauncher"
 
         function show(): void {
-            Popups.openPopup("applauncher", Popups.focusedScreen());
+            var screen = Popups.focusedScreen();
+            if (!(Popups.isOpenOn("quick", screen) && Popups.quickPage === "launcher")) Popups.toggleQuickPage("launcher", screen);
         }
 
         function hide(): void {
-            if (Popups.activePopup === "applauncher") Popups.closePopup();
+            if (Popups.activePopup === "quick" && Popups.quickPage === "launcher") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (Popups.activePopup === "applauncher") Popups.closePopup();
-            else show();
+            Popups.toggleQuickPage("launcher", Popups.focusedScreen());
         }
     }
 
@@ -78,16 +73,16 @@ ShellRoot {
         target: "notifications"
 
         function show(): void {
-            Popups.openPopup("notifshade", Popups.focusedScreen());
+            var screen = Popups.focusedScreen();
+            if (!(Popups.isOpenOn("quick", screen) && Popups.quickPage === "notifications")) Popups.toggleQuickPage("notifications", screen);
         }
 
         function hide(): void {
-            if (Popups.activePopup === "notifshade") Popups.closePopup();
+            if (Popups.activePopup === "quick" && Popups.quickPage === "notifications") Popups.closePopup();
         }
 
         function toggle(): void {
-            if (Popups.activePopup === "notifshade") Popups.closePopup();
-            else show();
+            Popups.toggleQuickPage("notifications", Popups.focusedScreen());
         }
     }
 }

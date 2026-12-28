@@ -4,15 +4,15 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 
-// Which popup is open and on which screen: the quick-settings panel, the
-// launcher and the notification shade, plus the page the panel shows. Each
+// Which popup is open and on which screen: the quick-settings pod, plus
+// the page it shows (launcher, notifications and the rest). Each
 // popup is only built while open: its Variants uses popupScreens() as its
 // model. One that was just closed or replaced lingers until its fade-out ends
 // and it reports back via popupHidden().
 Singleton {
     id: root
 
-    // Valid activePopup names: "quick", "applauncher", "notifshade"
+    // Valid activePopup names: "quick"
     // The open popup and its screen. setPopup() replaces both at once, so
     // nothing ever pairs one popup's name with another's screen.
     property var popupState: ({ name: "", screen: null })
