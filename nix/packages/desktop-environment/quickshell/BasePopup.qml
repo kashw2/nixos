@@ -63,26 +63,45 @@ PanelWindow {
         left: Math.max(8, (root.screenWidth - root.popupWidth) / 2)
     }
     implicitWidth: root.popupWidth
-    implicitHeight: {
-        var h = contentColumn.implicitHeight + root.padding * 2;
-        return root.maxImplicitHeight > 0 ? Math.min(h, root.maxImplicitHeight) : h;
-    }
+    // One fixed height, as tall as the card may grow, so opening the popup
+    // and changing its page never resize the layer-shell window: each resize
+    // is a configure, a new buffer and a compositor relayout, and animating
+    // the window's height did one per frame. Only the card below animates.
+    // Without a maximum, the card may grow to the screen's height less the
+    // top margin and a 16 px gap at the bottom.
+    implicitHeight: root.maxImplicitHeight > 0 ? root.maxImplicitHeight : root.modelData.height - root.marginTop - 16
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
-    Behavior on implicitHeight {
-        enabled: root.shown
-        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-    }
+    // Only the card takes input. A click on the window's empty space below
+    // it goes to the surface underneath, which clears the focus grab and
+    // closes the popup, as a click outside a card-sized window did.
+    mask: Region { item: card }
 
     Rectangle {
         id: card
-        anchors.fill: parent
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+        }
+        height: Math.min(contentColumn.implicitHeight + root.padding * 2, root.implicitHeight)
         radius: root.cardRadius
         color: root.backgroundColor
         border.width: 1
         border.color: root.borderColor
+        // The window is taller than the card, so this clip is what keeps
+        // the content, and a page sliding out, inside the card while its
+        // height animates.
         clip: true
+
+        // Off until the popup has been revealed, so the card opens at its
+        // full height instead of growing from its padding as its content is
+        // built; on after, so a page switch animates the card.
+        Behavior on height {
+            enabled: root.revealed && root.shown
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
 
         Behavior on border.color { ColorAnimation { duration: 320 } }
 
