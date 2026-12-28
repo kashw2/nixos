@@ -20,7 +20,8 @@ Singleton {
     readonly property var activePopupScreen: popupState.screen
 
     // The page the quick panel shows. Valid quickPage names: "main", "wifi",
-    // "bt", "volume", "battery", "power", "weather", "sysMon", "media"
+    // "bt", "volume", "battery", "power", "weather", "sysMon", "media",
+    // "notifications"
     property string quickPage: "main"
 
     property var lingeringPopups: []

@@ -37,6 +37,8 @@ MediaPage 1.0 MediaPage.qml
 NotificationActions 1.0 NotificationActions.qml
 NotificationItem 1.0 NotificationItem.qml
 NotificationShade 1.0 NotificationShade.qml
+NotificationRow 1.0 NotificationRow.qml
+NotificationsPage 1.0 NotificationsPage.qml
 SectionSeparator 1.0 SectionSeparator.qml
 Slider 1.0 Slider.qml
 SystemMonitorPage 1.0 SystemMonitorPage.qml

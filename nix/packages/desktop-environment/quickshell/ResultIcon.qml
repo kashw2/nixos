@@ -9,6 +9,7 @@ Item {
     property var iconNames: []
     property string fallbackText: ""
     property int iconSize: 26
+    property color fallbackColor: Theme.textDim
 
     implicitWidth: iconSize
     implicitHeight: iconSize
@@ -39,12 +40,12 @@ Item {
         anchors.fill: parent
         visible: root.resolved === "" && root.fallbackText !== ""
         radius: Math.max(4, root.iconSize * 0.22)
-        color: Theme.surfaceStrong
+        color: "transparent"
 
         Text {
             anchors.centerIn: parent
             text: root.fallbackText
-            color: Theme.textDim
+            color: root.fallbackColor
             font.pixelSize: Math.max(9, Math.round(root.iconSize * (root.fallbackText.length > 1 ? 0.38 : 0.52)))
             font.bold: true
         }

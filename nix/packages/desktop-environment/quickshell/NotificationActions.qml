@@ -12,6 +12,13 @@ Flow {
     // Passed to each ActionButton's baseColor and hoverColor.
     property color buttonColor: "transparent"
     property color buttonHoverColor: "transparent"
+    // Passed to each ActionButton as textColor, outlineColor and outlineHoverColor.
+    property color buttonTextColor: Theme.text
+    property color buttonOutlineColor: Theme.controlOutline
+    property color buttonOutlineHoverColor: Theme.controlOutlineHover
+    // Passed to each ActionButton as height and radius.
+    property int buttonHeight: 24
+    property int buttonRadius: 10
 
     // Sent after an action runs. Invoking already dismisses a non-resident
     // notification, so there's nothing left to close.
@@ -58,8 +65,13 @@ Flow {
 
             width: Math.max(56, Math.min(root.width, metrics.advanceWidth + 16))
             label: metrics.elidedText
+            height: root.buttonHeight
+            radius: root.buttonRadius
             baseColor: root.buttonColor
             hoverColor: root.buttonHoverColor
+            textColor: root.buttonTextColor
+            outlineColor: root.buttonOutlineColor
+            outlineHoverColor: root.buttonOutlineHoverColor
             onClicked: root.invoke(modelData)
         }
     }

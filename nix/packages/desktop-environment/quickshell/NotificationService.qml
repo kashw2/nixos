@@ -31,6 +31,7 @@ Singleton {
             appIcon: appIcon || "",
             image: image || "",
             time: Qt.formatDateTime(new Date(), "h:mm AP"),
+            received: Date.now(),
             notification: notification || null
         };
         var list = root.notifHistory.slice();

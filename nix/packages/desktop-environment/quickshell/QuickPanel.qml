@@ -4,8 +4,8 @@ import "."
 
 // The quick-settings panel the capsule opens: one card holding the main page
 // (QuickMainPage) and the pages it opens in place: Wi-Fi, Bluetooth, Sound,
-// Battery, Power, Weather, System monitor and Media. Popups.quickPage is the
-// page to show.
+// Battery, Power, Weather, System monitor, Media and Notifications.
+// Popups.quickPage is the page to show.
 Variants {
     id: root
 
@@ -16,6 +16,8 @@ Variants {
     BasePopup {
         id: popup
         popupName: "quick"
+        // The pages' search and password fields need keyboard input.
+        focusable: true
         popupWidth: 440
         padding: 16
         spacing: 12
@@ -51,6 +53,7 @@ Variants {
                 if (pager.pageState.shown === "weather") return weatherLoader.height;
                 if (pager.pageState.shown === "sysMon") return systemMonitorLoader.height;
                 if (pager.pageState.shown === "media") return mediaLoader.height;
+                if (pager.pageState.shown === "notifications") return notificationsLoader.height;
                 return mainPage.implicitHeight;
             }
 
@@ -220,6 +223,23 @@ Variants {
                     MediaPage { screen: popup.modelData }
                 }
                 onLoaded: (mediaLoader.item as MediaPage).forceActiveFocus()
+
+                Behavior on x {
+                    enabled: popup.revealed
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+            }
+
+            Loader {
+                id: notificationsLoader
+                x: pager.pageState.shown === "notifications" ? 0 : pager.width
+                width: pager.width
+                active: pager.pageState.shown === "notifications" || pager.pageState.leaving === "notifications"
+                focus: pager.pageState.shown === "notifications"
+                sourceComponent: Component {
+                    NotificationsPage { screen: popup.modelData }
+                }
+                onLoaded: (notificationsLoader.item as NotificationsPage).forceActiveFocus()
 
                 Behavior on x {
                     enabled: popup.revealed
