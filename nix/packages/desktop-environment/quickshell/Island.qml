@@ -1,6 +1,7 @@
 import Quickshell
 import Quickshell.Networking
 import Quickshell.Widgets
+import Quickshell.Wayland
 import QtQuick
 import "."
 
@@ -57,6 +58,8 @@ Variants {
         }
         implicitHeight: 40
         color: "transparent"
+        // Not "quickshell", so the blur layer rule can't match: the opaque capsule needs no blur, and it re-ran on every animation frame.
+        WlrLayershell.namespace: "island"
         mask: Region { item: capsule }
 
         SystemClock {
