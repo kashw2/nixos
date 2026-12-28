@@ -8,7 +8,6 @@ let
       pkgs.jq
       pkgs.playerctl
       pkgs.fd
-      pkgs.chroma
       pkgs.wl-clipboard
       pkgs.systemd
       pkgs.hyprsunset
