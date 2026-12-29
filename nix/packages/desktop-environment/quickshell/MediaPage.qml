@@ -68,7 +68,7 @@ Column {
                 iconSize: 48
                 iconType: page.isPlaying ? "playing" : "paused"
                 iconColor: Theme.iconDim
-                animTime: page.player ? Date.now() / 250 : 0
+                animTime: AnimClock.time
             }
         }
 
