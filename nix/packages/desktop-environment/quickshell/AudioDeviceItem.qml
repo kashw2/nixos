@@ -7,7 +7,6 @@ Rectangle {
     required property var modelData
     // Draws a hairline in the middle of the caller's 4 px list spacing.
     property bool divider: false
-    signal activated(string deviceId)
 
     width: parent.width
     height: 28
@@ -18,13 +17,9 @@ Rectangle {
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
-    Rectangle {
+    SectionSeparator {
         visible: root.divider
-        x: 0
         y: root.height + 1
-        width: root.width
-        height: 1
-        color: Theme.hairline
     }
 
     Row {
@@ -58,7 +53,7 @@ Rectangle {
         hoverEnabled: true
         cursorShape: Qt.PointingHandCursor
         onClicked: {
-            if (!root.modelData.isDefault) root.activated(root.modelData.id);
+            if (!root.modelData.isDefault) AudioService.setDefaultDevice(root.modelData.id);
         }
     }
 }

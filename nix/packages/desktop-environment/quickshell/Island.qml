@@ -331,13 +331,7 @@ Variants {
                 Text {
                     id: playingElapsed
                     anchors.verticalCenter: parent.verticalCenter
-                    text: {
-                        var seconds = MediaService.mprisPlayer !== null ? MediaService.mprisPlayer.position : 0;
-                        if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
-                        var m = Math.floor(seconds / 60);
-                        var s = Math.floor(seconds % 60);
-                        return m + ":" + (s < 10 ? "0" : "") + s;
-                    }
+                    text: MediaService.fmtTime(MediaService.mprisPlayer !== null ? MediaService.mprisPlayer.position : 0)
                     color: Theme.textDim
                     font.pixelSize: Theme.fontLabel
                     // Tabular digits, so the width can't change every second.

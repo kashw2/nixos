@@ -12,13 +12,6 @@ Column {
 
     Keys.onEscapePressed: Popups.showQuickPage("main")
 
-    function fmtTime(seconds) {
-        if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
-        var m = Math.floor(seconds / 60);
-        var s = Math.floor(seconds % 60);
-        return m + ":" + (s < 10 ? "0" : "") + s;
-    }
-
     readonly property var player: MediaService.mprisPlayer
     readonly property bool hasPlayer: player !== null
     readonly property bool isPlaying: hasPlayer && player.isPlaying
@@ -129,7 +122,7 @@ Column {
         spacing: 8
 
         Text {
-            text: page.player ? page.fmtTime(page.player.position) : "0:00"
+            text: page.player ? MediaService.fmtTime(page.player.position) : "0:00"
             color: Theme.textDim
             font.pixelSize: Theme.fontCaption
             Layout.preferredWidth: 36
@@ -185,7 +178,7 @@ Column {
         }
 
         Text {
-            text: page.player ? page.fmtTime(page.player.length) : "0:00"
+            text: page.player ? MediaService.fmtTime(page.player.length) : "0:00"
             color: Theme.textDim
             font.pixelSize: Theme.fontCaption
             Layout.preferredWidth: 36

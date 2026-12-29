@@ -26,14 +26,12 @@ Column {
 
     // The city: tap to edit.
     Rectangle {
-        property bool hovered: false
-
         width: parent.width
         height: 32
         radius: 10
         color: page.editingCity ? Theme.accent : "transparent"
         border.width: page.editingCity ? 0 : 1
-        border.color: hovered ? Theme.controlOutlineHover : Theme.controlOutline
+        border.color: locationHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -62,11 +60,10 @@ Column {
         }
 
         MouseArea {
+            id: locationHover
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onEntered: parent.hovered = true
-            onExited: parent.hovered = false
             onClicked: {
                 page.editingCity = !page.editingCity;
                 if (page.editingCity) {
@@ -114,13 +111,7 @@ Column {
                 }
 
                 Keys.onEscapePressed: page.editingCity = false
-                Keys.onReturnPressed: {
-                    var t = cityInput.text.trim();
-                    if (t.length > 0) {
-                        WeatherService.setCity(t);
-                        page.editingCity = false;
-                    }
-                }
+                Keys.onReturnPressed: applyBtn.clicked()
             }
 
             ActionButton {

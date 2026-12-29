@@ -111,7 +111,6 @@ Column {
                     AudioDeviceItem {
                         required property int index
                         divider: index < AudioService.sinks.length - 1
-                        onActivated: id => AudioService.setDefaultDevice(id)
                     }
                 }
             }
@@ -256,7 +255,6 @@ Column {
                     AudioDeviceItem {
                         required property int index
                         divider: index < AudioService.sources.length - 1
-                        onActivated: id => AudioService.setDefaultDevice(id)
                     }
                 }
             }

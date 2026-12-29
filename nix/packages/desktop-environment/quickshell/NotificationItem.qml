@@ -7,7 +7,6 @@ Rectangle {
 
     required property var modelData
     required property int index
-    property bool hovered: false
     // Draws a hairline in the middle of the caller's 6 px list spacing.
     property bool divider: false
 
@@ -16,16 +15,12 @@ Rectangle {
     implicitHeight: itemContent.implicitHeight + 16
     radius: 8
     color: "transparent"
-    border.width: root.hovered ? 1 : 0
+    border.width: cardHover.containsMouse ? 1 : 0
     border.color: Theme.controlOutline
 
-    Rectangle {
+    SectionSeparator {
         visible: root.divider
-        x: 0
         y: root.height + 3
-        width: root.width
-        height: 1
-        color: Theme.hairline
     }
 
     RowLayout {
@@ -121,12 +116,11 @@ Rectangle {
 
     // Clicking the notification runs its default action, if it has one.
     MouseArea {
+        id: cardHover
         anchors.fill: parent
         hoverEnabled: true
         z: -1
         cursorShape: actionRow.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onEntered: root.hovered = true
-        onExited: root.hovered = false
         onClicked: actionRow.invokeDefault()
     }
 }

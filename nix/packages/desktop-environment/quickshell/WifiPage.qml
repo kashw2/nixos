@@ -183,27 +183,22 @@ Column {
 
                     Rectangle {
                         id: netItem
-                        property bool hovered: false
                         property bool isSelected: NetworkService.selectedNetworkName === modelData.name
 
                         width: parent.width
                         height: 36
                         radius: 14
                         color: isSelected ? Theme.accent : "transparent"
-                        border.width: !isSelected && hovered ? 1 : 0
+                        border.width: !isSelected && netHover.containsMouse ? 1 : 0
                         border.color: Theme.controlOutline
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                         // Hairline in the middle of the 6 px gap below this row
                         // (and its password form), except after the last row.
-                        Rectangle {
+                        SectionSeparator {
                             visible: page.hasLaterListedNetwork(index)
-                            x: 0
                             y: netItem.parent.height + 2
-                            width: netItem.width
-                            height: 1
-                            color: Theme.hairline
                         }
 
                         RowLayout {
@@ -234,11 +229,10 @@ Column {
                         }
 
                         MouseArea {
+                            id: netHover
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: netItem.hovered = true
-                            onExited: netItem.hovered = false
                             onClicked: {
                                 if (modelData.known) {
                                     modelData.connect();

@@ -27,6 +27,13 @@ Singleton {
         return players[0];
     }
 
+    function fmtTime(seconds) {
+        if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
+        var m = Math.floor(seconds / 60);
+        var s = Math.floor(seconds % 60);
+        return m + ":" + (s < 10 ? "0" : "") + s;
+    }
+
     property color mediaAccent: Theme.accent
 
     // Bindings only see the position advance when positionChanged fires. It

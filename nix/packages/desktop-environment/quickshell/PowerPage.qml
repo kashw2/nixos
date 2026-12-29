@@ -46,14 +46,13 @@ Column {
             required property var modelData
             readonly property bool armed: page.pendingAction === modelData.key
             readonly property bool danger: modelData.key === "poweroff" || modelData.key === "reboot"
-            property bool hovered: false
 
             width: parent.width
             height: 40
             radius: 14
             color: armed ? (danger ? Theme.accentDanger : Theme.accent) : "transparent"
             border.width: armed ? 0 : 1
-            border.color: hovered ? Theme.controlOutlineHover : Theme.controlOutline
+            border.color: actionHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
             Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
@@ -78,11 +77,10 @@ Column {
             }
 
             MouseArea {
+                id: actionHover
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: parent.hovered = true
-                onExited: parent.hovered = false
                 onClicked: {
                     var d = parent.modelData;
                     if (!d.confirm || parent.armed) page.run(d.key);

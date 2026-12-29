@@ -215,11 +215,7 @@ Column {
         }
     }
 
-    Rectangle {
-        width: parent.width
-        height: 1
-        color: Theme.hairline
-    }
+    SectionSeparator {}
 
     Item {
         width: 1

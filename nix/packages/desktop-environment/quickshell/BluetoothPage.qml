@@ -34,13 +34,11 @@ Column {
 
     // Connected devices list
     Repeater {
-        model: BluetoothService.powered ? BluetoothService.paired : []
+        model: BluetoothService.powered ? BluetoothService.connected : []
 
         delegate: Rectangle {
             required property var modelData
-            property bool isConnected: modelData.connected
 
-            visible: isConnected
             width: parent.width
             height: 36
             radius: 14
@@ -126,24 +124,19 @@ Column {
                     required property var modelData
                     required property int index
                     property bool isConnected: modelData.connected
-                    property bool hovered: false
 
                     visible: !isConnected
                     width: btDeviceColumn.width
                     height: 36
                     radius: 14
                     color: "transparent"
-                    border.width: hovered ? 1 : 0
+                    border.width: pairedHover.containsMouse ? 1 : 0
                     border.color: Theme.controlOutline
 
                     // Hairline in the middle of the 6 px gap below this row.
-                    Rectangle {
+                    SectionSeparator {
                         visible: page.hasLaterPairedDevice(index)
-                        x: 0
                         y: parent.height + 2
-                        width: parent.width
-                        height: 1
-                        color: Theme.hairline
                     }
 
                     RowLayout {
@@ -168,11 +161,10 @@ Column {
                     }
 
                     MouseArea {
+                        id: pairedHover
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: parent.hovered = true
-                        onExited: parent.hovered = false
                         onClicked: BluetoothService.connectDevice(modelData)
                     }
                 }
@@ -226,23 +218,18 @@ Column {
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    property bool hovered: false
 
                     width: btAvailableColumn.width
                     height: 36
                     radius: 14
                     color: "transparent"
-                    border.width: hovered ? 1 : 0
+                    border.width: availableHover.containsMouse ? 1 : 0
                     border.color: Theme.controlOutline
 
                     // Hairline in the middle of the 6 px gap below this row.
-                    Rectangle {
+                    SectionSeparator {
                         visible: index < BluetoothService.discovered.length - 1
-                        x: 0
                         y: parent.height + 2
-                        width: parent.width
-                        height: 1
-                        color: Theme.hairline
                     }
 
                     RowLayout {
@@ -267,11 +254,10 @@ Column {
                     }
 
                     MouseArea {
+                        id: availableHover
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onEntered: parent.hovered = true
-                        onExited: parent.hovered = false
                         onClicked: BluetoothService.pairDevice(modelData)
                     }
                 }

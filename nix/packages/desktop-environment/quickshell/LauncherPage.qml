@@ -450,11 +450,7 @@ Column {
         }
     }
 
-    Rectangle {
-        width: parent.width
-        height: 1
-        color: Theme.hairline
-    }
+    SectionSeparator {}
 
     Item {
         width: 1
@@ -511,13 +507,9 @@ Column {
             width: ListView.view.width
             height: resultRow.isHeader ? (resultRow.index === 0 ? 24 : 32) : 34
 
-            Rectangle {
+            SectionSeparator {
                 visible: resultRow.isHeader && resultRow.index > 0
-                x: 0
                 y: 4
-                width: parent.width
-                height: 1
-                color: Theme.hairline
             }
 
             Text {
