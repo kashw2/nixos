@@ -12,7 +12,17 @@
       ...
     }:
     {
-      environment.systemPackages = [ pkgs.rose-pine-hyprcursor ];
+      environment.systemPackages = [
+        pkgs.rose-pine-hyprcursor
+        # Qt registers the shell with xdg-desktop-portal as "org.quickshell",
+        # and the portal needs a desktop entry with that name to find it.
+        (pkgs.makeDesktopItem {
+          name = "org.quickshell";
+          desktopName = "Quickshell";
+          exec = lib.getExe inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default;
+          noDisplay = true;
+        })
+      ];
 
       programs.hyprland = {
         enable = true;
