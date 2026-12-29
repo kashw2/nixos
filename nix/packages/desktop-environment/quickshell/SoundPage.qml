@@ -37,27 +37,12 @@ Column {
         spacing: 10
 
         // Speaker icon (quiet)
-        Canvas {
-            width: 12
-            height: 12
+        VolumeIcon {
+            iconSize: 12
+            designSize: 14
+            volume: 0
+            iconColor: Theme.textDim
             Layout.alignment: Qt.AlignVCenter
-            property color iconFill: Theme.textDim
-            onIconFillChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = iconFill;
-                ctx.beginPath();
-                ctx.moveTo(1, 4);
-                ctx.lineTo(3, 4);
-                ctx.lineTo(5.5, 1.5);
-                ctx.lineTo(5.5, 10.5);
-                ctx.lineTo(3, 8);
-                ctx.lineTo(1, 8);
-                ctx.closePath();
-                ctx.fill();
-            }
         }
 
         Slider {
@@ -68,37 +53,10 @@ Column {
             onMoved: v => AudioService.setVolume(v)
         }
 
-        // Speaker icon (loud)
-        Canvas {
-            width: 14
-            height: 14
+        // Speaker icon (loud), two arcs
+        VolumeIcon {
+            volume: 50
             Layout.alignment: Qt.AlignVCenter
-            property color iconFill: Theme.iconPrimary
-            onIconFillChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = iconFill;
-                ctx.lineWidth = 1.2;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.moveTo(0, 5);
-                ctx.lineTo(2.5, 5);
-                ctx.lineTo(5, 2);
-                ctx.lineTo(5, 12);
-                ctx.lineTo(2.5, 9);
-                ctx.lineTo(0, 9);
-                ctx.closePath();
-                ctx.fill();
-                ctx.strokeStyle = iconFill;
-                ctx.beginPath();
-                ctx.arc(5.5, 7, 3.5, -Math.PI / 4, Math.PI / 4);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.arc(5.5, 7, 6, -Math.PI / 4, Math.PI / 4);
-                ctx.stroke();
-            }
         }
     }
 
@@ -186,31 +144,10 @@ Column {
         spacing: 10
 
         // Mic icon (quiet)
-        Canvas {
-            width: 12
-            height: 12
+        MicIcon {
+            iconSize: 12
+            iconColor: Theme.textDim
             Layout.alignment: Qt.AlignVCenter
-            property color iconFill: Theme.textDim
-            onIconFillChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = iconFill;
-                ctx.beginPath();
-                ctx.roundedRect(4, 0, 4, 7, 2, 2);
-                ctx.fill();
-                ctx.strokeStyle = iconFill;
-                ctx.lineWidth = 1.2;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.arc(6, 6, 4, Math.PI, 0);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(6, 10);
-                ctx.lineTo(6, 12);
-                ctx.stroke();
-            }
         }
 
         Slider {
@@ -222,35 +159,8 @@ Column {
         }
 
         // Mic icon (loud)
-        Canvas {
-            width: 14
-            height: 14
+        MicIcon {
             Layout.alignment: Qt.AlignVCenter
-            property color iconFill: Theme.iconPrimary
-            onIconFillChanged: requestPaint()
-
-            onPaint: {
-                var ctx = getContext("2d");
-                ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = iconFill;
-                ctx.beginPath();
-                ctx.roundedRect(4.5, 0, 5, 7, 2.5, 2.5);
-                ctx.fill();
-                ctx.strokeStyle = iconFill;
-                ctx.lineWidth = 1.3;
-                ctx.lineCap = "round";
-                ctx.beginPath();
-                ctx.arc(7, 6, 5, Math.PI, 0);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(7, 11);
-                ctx.lineTo(7, 13.5);
-                ctx.stroke();
-                ctx.beginPath();
-                ctx.moveTo(4, 13.5);
-                ctx.lineTo(10, 13.5);
-                ctx.stroke();
-            }
         }
     }
 
