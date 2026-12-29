@@ -9,13 +9,8 @@ Flow {
 
     // The live Notification, or null once it has closed.
     property var notification: null
-    // Passed to each ActionButton's baseColor and hoverColor.
-    property color buttonColor: "transparent"
-    property color buttonHoverColor: "transparent"
-    // Passed to each ActionButton as textColor, outlineColor and outlineHoverColor.
+    // Passed to each ActionButton as textColor.
     property color buttonTextColor: Theme.text
-    property color buttonOutlineColor: Theme.controlOutline
-    property color buttonOutlineHoverColor: Theme.controlOutlineHover
     // Passed to each ActionButton as height and radius.
     property int buttonHeight: 24
     property int buttonRadius: 10
@@ -67,11 +62,7 @@ Flow {
             label: metrics.elidedText
             height: root.buttonHeight
             radius: root.buttonRadius
-            baseColor: root.buttonColor
-            hoverColor: root.buttonHoverColor
             textColor: root.buttonTextColor
-            outlineColor: root.buttonOutlineColor
-            outlineHoverColor: root.buttonOutlineHoverColor
             onClicked: root.invoke(modelData)
         }
     }

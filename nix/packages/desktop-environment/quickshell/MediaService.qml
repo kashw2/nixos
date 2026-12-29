@@ -29,11 +29,6 @@ Singleton {
 
     property color mediaAccent: Theme.accent
 
-    readonly property real mediaProgress: {
-        if (!mprisPlayer || !mprisPlayer.length || mprisPlayer.length <= 0) return 0;
-        return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
-    }
-
     // Bindings only see the position advance when positionChanged fires. It
     // can't advance while paused, and seeks emit positionChanged themselves.
     Timer {

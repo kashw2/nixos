@@ -8,11 +8,6 @@ Rectangle {
     required property var modelData
     required property int index
     property bool hovered: false
-    // The card and action-button fills, plain and under the pointer.
-    property color cardColor: "transparent"
-    property color cardHoverColor: "transparent"
-    property color buttonColor: "transparent"
-    property color buttonHoverColor: "transparent"
     // Draws a hairline dividerGap below the card. A caller sets dividerGap
     // to half its own list spacing.
     property bool divider: false
@@ -22,11 +17,9 @@ Rectangle {
 
     implicitHeight: itemContent.implicitHeight + 16
     radius: 8
-    color: root.hovered ? root.cardHoverColor : root.cardColor
+    color: "transparent"
     border.width: root.hovered ? 1 : 0
     border.color: Theme.controlOutline
-
-    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
     Rectangle {
         visible: root.divider
@@ -124,8 +117,6 @@ Rectangle {
                 width: parent.width
                 topPadding: 2
                 notification: root.modelData.notification || null
-                buttonColor: root.buttonColor
-                buttonHoverColor: root.buttonHoverColor
             }
         }
     }

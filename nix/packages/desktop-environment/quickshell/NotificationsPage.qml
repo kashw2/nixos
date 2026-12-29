@@ -11,7 +11,6 @@ Column {
 
     required property var screen
 
-    width: parent ? parent.width : 0
     spacing: 0
     focus: true
 

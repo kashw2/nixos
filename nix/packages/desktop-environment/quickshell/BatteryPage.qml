@@ -7,9 +7,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 12
     focus: true
 
@@ -21,7 +18,6 @@ Column {
     Rectangle {
         width: parent.width
         height: chargeColumn.implicitHeight + 24
-        radius: 14
         color: "transparent"
 
         Column {
@@ -78,7 +74,6 @@ Column {
         visible: BatteryService.powerDraw !== ""
         width: parent.width
         height: 40
-        radius: 14
         color: "transparent"
 
         RowLayout {
@@ -107,7 +102,6 @@ Column {
     Rectangle {
         width: parent.width
         height: 40
-        radius: 14
         color: "transparent"
 
         RowLayout {
@@ -130,14 +124,13 @@ Column {
         }
     }
 
-    SectionSeparator { visible: BatteryService.historyCount >= 2 }
+    SectionSeparator { visible: BatteryService.history.length >= 2 }
 
     // Charge history section
     Rectangle {
-        visible: BatteryService.historyCount >= 2
+        visible: BatteryService.history.length >= 2
         width: parent.width
         height: 12 + historyTitle.implicitHeight + 8 + 60 + 12
-        radius: 14
         color: "transparent"
 
         Text {

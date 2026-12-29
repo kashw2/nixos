@@ -2,7 +2,6 @@ import Quickshell
 import Quickshell.Io
 import QtQuick
 import QtQuick.Controls
-import QtQuick.Layouts
 import "."
 
 // The quick panel's Launcher page: a search field over a single list of
@@ -14,7 +13,6 @@ Column {
 
     required property var screen
 
-    width: parent ? parent.width : 0
     spacing: 0
     focus: true
 
@@ -558,8 +556,6 @@ Column {
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
                     iconSize: 20
-                    width: 20
-                    height: 20
                     iconNames: resultRow.isHeader ? [] : page.rowIconNames(resultRow.modelData)
                     fallbackText: resultRow.isHeader ? "" : page.rowIconFallback(resultRow.modelData)
                     fallbackColor: resultRow.isSelected ? Theme.textOnAccent : Theme.textDim

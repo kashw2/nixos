@@ -7,9 +7,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 0
     focus: true
 
@@ -67,7 +64,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.cpuHistoryCount >= 2
+            visible: SystemStatsService.cpuHistory.length >= 2
             history: SystemStatsService.cpuHistory
             minValue: 0
             maxValue: 100
@@ -126,7 +123,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.ramHistoryCount >= 2
+            visible: SystemStatsService.ramHistory.length >= 2
             history: SystemStatsService.ramHistory
             minValue: 0
             maxValue: 100
@@ -187,7 +184,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.cpuTemp > 0 && SystemStatsService.tempHistoryCount >= 2
+            visible: SystemStatsService.cpuTemp > 0 && SystemStatsService.tempHistory.length >= 2
             history: SystemStatsService.tempHistory
             minValue: 30
             maxValue: 100
@@ -316,7 +313,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.netHistoryCount >= 2
+            visible: SystemStatsService.netRxHistory.length >= 2
             history: SystemStatsService.netRxHistory
             secondaryHistory: SystemStatsService.netTxHistory
             secondaryColor: Qt.rgba(1, 1, 1, 0.6)

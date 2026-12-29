@@ -8,9 +8,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 12
     focus: true
 
@@ -215,8 +212,6 @@ Column {
             border.width: 1
             border.color: prevHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
             Canvas {
                 anchors.centerIn: parent
                 width: 14
@@ -294,8 +289,6 @@ Column {
             color: "transparent"
             border.width: 1
             border.color: nextHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
-
-            Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
             Canvas {
                 anchors.centerIn: parent

@@ -17,7 +17,6 @@ Singleton {
     // nothing ever pairs one popup's name with another's screen.
     property var popupState: ({ name: "", screen: null })
     readonly property string activePopup: popupState.name
-    readonly property var activePopupScreen: popupState.screen
 
     // The page the quick panel shows. Valid quickPage names: "main", "wifi",
     // "bt", "volume", "battery", "power", "weather", "sysMon", "media",
@@ -50,7 +49,7 @@ Singleton {
     }
 
     // Whether `name` is the popup open on `screen`. Reads popupState rather
-    // than activePopup and activePopupScreen, which update one at a time.
+    // than activePopup.
     function isOpenOn(name, screen) {
         var state = root.popupState;
         return state.name === name && state.screen === screen;
@@ -69,10 +68,6 @@ Singleton {
 
     function popupHidden(name, screen) {
         root.lingeringPopups = root.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-    }
-
-    function openPopup(name, screen) {
-        root.setPopup(name, screen);
     }
 
     function focusedScreen() {

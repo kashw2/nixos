@@ -50,7 +50,6 @@ Item {
     Rectangle {
         anchors.fill: parent
         visible: root.resolved === "" && root.fallbackText !== ""
-        radius: Math.max(4, root.iconSize * 0.22)
         color: "transparent"
 
         Text {

@@ -16,7 +16,7 @@ Singleton {
     property int code: -1
     property string temp: ""
     property string locationName: ""
-    // Each entry: { date, weatherCode, tempMax, tempMin, precipChance, windSpeed, windDir, humidity }
+    // Each entry: { date, weatherCode, tempMax, tempMin, precipChance, humidity }
     property var forecast: []
     // Next 24 hours. Each entry: { time, hour, temp, weatherCode }
     property var hourly: []
@@ -93,11 +93,6 @@ Singleton {
         var parts = dateStr.split("-");
         var dt = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
         return ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][dt.getDay()];
-    }
-
-    function compassFor(deg) {
-        if (deg === null || deg === undefined) return "";
-        return ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
     }
 
     // --- Persistence ---
@@ -249,7 +244,7 @@ Singleton {
     function fetchForecast(gen, at) {
         getJson("https://api.open-meteo.com/v1/forecast?latitude=" + at.lat + "&longitude=" + at.lon
                 + "&current=temperature_2m,weather_code"
-                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_direction_10m_dominant"
+                + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
                 + "&hourly=relative_humidity_2m,temperature_2m,weather_code"
                 + "&timezone=auto&forecast_days=7", function (data) {
             if (gen !== root.fetchGen) return;
@@ -286,8 +281,6 @@ Singleton {
                 tempMax: Math.round(d.temperature_2m_max[i]),
                 tempMin: Math.round(d.temperature_2m_min[i]),
                 precipChance: d.precipitation_probability_max[i] != null ? d.precipitation_probability_max[i] : 0,
-                windSpeed: d.wind_speed_10m_max && d.wind_speed_10m_max[i] != null ? Math.round(d.wind_speed_10m_max[i]) : null,
-                windDir: d.wind_direction_10m_dominant && d.wind_direction_10m_dominant[i] != null ? d.wind_direction_10m_dominant[i] : null,
                 humidity: bucket && bucket.n > 0 ? Math.round(bucket.sum / bucket.n) : null
             });
         }

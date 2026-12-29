@@ -64,7 +64,6 @@ Singleton {
 
     // One sample every 5 s, 720 samples = the last hour.
     property var history: []
-    property int historyCount: 0
 
     Timer {
         interval: 5000
@@ -75,7 +74,6 @@ Singleton {
             copy.push(root.percent);
             if (copy.length > 720) copy = copy.slice(copy.length - 720);
             root.history = copy;
-            root.historyCount = copy.length;
         }
     }
 

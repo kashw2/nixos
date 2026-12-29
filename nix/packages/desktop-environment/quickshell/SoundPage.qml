@@ -8,9 +8,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 8
     focus: true
 
@@ -271,7 +268,6 @@ Column {
     Rectangle {
         width: parent.width
         height: 24
-        radius: 10
         color: "transparent"
 
         Row {

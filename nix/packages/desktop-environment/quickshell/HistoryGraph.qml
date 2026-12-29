@@ -8,26 +8,19 @@ Canvas {
     property var secondaryHistory: []
     property color lineColor: Theme.graphRam
     property color secondaryColor: "transparent"
-    property color gridColor: Qt.rgba(1, 1, 1, 0.12)
     property real minValue: 0
     property real maxValue: 100
     property int maxPoints: 60
     property bool showGrid: true
     property bool fillArea: true
-    property real areaAlpha: 0.15
     property real lineWidth: 1.5
-    property real level: -1
-
-    readonly property real plotHeight: level >= 0 ? height - 4 : height
 
     onHistoryChanged: if (available) requestPaint()
     onSecondaryHistoryChanged: if (available) requestPaint()
     onLineColorChanged: if (available) requestPaint()
     onSecondaryColorChanged: if (available) requestPaint()
-    onGridColorChanged: if (available) requestPaint()
     onMinValueChanged: if (available) requestPaint()
     onMaxValueChanged: if (available) requestPaint()
-    onLevelChanged: if (available) requestPaint()
     onWidthChanged: if (available) requestPaint()
     onHeightChanged: if (available) requestPaint()
     onAvailableChanged: if (available) requestPaint()
@@ -35,7 +28,7 @@ Canvas {
     function traceSeries(ctx, h, bottom, top, stepX, offset) {
         for (var i = 0; i < h.length; i++) {
             var x = (offset + i) * stepX;
-            var y = root.plotHeight - root.plotHeight * Math.min(1, Math.max(0, (h[i] - bottom) / (top - bottom)));
+            var y = height - height * Math.min(1, Math.max(0, (h[i] - bottom) / (top - bottom)));
             if (i === 0) ctx.moveTo(x, y);
             else ctx.lineTo(x, y);
         }
@@ -45,18 +38,11 @@ Canvas {
         var ctx = getContext("2d");
         ctx.clearRect(0, 0, width, height);
 
-        if (root.level >= 0) {
-            ctx.fillStyle = Qt.rgba(1, 1, 1, 0.12);
-            ctx.fillRect(0, height - 3, width, 3);
-            ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.85);
-            ctx.fillRect(0, height - 3, width * Math.min(1, Math.max(0, root.level)), 3);
-        }
-
         if (root.showGrid) {
-            ctx.strokeStyle = root.gridColor;
+            ctx.strokeStyle = Qt.rgba(1, 1, 1, 0.12);
             ctx.lineWidth = 0.5;
             for (var g = 1; g <= 3; g++) {
-                var gy = root.plotHeight - root.plotHeight * g / 4;
+                var gy = height - height * g / 4;
                 ctx.beginPath();
                 ctx.moveTo(0, gy);
                 ctx.lineTo(width, gy);
@@ -73,11 +59,11 @@ Canvas {
         var offset = root.maxPoints - h.length;
 
         if (root.fillArea) {
-            ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, root.areaAlpha);
+            ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.15);
             ctx.beginPath();
             root.traceSeries(ctx, h, bottom, top, stepX, offset);
-            ctx.lineTo((offset + h.length - 1) * stepX, root.plotHeight);
-            ctx.lineTo(offset * stepX, root.plotHeight);
+            ctx.lineTo((offset + h.length - 1) * stepX, height);
+            ctx.lineTo(offset * stepX, height);
             ctx.closePath();
             ctx.fill();
         }

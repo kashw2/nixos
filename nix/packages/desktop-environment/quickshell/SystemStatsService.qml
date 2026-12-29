@@ -11,7 +11,6 @@ Singleton {
 
     property real cpuPercent: 0
     property var cpuHistory: []
-    property int cpuHistoryCount: 0
     property real cpuPrevIdle: 0
     property real cpuPrevTotal: 0
 
@@ -19,11 +18,9 @@ Singleton {
     property real ramUsedGb: 0
     property real ramTotalGb: 0
     property var ramHistory: []
-    property int ramHistoryCount: 0
 
     property int cpuTemp: 0
     property var tempHistory: []
-    property int tempHistoryCount: 0
 
     property string diskUsed: ""
     property string diskTotal: ""
@@ -36,16 +33,6 @@ Singleton {
     property real netTxRate: 0
     property var netRxHistory: []
     property var netTxHistory: []
-    property int netHistoryCount: 0
-    property real netRxPeak: 1
-
-    readonly property var netTotalHistory: {
-        var rx = netRxHistory, tx = netTxHistory;
-        var n = Math.min(rx.length, tx.length);
-        var out = [];
-        for (var i = 0; i < n; i++) out.push(rx[rx.length - n + i] + tx[tx.length - n + i]);
-        return out;
-    }
 
     function formatBytesPerSec(bps) {
         if (bps < 1024) return bps.toFixed(0) + " B/s";
@@ -72,13 +59,9 @@ Singleton {
             netdev.reload();
             for (var i = 0; i < tempFiles.instances.length; i++) tempFiles.instances[i].reload();
             root.cpuHistory = root.pushHistory(root.cpuHistory, root.cpuPercent, 60);
-            root.cpuHistoryCount = root.cpuHistory.length;
             root.ramHistory = root.pushHistory(root.ramHistory, root.ramPercent, 60);
-            root.ramHistoryCount = root.ramHistory.length;
-            if (root.cpuTemp > 0) {
+            if (root.cpuTemp > 0)
                 root.tempHistory = root.pushHistory(root.tempHistory, root.cpuTemp, 60);
-                root.tempHistoryCount = root.tempHistory.length;
-            }
         }
     }
 
@@ -148,17 +131,8 @@ Singleton {
                 var txR = Math.max(0, (tx - root.netPrevTx) / dt);
                 root.netRxRate = rxR;
                 root.netTxRate = txR;
-                var rxH = root.pushHistory(root.netRxHistory, rxR, 60);
-                var txH = root.pushHistory(root.netTxHistory, txR, 60);
-                root.netRxHistory = rxH;
-                root.netTxHistory = txH;
-                root.netHistoryCount = rxH.length;
-                var peak = 1;
-                for (var j = 0; j < rxH.length; j++) {
-                    if (rxH[j] > peak) peak = rxH[j];
-                    if (txH[j] > peak) peak = txH[j];
-                }
-                root.netRxPeak = peak;
+                root.netRxHistory = root.pushHistory(root.netRxHistory, rxR, 60);
+                root.netTxHistory = root.pushHistory(root.netTxHistory, txR, 60);
             }
             root.netPrevRx = rx;
             root.netPrevTx = tx;

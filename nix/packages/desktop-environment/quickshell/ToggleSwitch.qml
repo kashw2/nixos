@@ -7,19 +7,13 @@ Rectangle {
     property bool active: false
     signal clicked()
 
-    property int trackWidth: 36
-    property int trackHeight: 20
-    property int knobSize: 16
-    property int knobPadding: 2
-    property color activeColor: Theme.accent
-    property color inactiveColor: "transparent"
-
-    implicitWidth: trackWidth
-    implicitHeight: trackHeight
-    width: trackWidth
-    height: trackHeight
-    radius: trackHeight / 2
-    color: active ? activeColor : inactiveColor
+    // The SoundPage headers are RowLayouts, which size items by implicit size.
+    implicitWidth: 36
+    implicitHeight: 20
+    width: 36
+    height: 20
+    radius: 10
+    color: active ? Theme.accent : "transparent"
     border.width: root.active ? 0 : 1
     border.color: Theme.controlOutline
 
@@ -27,12 +21,12 @@ Rectangle {
 
     Rectangle {
         id: knob
-        width: root.knobSize
-        height: root.knobSize
+        width: 16
+        height: 16
         radius: height / 2
         color: Theme.iconPrimary
         anchors.verticalCenter: parent.verticalCenter
-        x: root.active ? root.width - width - root.knobPadding : root.knobPadding
+        x: root.active ? root.width - width - 2 : 2
 
         Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.InOutQuad } }
     }

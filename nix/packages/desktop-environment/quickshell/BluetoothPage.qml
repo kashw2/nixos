@@ -8,9 +8,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 8
     focus: true
 
@@ -140,8 +137,6 @@ Column {
                     border.width: hovered ? 1 : 0
                     border.color: Theme.controlOutline
 
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
                     // Hairline in the middle of the 6 px gap below this row.
                     Rectangle {
                         visible: page.hasLaterPairedDevice(index)
@@ -240,8 +235,6 @@ Column {
                     color: "transparent"
                     border.width: hovered ? 1 : 0
                     border.color: Theme.controlOutline
-
-                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
                     // Hairline in the middle of the 6 px gap below this row.
                     Rectangle {

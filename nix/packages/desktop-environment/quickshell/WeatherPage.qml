@@ -6,9 +6,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-
-    width: parent ? parent.width : 0
     spacing: 12
     focus: true
 
@@ -18,14 +15,6 @@ Column {
     // The hidden city field would otherwise keep keyboard focus, taking
     // every Escape (so the page never goes back) and every typed key.
     onEditingCityChanged: if (!page.editingCity) page.forceActiveFocus()
-
-    property real animTime: 0
-    Timer {
-        interval: 50
-        running: page.visible
-        repeat: true
-        onTriggered: page.animTime += 0.05
-    }
 
     readonly property var upcoming: WeatherService.forecast.length > 1
         ? WeatherService.forecast.slice(1)
@@ -220,7 +209,7 @@ Column {
                 anchors.verticalCenter: parent.verticalCenter
                 iconSize: 44
                 iconType: WeatherService.iconType
-                animTime: page.animTime
+                animTime: AnimClock.time
             }
 
             Text {
@@ -281,7 +270,6 @@ Column {
         visible: WeatherService.hourly.length > 1
         width: parent.width
         height: 78
-        radius: 14
         color: "transparent"
 
         readonly property var hours: WeatherService.hourly
@@ -388,7 +376,6 @@ Column {
 
                 width: (forecastRow.width - forecastRow.spacing * (page.upcoming.length - 1)) / page.upcoming.length
                 height: 145
-                radius: 14
                 color: "transparent"
 
                 // Vertical hairline between neighbouring days
@@ -425,7 +412,7 @@ Column {
                         anchors.horizontalCenter: parent.horizontalCenter
                         iconSize: 40
                         iconType: WeatherService.weatherCodeToIconType(card.modelData.weatherCode)
-                        animTime: page.animTime + card.index * 0.37
+                        animTime: AnimClock.time + card.index * 0.37
                     }
 
                     Text {

@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Polkit
 import QtQuick
@@ -13,23 +12,12 @@ Scope {
     property var targetScreen: null
     property bool showing: false
 
-    function focusedScreen() {
-        var screens = Quickshell.screens;
-        var monitor = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.monitor : null;
-        if (monitor) {
-            for (var i = 0; i < screens.length; i++) {
-                if (screens[i].name === monitor.name) return screens[i];
-            }
-        }
-        return screens.length > 0 ? screens[0] : null;
-    }
-
     PolkitAgent {
         id: agent
 
         // Pick the screen before the dialog is created so it never moves.
         onIsActiveChanged: {
-            if (isActive) root.targetScreen = root.focusedScreen();
+            if (isActive) root.targetScreen = Popups.focusedScreen();
             root.showing = isActive;
         }
     }

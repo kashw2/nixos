@@ -15,7 +15,6 @@ Singleton {
     property bool toastVisible: false
     // The history entry the toast shows.
     property var toastNotification: null
-    property int toastSeq: 0
     // Newest first, capped at 100. Entries copy the notification's fields so
     // they still render after it closes. `notification` is the live
     // Notification while the server tracks it, and null once it has closed
@@ -100,7 +99,6 @@ Singleton {
         if (root.doNotDisturb && !ignoreDoNotDisturb) return;
         root.toastNotification = entry;
         root.toastVisible = true;
-        root.toastSeq++;
         toastTimer.restart();
     }
 

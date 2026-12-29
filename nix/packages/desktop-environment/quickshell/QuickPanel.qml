@@ -8,12 +8,10 @@ import "."
 // Popups.quickPage is the page to show. The card is the island's capsule
 // grown: BasePopup's shape starts on this screen's capsule (pillWidth), grows
 // to 440 by the card's height and shrinks back onto it on close, covering
-// the capsule the whole time. The Notifications and Launcher pages carry
-// their own title row at the shape's top; the others start 16px below it.
+// the capsule the whole time.
 Variants {
     id: root
 
-    required property var shell
     // The Island Variants, for this screen's island window.
     required property var island
 
@@ -21,14 +19,8 @@ Variants {
 
     BasePopup {
         id: popup
-        popupName: "quick"
         // The pages' search and password fields need keyboard input.
         focusable: true
-        popupWidth: 440
-        padding: 16
-        spacing: 12
-        // The card may reach 26px above the screen's bottom.
-        maxImplicitHeight: popup.modelData.height - 26
         // The live width of this screen's island capsule, which the shape
         // starts on and lands back on; never another screen's.
         pillWidth: {
@@ -109,8 +101,6 @@ Variants {
 
             QuickMainPage {
                 id: mainPage
-                screen: popup.modelData
-                shell: root.shell
                 x: pager.pageState.shown === "main" ? 0 : -pager.width
                 y: 16
                 // Hidden behind a page, so its graphs and animated weather
@@ -134,7 +124,7 @@ Variants {
                 active: pager.pageState.shown === "wifi" || pager.pageState.leaving === "wifi"
                 focus: pager.pageState.shown === "wifi"
                 sourceComponent: Component {
-                    WifiPage { screen: popup.modelData }
+                    WifiPage {}
                 }
                 onLoaded: (wifiLoader.item as WifiPage).forceActiveFocus()
 
@@ -152,7 +142,7 @@ Variants {
                 active: pager.pageState.shown === "bt" || pager.pageState.leaving === "bt"
                 focus: pager.pageState.shown === "bt"
                 sourceComponent: Component {
-                    BluetoothPage { screen: popup.modelData }
+                    BluetoothPage {}
                 }
                 onLoaded: (bluetoothLoader.item as BluetoothPage).forceActiveFocus()
 
@@ -170,7 +160,7 @@ Variants {
                 active: pager.pageState.shown === "volume" || pager.pageState.leaving === "volume"
                 focus: pager.pageState.shown === "volume"
                 sourceComponent: Component {
-                    SoundPage { screen: popup.modelData }
+                    SoundPage {}
                 }
                 onLoaded: (soundLoader.item as SoundPage).forceActiveFocus()
 
@@ -188,7 +178,7 @@ Variants {
                 active: pager.pageState.shown === "battery" || pager.pageState.leaving === "battery"
                 focus: pager.pageState.shown === "battery"
                 sourceComponent: Component {
-                    BatteryPage { screen: popup.modelData }
+                    BatteryPage {}
                 }
                 onLoaded: (batteryLoader.item as BatteryPage).forceActiveFocus()
 
@@ -206,7 +196,7 @@ Variants {
                 active: pager.pageState.shown === "power" || pager.pageState.leaving === "power"
                 focus: pager.pageState.shown === "power"
                 sourceComponent: Component {
-                    PowerPage { screen: popup.modelData }
+                    PowerPage {}
                 }
                 onLoaded: (powerLoader.item as PowerPage).forceActiveFocus()
 
@@ -224,7 +214,7 @@ Variants {
                 active: pager.pageState.shown === "weather" || pager.pageState.leaving === "weather"
                 focus: pager.pageState.shown === "weather"
                 sourceComponent: Component {
-                    WeatherPage { screen: popup.modelData }
+                    WeatherPage {}
                 }
                 onLoaded: (weatherLoader.item as WeatherPage).forceActiveFocus()
 
@@ -242,7 +232,7 @@ Variants {
                 active: pager.pageState.shown === "sysMon" || pager.pageState.leaving === "sysMon"
                 focus: pager.pageState.shown === "sysMon"
                 sourceComponent: Component {
-                    SystemMonitorPage { screen: popup.modelData }
+                    SystemMonitorPage {}
                 }
                 onLoaded: (systemMonitorLoader.item as SystemMonitorPage).forceActiveFocus()
 
@@ -260,7 +250,7 @@ Variants {
                 active: pager.pageState.shown === "media" || pager.pageState.leaving === "media"
                 focus: pager.pageState.shown === "media"
                 sourceComponent: Component {
-                    MediaPage { screen: popup.modelData }
+                    MediaPage {}
                 }
                 onLoaded: (mediaLoader.item as MediaPage).forceActiveFocus()
 

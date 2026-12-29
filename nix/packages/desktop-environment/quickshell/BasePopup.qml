@@ -8,7 +8,7 @@ import "."
 // screen, over this screen's island, holding one solid-black shape. The shape
 // starts exactly on the island's capsule (pillWidth wide, 34 tall, square top,
 // bottom radius 14, centred on a whole pixel) and grows in one 280ms OutCubic
-// movement to the card (popupWidth wide, cardHeight tall, bottom radius 24).
+// movement to the card (440 wide, cardHeight tall, bottom radius 24).
 // Closing runs the same movement back onto the capsule's live width, and the
 // window unmaps once it lands. Width, height and both radii are written out
 // from the one progress, grow, so the shape is exactly the pill at 0 and
@@ -33,15 +33,8 @@ import "."
 // The window never changes size; only the items inside it animate.
 PanelWindow {
     id: root
-    required property string popupName
     required property var modelData
 
-    property int popupWidth: 280
-
-    readonly property real screenWidth: modelData ? modelData.width : 0
-    property int padding: 12
-    property int spacing: 8
-    property real maxImplicitHeight: -1
     // The live width of this screen's island capsule: the shape starts on it
     // and lands back on it.
     property real pillWidth: 0
@@ -50,9 +43,7 @@ PanelWindow {
     property var grabWindows: []
 
     default property alias contentData: contentColumn.data
-    readonly property bool shown: Popups.isOpenOn(popupName, modelData)
-
-    signal cleared()
+    readonly property bool shown: Popups.isOpenOn("quick", modelData)
 
     screen: modelData
     // Mapped while open and while the shape shrinks back onto the pill.
@@ -76,7 +67,7 @@ PanelWindow {
     // Animated whenever the shape is off the pill, so the pod opens on its
     // full height, and a page switch, a list change or a notification
     // arriving mid-close resizes it instead of jumping.
-    property real cardHeight: Math.min(contentColumn.implicitHeight + root.padding, root.implicitHeight)
+    property real cardHeight: Math.min(contentColumn.implicitHeight + 16, root.implicitHeight)
     Behavior on cardHeight {
         enabled: root.grow > 0
         NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
@@ -84,7 +75,7 @@ PanelWindow {
 
     Component.onCompleted: Qt.callLater(() => {
         root.revealed = true;
-        if (!root.shown) Popups.popupHidden(root.popupName, root.modelData);
+        if (!root.shown) Popups.popupHidden("quick", root.modelData);
     })
 
     // The pod's focus grab lists the island only once the shape is revealed.
@@ -103,16 +94,13 @@ PanelWindow {
     onVisibleChanged: {
         if (visible || root.shown) return;
         // Deferred so this instance isn't destroyed inside its own handler.
-        Qt.callLater(() => Popups.popupHidden(root.popupName, root.modelData));
+        Qt.callLater(() => Popups.popupHidden("quick", root.modelData));
     }
 
     HyprlandFocusGrab {
         active: root.shown
         windows: [root].concat(root.grabWindows)
-        onCleared: {
-            Popups.closePopup();
-            root.cleared();
-        }
+        onCleared: Popups.closePopup()
     }
 
     anchors {
@@ -123,16 +111,15 @@ PanelWindow {
         // At the screen's top edge, over the island (exclusion ignored).
         top: 0
         // Centred on the screen, as the island is.
-        left: Math.max(8, (root.screenWidth - root.popupWidth) / 2)
+        left: Math.max(8, (root.modelData.width - 440) / 2)
     }
-    implicitWidth: root.popupWidth
+    implicitWidth: 440
     // One fixed height, as tall as the card may grow, so opening the popup
     // and changing its page never resize the layer-shell window: each resize
     // is a configure, a new buffer and a compositor relayout, and animating
     // the window's height did one per frame. Only the shape animates.
-    // Without a maximum, the card may grow to the screen's height less a
-    // 16 px gap at the bottom.
-    implicitHeight: root.maxImplicitHeight > 0 ? root.maxImplicitHeight : root.modelData.height - 16
+    // The card may reach 26px above the screen's bottom.
+    implicitHeight: root.modelData.height - 26
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
 
@@ -145,12 +132,9 @@ PanelWindow {
     // The one black shape, linear in grow from the pill to the card.
     Rectangle {
         id: podShape
-        x: Math.round((root.popupWidth - podShape.width) / 2)
-        y: 0
-        width: root.pillWidth + (root.popupWidth - root.pillWidth) * root.grow
+        x: Math.round((440 - podShape.width) / 2)
+        width: root.pillWidth + (440 - root.pillWidth) * root.grow
         height: 34 + (root.cardHeight - 34) * root.grow
-        topLeftRadius: 0
-        topRightRadius: 0
         bottomLeftRadius: 14 + 10 * root.grow
         bottomRightRadius: 14 + 10 * root.grow
         // Under 48 tall the three pieces below paint the shape instead.
@@ -187,7 +171,7 @@ PanelWindow {
             // Left of the island's row: the shape's edge to 14px inside the
             // capsule.
             Item {
-                width: Math.round((root.popupWidth - root.pillWidth) / 2) + 14 - podShape.x
+                width: Math.round((440 - root.pillWidth) / 2) + 14 - podShape.x
                 height: 34
                 clip: true
 
@@ -204,7 +188,7 @@ PanelWindow {
             // shape's edge.
             Item {
                 id: podRightOfRow
-                x: Math.round((root.popupWidth - root.pillWidth) / 2) + root.pillWidth - 14 - podShape.x
+                x: Math.round((440 - root.pillWidth) / 2) + root.pillWidth - 14 - podShape.x
                 width: podShape.width - podRightOfRow.x
                 height: 34
                 clip: true
@@ -242,14 +226,12 @@ PanelWindow {
             height: podShape.height < 48 ? 0 : podShape.height - 14
             clip: true
 
-            // At its final place from the first frame (window x padding), so
+            // At its final place from the first frame (window x 16), so
             // the shape's growing edge uncovers it where it stays.
             Column {
                 id: contentColumn
-                x: root.padding - podShape.x
-                y: 0
-                width: root.popupWidth - root.padding * 2
-                spacing: root.spacing
+                x: 16 - podShape.x
+                width: 408
             }
         }
     }

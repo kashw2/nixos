@@ -33,7 +33,7 @@ ShellRoot {
     // Launcher pages (Super+N and Super+M open straight onto the last two) - one
     // per screen, joined to that screen's island, which its focus grab lets
     // through
-    QuickPanel { shell: shell; island: island }
+    QuickPanel { island: island }
 
     // Battery tooltip - one per screen
     BatteryTooltip {}

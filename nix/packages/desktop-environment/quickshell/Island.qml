@@ -109,7 +109,6 @@ Variants {
             // the pod's shape that starts on it, so the two match exactly and
             // the row stays sharp: a fractional x softens the clock and icons.
             x: Math.round((parent.width - capsule.width) / 2)
-            y: 0
             height: 34
             // One binding over the mode, so the width is always the current
             // mode's, even when the idle row relayouts in the same tick (the
@@ -120,8 +119,6 @@ Variants {
                 if (islandWindow.mode === "playing") return Math.min(440, playingRow.implicitWidth + 28);
                 return idleRow.implicitWidth + 28;
             }
-            topLeftRadius: 0
-            topRightRadius: 0
             bottomLeftRadius: 14
             bottomRightRadius: 14
             color: Theme.islandBg

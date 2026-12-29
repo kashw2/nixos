@@ -12,9 +12,6 @@ import "."
 Column {
     id: page
 
-    required property var screen
-    required property var shell
-
     width: parent ? parent.width : 0
     spacing: 12
 
