@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Services.UPower
+import Quickshell.Wayland
 import QtQuick
 import QtQuick.Particles
 import "."
@@ -35,6 +36,8 @@ Variants {
         color: "transparent"
         focusable: false
         mask: Region {}
+        // Own namespace so the "quickshell" blur rule skips this full-screen layer.
+        WlrLayershell.namespace: "weather"
 
         Item {
             id: effect
