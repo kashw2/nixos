@@ -190,6 +190,8 @@ Column {
         QuickTile {
             id: wifiTile
             title: "Wi-Fi"
+            Layout.columnSpan: BluetoothService.available ? 1 : 2
+            Layout.fillWidth: true
             active: Networking.wifiEnabled
             status: NetworkService.ethernetConnected ? "Ethernet"
                   : NetworkService.connectedNetwork ? NetworkService.connectedNetwork.name
@@ -221,15 +223,12 @@ Column {
         QuickTile {
             id: bluetoothTile
             title: "Bluetooth"
-            enabled: BluetoothService.available
+            visible: BluetoothService.available
             active: BluetoothService.powered
-            status: !BluetoothService.available ? "Unavailable"
-                  : BluetoothService.connected.length > 0 ? BluetoothService.connected[0].name
+            status: BluetoothService.connected.length > 0 ? BluetoothService.connected[0].name
                   : (BluetoothService.powered ? "On" : "Off")
             hasDetails: true
-            onClicked: {
-                if (BluetoothService.available) BluetoothService.toggle();
-            }
+            onClicked: BluetoothService.toggle()
             onDetailsClicked: Popups.showQuickPage("bt")
 
             BluetoothIcon {
