@@ -232,6 +232,8 @@ PanelWindow {
                 id: contentColumn
                 x: 16 - podShape.x
                 width: 408
+                // Escape closes the pod unless the page takes it first.
+                Keys.onEscapePressed: Popups.closePopup()
             }
         }
     }

@@ -12,7 +12,6 @@ Column {
     required property var screen
 
     spacing: 0
-    focus: true
 
     property int selectedIndex: -1
     // The notification the selection sits on, so it follows its entry when
@@ -36,8 +35,6 @@ Column {
         }
         return out;
     }
-
-    Keys.onEscapePressed: Popups.closePopup()
 
     // Hand keyboard focus to the field so typing goes straight in.
     onActiveFocusChanged: if (activeFocus) searchField.focusInput()

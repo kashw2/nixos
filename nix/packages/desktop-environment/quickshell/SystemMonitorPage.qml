@@ -8,7 +8,6 @@ Column {
     id: page
 
     spacing: 0
-    focus: true
 
     Keys.onEscapePressed: Popups.showQuickPage("main")
 

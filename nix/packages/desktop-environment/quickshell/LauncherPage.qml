@@ -14,13 +14,9 @@ Column {
     required property var screen
 
     spacing: 0
-    focus: true
 
     // Hand keyboard focus to the search field so typing goes straight in.
     onActiveFocusChanged: if (activeFocus) searchField.focusInput()
-    Component.onCompleted: searchField.focusInput()
-
-    Keys.onEscapePressed: Popups.closePopup()
 
     readonly property string searchText: searchField.text
     readonly property var allEntries: DesktopEntries.applications.values
@@ -476,7 +472,6 @@ Column {
         placeholder: "Search apps, files and sessions"
         iconX: 11
         onAccepted: page.activateSelected()
-        Keys.onEscapePressed: Popups.closePopup()
         Keys.onDownPressed: page.moveSelection(1)
         Keys.onUpPressed: page.moveSelection(-1)
     }

@@ -15,8 +15,6 @@ Column {
     width: parent ? parent.width : 0
     spacing: 12
 
-    Keys.onEscapePressed: Popups.closePopup()
-
     SystemClock {
         id: clock
         precision: SystemClock.Minutes

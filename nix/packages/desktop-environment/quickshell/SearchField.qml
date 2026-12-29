@@ -8,8 +8,8 @@
 // captureDelete off (Search) it keeps that behaviour. With captureDelete on
 // (Notifications) Delete is reported through deletePressed() so the page can
 // dismiss the selected notification; Backspace still edits the query.
-// Escape, Up and Down are not consumed here and reach the caller's Keys
-// handlers.
+// Escape, Up and Down are not consumed here: Up and Down reach the caller's
+// Keys handlers, and Escape the pod's, which closes it.
 import QtQuick
 import "."
 
