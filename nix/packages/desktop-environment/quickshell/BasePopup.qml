@@ -38,9 +38,6 @@ PanelWindow {
     // The live width of this screen's island capsule: the shape starts on it
     // and lands back on it.
     property real pillWidth: 0
-    // Windows the focus grab also lets through: this screen's island, under
-    // the shape, so a click that reaches it doesn't clear the grab first.
-    property var grabWindows: []
 
     default property alias contentData: contentColumn.data
     readonly property bool shown: Popups.openScreen === modelData
@@ -78,9 +75,9 @@ PanelWindow {
         if (!root.shown) Popups.popupHidden(root.modelData);
     })
 
-    // The pod's focus grab lists the island only once the shape is revealed.
-    // Closing drops the flag at once, so a quick reopen on this same window
-    // starts pod-only again and reveals on the next tick, as a new window does.
+    // Closing drops the flag at once, so a reopen mid-close reveals on the
+    // next tick, as a new window does, and the page it opens on jumps into
+    // place instead of sliding in.
     onShownChanged: {
         if (!root.shown) {
             root.revealed = false;
@@ -99,7 +96,7 @@ PanelWindow {
 
     HyprlandFocusGrab {
         active: root.shown
-        windows: [root].concat(root.grabWindows)
+        windows: [root]
         onCleared: Popups.closePopup()
     }
 

@@ -30,18 +30,6 @@ Variants {
             }
             return 0;
         }
-        // This screen's island, so the focus grab lets its clicks through.
-        // Only once the card is revealed: with the island in the grab at the
-        // start, Hyprland may give it the keyboard instead of the pod.
-        grabWindows: {
-            var out = [];
-            if (!popup.revealed) return out;
-            var list = root.island.instances;
-            for (var i = 0; i < list.length; i++) {
-                if (list[i].modelData === popup.modelData) out.push(list[i]);
-            }
-            return out;
-        }
 
         // === Pages ===
         // The main page and one Loader per page. Opening a page slides the

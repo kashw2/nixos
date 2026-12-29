@@ -31,8 +31,7 @@ ShellRoot {
     // Quick-settings panel the capsule opens, with its Wi-Fi, Bluetooth,
     // Sound, Battery, Power, Weather, System monitor, Media, Notifications and
     // Launcher pages (Super+N and Super+M open straight onto the last two) - one
-    // per screen, joined to that screen's island, which its focus grab lets
-    // through
+    // per screen, grown out of that screen's island capsule, which it covers
     QuickPanel { island: island }
 
     // Battery tooltip - one per screen
