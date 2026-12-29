@@ -47,15 +47,6 @@ ShellRoot {
     IpcHandler {
         target: "applauncher"
 
-        function show(): void {
-            var screen = Popups.focusedScreen();
-            if (!(Popups.isOpenOn("quick", screen) && Popups.quickPage === "launcher")) Popups.toggleQuickPage("launcher", screen);
-        }
-
-        function hide(): void {
-            if (Popups.activePopup === "quick" && Popups.quickPage === "launcher") Popups.closePopup();
-        }
-
         function toggle(): void {
             Popups.toggleQuickPage("launcher", Popups.focusedScreen());
         }
@@ -63,15 +54,6 @@ ShellRoot {
 
     IpcHandler {
         target: "notifications"
-
-        function show(): void {
-            var screen = Popups.focusedScreen();
-            if (!(Popups.isOpenOn("quick", screen) && Popups.quickPage === "notifications")) Popups.toggleQuickPage("notifications", screen);
-        }
-
-        function hide(): void {
-            if (Popups.activePopup === "quick" && Popups.quickPage === "notifications") Popups.closePopup();
-        }
 
         function toggle(): void {
             Popups.toggleQuickPage("notifications", Popups.focusedScreen());
