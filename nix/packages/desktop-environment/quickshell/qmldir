@@ -31,7 +31,6 @@ VectorIcon 1.0 VectorIcon.qml
 LauncherPage 1.0 LauncherPage.qml
 MediaPlayerIcon 1.0 MediaPlayerIcon.qml
 MicIcon 1.0 MicIcon.qml
-MoonIcon 1.0 MoonIcon.qml
 MediaPage 1.0 MediaPage.qml
 NotificationActions 1.0 NotificationActions.qml
 NotificationItem 1.0 NotificationItem.qml

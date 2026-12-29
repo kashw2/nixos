@@ -254,23 +254,7 @@ Column {
         }
 
         QuickTile {
-            id: nightLightTile
-            title: "Night light"
-            active: page.shell.nightLight
-            status: page.shell.nightLight ? "On" : "Off"
-            onClicked: page.shell.nightLight = !page.shell.nightLight
-
-            MoonIcon {
-                anchors.centerIn: parent
-                iconSize: 18
-                iconColor: nightLightTile.active ? Theme.textOnAccent : Theme.iconPrimary
-            }
-        }
-
-        QuickTile {
             id: microphoneTile
-            Layout.columnSpan: 2
-            Layout.fillWidth: true
             title: "Microphone"
             // Without an input device the tile is inactive and its body
             // does nothing; the detail area still opens the Sound page.

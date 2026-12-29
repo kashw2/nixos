@@ -7,12 +7,11 @@ import Quickshell.Io
 import QtQuick
 import "."
 
-// Root of the shell: the island, with the idle inhibitor and night light its
-// quick panel toggles, and the popups and windows it opens. Shared state lives
-// in singletons: the accent colour, audio, battery, brightness, Bluetooth,
-// launcher stats, media, network, notifications, system stats and weather in
-// the *Service.qml ones, which popup is open and the quick panel's page in
-// Popups.qml, and the animation clock in AnimClock.qml.
+// Root of the shell: the island, and the popups and windows it opens. Shared
+// state lives in singletons: the accent colour, audio, battery, brightness,
+// Bluetooth, launcher stats, media, network, notifications, system stats and
+// weather in the *Service.qml ones, which popup is open and the quick panel's
+// page in Popups.qml, and the animation clock in AnimClock.qml.
 ShellRoot {
     id: shell
 
@@ -21,14 +20,6 @@ ShellRoot {
     // notifications, loading launcher stats before a launch saves over them,
     // and setting Theme.accent.
     readonly property list<QtObject> startedServices: [NotificationService, LauncherService, AccentService]
-
-    property bool nightLight: false
-
-    Process {
-        id: nightLightProcess
-        command: ["setpriv", "--pdeathsig", "TERM", "hyprsunset", "-t", "4000"]
-        running: shell.nightLight
-    }
 
     // Services that should only do work while their quick-panel page is shown.
     Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "quick" && Popups.quickPage === "volume" }
