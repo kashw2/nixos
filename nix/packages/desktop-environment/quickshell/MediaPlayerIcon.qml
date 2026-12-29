@@ -5,13 +5,12 @@ VectorIcon {
     id: root
 
     property string iconType: "paused"
-    property color iconColor: Theme.iconPrimary
     property real animTime: 0
 
     iconSize: 24
     designSize: 14
     animated: iconType === "playing"
-    repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
+    repaintOn: [iconType, iconSize, animated ? animTime : 0]
 
     function draw(ctx) {
         ctx.fillStyle = iconColor;

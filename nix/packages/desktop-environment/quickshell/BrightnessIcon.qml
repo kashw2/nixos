@@ -5,9 +5,8 @@ VectorIcon {
     id: root
 
     property int percent: 0
-    property color iconColor: Theme.iconPrimary
 
-    repaintOn: [percent, iconColor]
+    repaintOn: [percent]
 
     function draw(ctx) {
         var cx = 7;

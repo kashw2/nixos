@@ -6,9 +6,8 @@ VectorIcon {
 
     property int volume: 0
     property bool muted: false
-    property color iconColor: Theme.iconPrimary
 
-    repaintOn: [volume, muted, iconColor]
+    repaintOn: [volume, muted]
 
     function draw(ctx) {
         ctx.strokeStyle = muted ? Theme.iconDim : iconColor;

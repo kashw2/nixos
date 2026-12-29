@@ -85,22 +85,13 @@ Column {
         return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     }
 
-    function accentHex() {
-        var c = Theme.accent;
-        function h(v) {
-            var s = Math.round(v * 255).toString(16);
-            return s.length < 2 ? "0" + s : s;
-        }
-        return "#" + h(c.r) + h(c.g) + h(c.b);
-    }
-
     function highlightMatch(text, query) {
         var t = String(text);
         if (!query) return page.escapeHtml(t);
 
         var lt = t.toLowerCase();
         var lq = query.toLowerCase();
-        var open = "<font color=\"" + page.accentHex() + "\">";
+        var open = "<font color=\"" + String(Theme.accent) + "\">";
         var close = "</font>";
 
         var idx = lt.indexOf(lq);

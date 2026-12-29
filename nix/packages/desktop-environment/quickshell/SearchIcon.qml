@@ -6,11 +6,8 @@ import "."
 VectorIcon {
     id: root
 
-    property color iconColor: Theme.iconPrimary
-
     width: 14
     height: 14
-    repaintOn: [root.iconColor]
 
     function draw(ctx) {
         ctx.strokeStyle = root.iconColor;

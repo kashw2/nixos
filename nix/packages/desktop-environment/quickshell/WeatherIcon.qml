@@ -5,7 +5,6 @@ VectorIcon {
     id: root
 
     property string iconType: "cloudy"
-    property color iconColor: Theme.iconPrimary
     property real animTime: 0
 
     iconSize: 24
@@ -13,7 +12,7 @@ VectorIcon {
     // Only precipitation moves; calmer weather draws a still frame, so the
     // island's always-visible icon doesn't repaint 20 times a second.
     animated: iconType === "rain" || iconType === "snow" || iconType === "thunder"
-    repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
+    repaintOn: [iconType, iconSize, animated ? animTime : 0]
 
     function draw(ctx) {
         ctx.strokeStyle = iconColor;

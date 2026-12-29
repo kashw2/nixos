@@ -5,9 +5,8 @@ VectorIcon {
     id: root
 
     property bool active: false
-    property color iconColor: Theme.iconPrimary
 
-    repaintOn: [active, iconColor]
+    repaintOn: [active]
 
     function draw(ctx) {
         ctx.strokeStyle = active ? root.iconColor : Theme.iconDim;

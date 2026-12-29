@@ -5,11 +5,10 @@ VectorIcon {
     id: root
 
     property bool wifiEnabled: false
-    property color iconColor: Theme.iconPrimary
 
     width: 18
     height: 14
-    repaintOn: [wifiEnabled, iconColor]
+    repaintOn: [wifiEnabled]
 
     function draw(ctx) {
         var col = wifiEnabled ? root.iconColor : Theme.iconDim;

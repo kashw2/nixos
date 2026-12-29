@@ -75,7 +75,7 @@ Column {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: BluetoothService.disconnectDevice(modelData)
+                onClicked: modelData.disconnect()
             }
         }
     }
@@ -163,7 +163,7 @@ Column {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: BluetoothService.connectDevice(modelData)
+                        onClicked: modelData.connect()
                     }
                 }
             }

@@ -131,12 +131,10 @@ Item {
         }
     }
 
-    Rectangle {
+    SectionSeparator {
         x: 40
         y: root.height - 1
         width: root.width - 40
-        height: 1
-        color: Theme.hairline
         visible: !root.last
     }
 }

@@ -5,11 +5,10 @@ VectorIcon {
     id: root
 
     property bool powered: false
-    property color iconColor: Theme.iconPrimary
 
     width: 12
     height: 16
-    repaintOn: [powered, iconColor]
+    repaintOn: [powered]
 
     function draw(ctx) {
         ctx.strokeStyle = powered ? root.iconColor : Theme.iconDim;
