@@ -47,10 +47,11 @@ Rectangle {
 
         ResultIcon {
             iconSize: 32
+            desktopEntryId: root.modelData.desktopEntry
+            desktopAppName: root.modelData.appName
             imageSource: root.modelData.image
             iconNames: [root.modelData.appIcon]
             fallbackText: (root.modelData.appName || "?").charAt(0).toUpperCase()
-            visible: root.modelData.image !== "" || root.modelData.appIcon !== ""
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             Layout.alignment: Qt.AlignTop

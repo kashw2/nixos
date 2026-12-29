@@ -23,13 +23,14 @@ Singleton {
     property var notifHistory: []
     property int notifCount: 0
 
-    function addNotification(appName, summary, body, appIcon, image, notification) {
+    function addNotification(appName, summary, body, appIcon, image, desktopEntry, notification) {
         var entry = {
             appName: appName || "Unknown",
             summary: summary || "",
             body: body || "",
             appIcon: appIcon || "",
             image: image || "",
+            desktopEntry: desktopEntry || "",
             time: Qt.formatDateTime(new Date(), "h:mm AP"),
             received: Date.now(),
             notification: notification || null
@@ -110,7 +111,7 @@ Singleton {
             : threshold <= 10
                 ? "Battery very low. Connect a charger soon."
                 : "Battery low. Consider plugging in.";
-        showToast(addNotification("Battery", summary, body, "battery-low", ""), true);
+        showToast(addNotification("Battery", summary, body, "battery-low", "", ""), true);
     }
 
     Connections {
@@ -131,7 +132,7 @@ Singleton {
             notification.tracked = true;
             notification.closed.connect(() => root.notificationClosed(notification));
             var entry = root.addNotification(notification.appName, notification.summary,
-                notification.body, notification.appIcon, notification.image, notification);
+                notification.body, notification.appIcon, notification.image, notification.desktopEntry, notification);
             // Ones carried over a config reload were already shown.
             if (!notification.lastGeneration) root.showToast(entry, false);
         }

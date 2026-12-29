@@ -48,6 +48,8 @@ Item {
         ResultIcon {
             anchors.centerIn: parent
             iconSize: 16
+            desktopEntryId: root.modelData.desktopEntry
+            desktopAppName: root.modelData.appName
             imageSource: root.modelData.image
             iconNames: [root.modelData.appIcon]
             fallbackText: root.modelData.appName.charAt(0).toUpperCase()
