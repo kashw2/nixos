@@ -476,6 +476,7 @@ Column {
         id: searchField
         width: parent.width
         placeholder: "Search apps, files and sessions"
+        iconX: 11
         onAccepted: page.activateSelected()
         Keys.onEscapePressed: Popups.closePopup()
         Keys.onDownPressed: page.moveSelection(1)

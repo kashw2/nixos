@@ -1,7 +1,8 @@
 // The plain search field shared by the Notifications and Search pages: a
 // 32 px row with a drawn magnifier, the query in DejaVu Sans and a faint
 // placeholder, sitting directly on the card. No outline, no fill, no
-// underline, no count.
+// underline, no count. iconX is the magnifier's x, set by each page to line
+// it up with that page's icon column.
 //
 // Delete rule: a TextInput consumes Delete for forward-delete. With
 // captureDelete off (Search) it keeps that behaviour. With captureDelete on
@@ -17,6 +18,7 @@ Item {
 
     property string placeholder: ""
     property bool captureDelete: false
+    property int iconX: 12
     readonly property string text: input.text
 
     signal accepted()
@@ -28,7 +30,7 @@ Item {
     implicitHeight: 32
 
     SearchIcon {
-        x: 12
+        x: root.iconX
         anchors.verticalCenter: parent.verticalCenter
         iconColor: Theme.textDim
     }

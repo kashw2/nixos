@@ -236,6 +236,7 @@ Column {
         width: parent.width
         placeholder: "Search notifications"
         captureDelete: true
+        iconX: 7
         onAccepted: page.openSelected()
         onDeletePressed: page.dismissSelected()
         onTextChanged: page.selectNewest()
