@@ -55,6 +55,7 @@ in
         name = "quickshell-dev";
         runtimeInputs = [
           inputs.quickshell.packages.${pkgs.stdenv.hostPlatform.system}.default
+          pkgs.coreutils
           pkgs.git
           pkgs.util-linux
         ]
@@ -77,12 +78,25 @@ in
           # Nix store) is its wrapper, which adds its own flags, so it's all
           # that's needed to restart it.
           deployed=""
+          stopped=""
           while read -r pid path; do
             case "$path" in
               /nix/store/*) [ -n "$deployed" ] || deployed="$(tr '\0' '\n' < "/proc/$pid/cmdline" | head -n1)" ;;
             esac
             quickshell kill --pid "$pid" >/dev/null
+            stopped="$stopped $pid"
           done < <(quickshell list --all --json 2>/dev/null | jq -r '.[] | "\(.pid) \(.config_path)"' || true)
+
+          # The old shell owns org.freedesktop.Notifications until it exits, so
+          # wait for it (up to 5s) or the dev shell can't register the name.
+          for _ in $(seq 50); do
+            alive=""
+            for pid in $stopped; do
+              if kill -0 "$pid" 2>/dev/null; then alive=1; fi
+            done
+            [ -n "$alive" ] || break
+            sleep 0.1
+          done
 
           restore() {
             # The deployed shell shares the shell id, and on start deletes the
