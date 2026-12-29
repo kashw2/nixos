@@ -6,10 +6,11 @@ Rectangle {
 
     property string label: ""
     property bool busy: false
+    property bool bold: false
     // The fill, and the fill under the pointer. The defaults are outline only.
     property color baseColor: "transparent"
     property color hoverColor: "transparent"
-    // A caller that passes an accent or danger baseColor sets outlined: false.
+    // The accent buttons (AuthDialog, WifiPage, WeatherPage) set outlined: false.
     property bool outlined: true
     property color textColor: Theme.text
 
@@ -30,6 +31,7 @@ Rectangle {
         text: root.label
         color: root.textColor
         font.pixelSize: Theme.fontLabel
+        font.bold: root.bold
     }
 
     MouseArea {

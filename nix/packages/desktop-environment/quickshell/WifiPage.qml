@@ -281,29 +281,15 @@ Column {
                                 onAccepted: page.connectPsk(modelData)
                             }
 
-                            Rectangle {
+                            ActionButton {
                                 width: 64
-                                height: 24
-                                radius: 10
-                                color: pskConnectArea.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
-
-                                Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "Connect"
-                                    color: Theme.textOnAccent
-                                    font.pixelSize: Theme.fontLabel
-                                    font.bold: true
-                                }
-
-                                MouseArea {
-                                    id: pskConnectArea
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: page.connectPsk(modelData)
-                                }
+                                label: "Connect"
+                                bold: true
+                                outlined: false
+                                baseColor: Theme.accent
+                                hoverColor: Qt.lighter(Theme.accent, 1.15)
+                                textColor: Theme.textOnAccent
+                                onClicked: page.connectPsk(modelData)
                             }
                         }
                     }
@@ -369,30 +355,16 @@ Column {
                                     Layout.fillWidth: true
                                 }
 
-                                Rectangle {
+                                ActionButton {
                                     width: 64
-                                    height: 24
-                                    radius: 10
-                                    color: eapConnectArea.containsMouse ? Qt.lighter(Theme.accent, 1.15) : Theme.accent
-                                    opacity: NetworkService.eapConnecting ? 0.5 : 1.0
-
-                                    Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: "Connect"
-                                        color: Theme.textOnAccent
-                                        font.pixelSize: Theme.fontLabel
-                                        font.bold: true
-                                    }
-
-                                    MouseArea {
-                                        id: eapConnectArea
-                                        anchors.fill: parent
-                                        hoverEnabled: true
-                                        cursorShape: NetworkService.eapConnecting ? Qt.BusyCursor : Qt.PointingHandCursor
-                                        onClicked: page.connectEap(modelData)
-                                    }
+                                    label: "Connect"
+                                    bold: true
+                                    outlined: false
+                                    baseColor: Theme.accent
+                                    hoverColor: Qt.lighter(Theme.accent, 1.15)
+                                    textColor: Theme.textOnAccent
+                                    busy: NetworkService.eapConnecting
+                                    onClicked: page.connectEap(modelData)
                                 }
                             }
                         }

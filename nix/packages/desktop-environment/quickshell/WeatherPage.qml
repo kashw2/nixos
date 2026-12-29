@@ -125,67 +125,35 @@ Column {
                 }
             }
 
-            Rectangle {
+            ActionButton {
                 id: resetBtn
                 anchors.verticalCenter: parent.verticalCenter
                 visible: WeatherService.customCity !== ""
                 width: visible ? 48 : 0
-                height: 24
-                radius: 10
-                color: "transparent"
-                border.width: 1
-                border.color: resetHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
-
-                Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Auto"
-                    color: Theme.text
-                    font.pixelSize: Theme.fontLabel
-                }
-
-                MouseArea {
-                    id: resetHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        WeatherService.setCity("");
-                        cityInput.text = "";
-                        page.editingCity = false;
-                    }
+                label: "Auto"
+                onClicked: {
+                    WeatherService.setCity("");
+                    cityInput.text = "";
+                    page.editingCity = false;
                 }
             }
 
-            Rectangle {
+            ActionButton {
                 id: applyBtn
                 anchors.verticalCenter: parent.verticalCenter
                 width: 56
-                height: 24
-                radius: 10
+                label: "Apply"
+                bold: true
+                outlined: false
+                baseColor: Theme.accent
+                hoverColor: Theme.accent
+                textColor: Theme.textOnAccent
                 opacity: cityInput.text.trim().length > 0 ? 1.0 : 0.5
-                color: Theme.accent
-
-                Text {
-                    anchors.centerIn: parent
-                    text: "Apply"
-                    color: Theme.textOnAccent
-                    font.pixelSize: Theme.fontLabel
-                    font.bold: true
-                }
-
-                MouseArea {
-                    id: applyHover
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        var t = cityInput.text.trim();
-                        if (t.length > 0) {
-                            WeatherService.setCity(t);
-                            page.editingCity = false;
-                        }
+                onClicked: {
+                    var t = cityInput.text.trim();
+                    if (t.length > 0) {
+                        WeatherService.setCity(t);
+                        page.editingCity = false;
                     }
                 }
             }

@@ -183,30 +183,15 @@ Scope {
                             onClicked: dialog.cancel()
                         }
 
-                        Rectangle {
-                            id: authenticateButton
+                        ActionButton {
                             width: 92
-                            height: 24
-                            radius: 10
-                            color: authHover.containsMouse ? Qt.lighter(Theme.accent, 1.1) : Theme.accent
-                            opacity: dialog.flow?.isResponseRequired ? 1.0 : 0.5
-
-                            Behavior on color { ColorAnimation { duration: Theme.animFast } }
-
-                            Text {
-                                anchors.centerIn: parent
-                                text: "Authenticate"
-                                color: Theme.textOnAccent
-                                font.pixelSize: Theme.fontLabel
-                            }
-
-                            MouseArea {
-                                id: authHover
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: dialog.flow?.isResponseRequired ? Qt.PointingHandCursor : Qt.BusyCursor
-                                onClicked: dialog.submit()
-                            }
+                            label: "Authenticate"
+                            outlined: false
+                            baseColor: Theme.accent
+                            hoverColor: Qt.lighter(Theme.accent, 1.1)
+                            textColor: Theme.textOnAccent
+                            busy: !dialog.flow?.isResponseRequired
+                            onClicked: dialog.submit()
                         }
                     }
                 }
