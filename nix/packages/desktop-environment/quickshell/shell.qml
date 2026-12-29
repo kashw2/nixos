@@ -13,8 +13,6 @@ import "."
 // weather in the *Service.qml ones, the screen the pod is open on and the
 // quick panel's page in Popups.qml, and the animation clock in AnimClock.qml.
 ShellRoot {
-    id: shell
-
     // Singletons are only created once something reads them. Start these
     // with the shell, as they do work no window asks for: serving
     // notifications, loading launcher stats before a launch saves over them,
@@ -38,7 +36,7 @@ ShellRoot {
     BatteryTooltip {}
 
     // === Weather Effects Overlay ===
-    WeatherOverlay { shell: shell }
+    WeatherOverlay {}
 
     // Polkit authentication agent - password dialog on the focused screen
     AuthDialog {}

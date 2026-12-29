@@ -25,10 +25,8 @@ Singleton {
 
     readonly property string customCity: store.city
 
-    property bool effectsEnabled: true
     property string effectOverride: ""
     readonly property string effectType: {
-        if (!effectsEnabled) return "none";
         if (effectOverride !== "") return effectOverride;
         if (code < 0) return "none";
         var t = weatherCodeToIconType(code);

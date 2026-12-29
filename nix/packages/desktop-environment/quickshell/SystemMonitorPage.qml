@@ -68,8 +68,6 @@ Column {
             minValue: 0
             maxValue: 100
             showGrid: false
-            fillArea: false
-            lineWidth: 1.5
             lineColor: Theme.accent
             maxPoints: 60
         }
@@ -127,8 +125,6 @@ Column {
             minValue: 0
             maxValue: 100
             showGrid: false
-            fillArea: false
-            lineWidth: 1.5
             lineColor: Theme.accent
             maxPoints: 60
         }
@@ -188,8 +184,6 @@ Column {
             minValue: 30
             maxValue: 100
             showGrid: false
-            fillArea: false
-            lineWidth: 1.5
             lineColor: Theme.accent
             maxPoints: 60
         }
@@ -318,8 +312,6 @@ Column {
             secondaryColor: Qt.rgba(1, 1, 1, 0.6)
             maxValue: Math.max(1, Math.max.apply(null, SystemStatsService.netRxHistory), Math.max.apply(null, SystemStatsService.netTxHistory))
             showGrid: false
-            fillArea: false
-            lineWidth: 1.5
             lineColor: Theme.accent
             maxPoints: 60
         }

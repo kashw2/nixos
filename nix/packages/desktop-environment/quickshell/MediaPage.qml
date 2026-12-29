@@ -73,8 +73,7 @@ Column {
                 anchors.centerIn: parent
                 visible: !page.player || page.player.trackArtUrl === ""
                 iconSize: 48
-                iconType: !page.hasPlayer ? "stopped"
-                    : page.isPlaying ? "playing" : "paused"
+                iconType: page.isPlaying ? "playing" : "paused"
                 iconColor: Theme.iconDim
                 animTime: page.player ? Date.now() / 250 : 0
             }
@@ -88,7 +87,6 @@ Column {
 
             Text {
                 Layout.fillWidth: true
-                visible: page.hasPlayer
                 text: page.player ? page.player.identity : ""
                 color: Theme.textDim
                 font.pixelSize: Theme.fontCaption
@@ -201,7 +199,6 @@ Column {
         spacing: 12
 
         Rectangle {
-            id: prevButton
             width: 44
             height: 36
             radius: 10
@@ -239,7 +236,6 @@ Column {
         }
 
         Rectangle {
-            id: playButton
             width: 64
             height: 36
             radius: 10
@@ -279,7 +275,6 @@ Column {
         }
 
         Rectangle {
-            id: nextButton
             width: 44
             height: 36
             radius: 10

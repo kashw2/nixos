@@ -26,7 +26,6 @@ Column {
 
     // The city: tap to edit.
     Rectangle {
-        id: locationButton
         property bool hovered: false
 
         width: parent.width
@@ -160,11 +159,9 @@ Column {
     }
 
     // Current conditions: no fill, sits directly on the panel card.
-    Rectangle {
-        id: topBanner
+    Item {
         width: parent.width
         height: 76
-        color: "transparent"
 
         Row {
             anchors.verticalCenter: parent.verticalCenter
@@ -232,12 +229,11 @@ Column {
     SectionSeparator { visible: WeatherService.hourly.length > 1 }
 
     // Next 24 hours: temperature line with hour ticks.
-    Rectangle {
+    Item {
         id: hourlyStrip
         visible: WeatherService.hourly.length > 1
         width: parent.width
         height: 78
-        color: "transparent"
 
         readonly property var hours: WeatherService.hourly
         readonly property real minTemp: {
@@ -252,7 +248,6 @@ Column {
         }
 
         Canvas {
-            id: hourlyCanvas
             anchors.fill: parent
             anchors.margins: 8
 
@@ -336,14 +331,13 @@ Column {
         Repeater {
             model: page.upcoming
 
-            Rectangle {
+            Item {
                 id: card
                 required property var modelData
                 required property int index
 
                 width: (forecastRow.width - forecastRow.spacing * (page.upcoming.length - 1)) / page.upcoming.length
                 height: 145
-                color: "transparent"
 
                 // Vertical hairline between neighbouring days
                 Rectangle {
@@ -358,7 +352,6 @@ Column {
 
                 // Day name pinned to the top
                 Text {
-                    id: dayLabel
                     anchors.top: parent.top
                     anchors.topMargin: 4
                     anchors.horizontalCenter: parent.horizontalCenter

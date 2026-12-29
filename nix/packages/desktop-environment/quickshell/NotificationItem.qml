@@ -8,10 +8,8 @@ Rectangle {
     required property var modelData
     required property int index
     property bool hovered: false
-    // Draws a hairline dividerGap below the card. A caller sets dividerGap
-    // to half its own list spacing.
+    // Draws a hairline in the middle of the caller's 6 px list spacing.
     property bool divider: false
-    property int dividerGap: 4
 
     signal dismissed()
 
@@ -24,7 +22,7 @@ Rectangle {
     Rectangle {
         visible: root.divider
         x: 0
-        y: root.height + root.dividerGap
+        y: root.height + 3
         width: root.width
         height: 1
         color: Theme.hairline

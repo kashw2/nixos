@@ -15,10 +15,6 @@ Flow {
     property int buttonHeight: 24
     property int buttonRadius: 10
 
-    // Sent after an action runs. Invoking already dismisses a non-resident
-    // notification, so there's nothing left to close.
-    signal invoked(string identifier)
-
     readonly property var actions: {
         var out = [];
         var list = root.notification ? root.notification.actions : [];
@@ -31,9 +27,7 @@ Flow {
     function invoke(action) {
         // tracked turns false as soon as the notification closes.
         if (!action || !root.notification || !root.notification.tracked) return false;
-        var identifier = action.identifier;
         action.invoke();
-        root.invoked(identifier);
         return true;
     }
 

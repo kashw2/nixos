@@ -355,7 +355,6 @@ Variants {
             }
 
             Row {
-                id: osdRow
                 anchors.centerIn: parent
                 spacing: 10
                 visible: islandWindow.mode === "osd"
@@ -400,7 +399,6 @@ Variants {
             }
 
             Row {
-                id: notificationRow
                 anchors.centerIn: parent
                 spacing: 10
                 visible: islandWindow.mode === "notification"

@@ -14,10 +14,9 @@ Column {
     PageHeader { title: "Battery" }
 
     // Charge section: large percentage, status and the read-only charge bar
-    Rectangle {
+    Item {
         width: parent.width
         height: chargeColumn.implicitHeight + 24
-        color: "transparent"
 
         Column {
             id: chargeColumn
@@ -69,11 +68,10 @@ Column {
     SectionSeparator { }
 
     // Power draw section
-    Rectangle {
+    Item {
         visible: BatteryService.powerDraw !== ""
         width: parent.width
         height: 40
-        color: "transparent"
 
         RowLayout {
             anchors.fill: parent
@@ -98,10 +96,9 @@ Column {
     SectionSeparator { visible: BatteryService.powerDraw !== "" }
 
     // Battery health section
-    Rectangle {
+    Item {
         width: parent.width
         height: 40
-        color: "transparent"
 
         RowLayout {
             anchors.fill: parent
@@ -126,11 +123,10 @@ Column {
     SectionSeparator { visible: BatteryService.history.length >= 2 }
 
     // Charge history section
-    Rectangle {
+    Item {
         visible: BatteryService.history.length >= 2
         width: parent.width
         height: 12 + historyTitle.implicitHeight + 8 + 60 + 12
-        color: "transparent"
 
         Text {
             id: historyTitle
@@ -153,7 +149,6 @@ Column {
             height: 60
             history: BatteryService.history
             maxPoints: 720
-            fillArea: false
             lineColor: Theme.textDim
         }
     }

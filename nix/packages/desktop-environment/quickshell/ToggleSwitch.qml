@@ -10,8 +10,6 @@ Rectangle {
     // The SoundPage headers are RowLayouts, which size items by implicit size.
     implicitWidth: 36
     implicitHeight: 20
-    width: 36
-    height: 20
     radius: 10
     color: active ? Theme.accent : "transparent"
     border.width: root.active ? 0 : 1
@@ -20,7 +18,6 @@ Rectangle {
     Behavior on color { ColorAnimation { duration: 200 } }
 
     Rectangle {
-        id: knob
         width: 16
         height: 16
         radius: height / 2

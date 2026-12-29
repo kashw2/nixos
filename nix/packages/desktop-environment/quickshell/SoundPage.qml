@@ -80,7 +80,6 @@ Column {
         }
 
         Flickable {
-            id: outputFlick
             ScrollBar.vertical: ThinScrollBar {}
             width: parent.width
             height: Math.min(contentHeight, 252)
@@ -174,10 +173,9 @@ Column {
 
     // Mic input level meter — shows that the input source is
     // actually capturing audio. Bars stay dark when muted.
-    Rectangle {
+    Item {
         width: parent.width
         height: 24
-        color: "transparent"
 
         Row {
             anchors.centerIn: parent
@@ -227,7 +225,6 @@ Column {
         }
 
         Flickable {
-            id: inputFlick
             ScrollBar.vertical: ThinScrollBar {}
             width: parent.width
             height: Math.min(contentHeight, 252)

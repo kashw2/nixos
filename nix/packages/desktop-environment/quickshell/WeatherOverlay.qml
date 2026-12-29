@@ -11,7 +11,6 @@ import "."
 // paints its bolt once per strike and then just fades it.
 Variants {
     id: root
-    required property var shell
 
     model: Quickshell.screens
 

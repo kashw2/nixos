@@ -441,17 +441,12 @@ Column {
             }
         }
 
-        Row {
+        Text {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 16
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: Qt.formatDateTime(clock.date, "h:mm AP").split(" ")[0]
-                color: Theme.textDim
-                font.pixelSize: Theme.fontBody
-            }
+            text: Qt.formatDateTime(clock.date, "h:mm AP").split(" ")[0]
+            color: Theme.textDim
+            font.pixelSize: Theme.fontBody
         }
     }
 
@@ -494,7 +489,6 @@ Column {
     }
 
     ListView {
-        id: resultList
         width: parent.width
         // Whatever is left under the pod's height budget after the field
         // (32) and its gap (12); a longer list scrolls inside this.
@@ -551,8 +545,8 @@ Column {
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
                     iconSize: 20
-                    iconNames: resultRow.isHeader ? [] : page.rowIconNames(resultRow.modelData)
-                    fallbackText: resultRow.isHeader ? "" : page.rowIconFallback(resultRow.modelData)
+                    iconNames: page.rowIconNames(resultRow.modelData)
+                    fallbackText: page.rowIconFallback(resultRow.modelData)
                     fallbackColor: resultRow.isSelected ? Theme.textOnAccent : Theme.textDim
                 }
 
@@ -561,9 +555,7 @@ Column {
                     x: 40
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, parent.width - 40 - 56 - 48)
-                    text: resultRow.isHeader
-                        ? ""
-                        : page.highlightMatch(page.rowTitle(resultRow.modelData), resultRow.isSelected ? "" : page.searchText)
+                    text: page.highlightMatch(page.rowTitle(resultRow.modelData), resultRow.isSelected ? "" : page.searchText)
                     textFormat: Text.StyledText
                     color: resultRow.isSelected ? Theme.textOnAccent : Theme.text
                     font.pixelSize: Theme.fontBody
@@ -571,11 +563,10 @@ Column {
                 }
 
                 Text {
-                    id: subtitleText
                     x: 40 + titleText.width + 12
                     anchors.baseline: titleText.baseline
                     width: Math.max(0, parent.width - 56 - x)
-                    text: resultRow.isHeader ? "" : page.rowSubtitle(resultRow.modelData)
+                    text: page.rowSubtitle(resultRow.modelData)
                     color: resultRow.isSelected
                         ? Qt.rgba(Theme.textOnAccent.r, Theme.textOnAccent.g, Theme.textOnAccent.b, 0.7)
                         : Theme.textDim
@@ -586,7 +577,7 @@ Column {
                 Text {
                     x: parent.width - 8 - implicitWidth
                     anchors.baseline: titleText.baseline
-                    text: resultRow.isHeader ? "" : page.rowKind(resultRow.modelData)
+                    text: page.rowKind(resultRow.modelData)
                     color: resultRow.isSelected
                         ? Qt.rgba(Theme.textOnAccent.r, Theme.textOnAccent.g, Theme.textOnAccent.b, 0.45)
                         : Theme.iconDim

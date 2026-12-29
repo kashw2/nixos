@@ -167,7 +167,6 @@ Column {
             }
 
             Rectangle {
-                id: pageBadge
                 anchors.verticalCenter: parent.verticalCenter
                 height: 16
                 width: Math.max(16, pageBadgeText.implicitWidth + 8)

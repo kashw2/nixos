@@ -152,7 +152,6 @@ Column {
         }
 
         Rectangle {
-            id: powerButton
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
@@ -276,7 +275,6 @@ Column {
         spacing: 12
 
         Rectangle {
-            id: muteButton
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: 28
             Layout.preferredHeight: 28
@@ -352,9 +350,7 @@ Column {
         }
     }
 
-    SectionSeparator {
-        color: Theme.hairline
-    }
+    SectionSeparator {}
 
     // === CPU and memory ===
     Item {
@@ -397,7 +393,6 @@ Column {
                     history: SystemStatsService.cpuHistory
                     lineColor: Theme.graphCpu
                     showGrid: false
-                    fillArea: false
                 }
             }
 
@@ -431,7 +426,6 @@ Column {
                     history: SystemStatsService.ramHistory
                     lineColor: Theme.graphRam
                     showGrid: false
-                    fillArea: false
                 }
             }
         }
@@ -443,9 +437,7 @@ Column {
         }
     }
 
-    SectionSeparator {
-        color: Theme.hairline
-    }
+    SectionSeparator {}
 
     // === Notifications ===
     RowLayout {
@@ -545,7 +537,6 @@ Column {
                 NotificationItem {
                     width: notifList.width
                     divider: index < NotificationService.notifHistory.length - 1
-                    dividerGap: notifList.spacing / 2
                     onDismissed: NotificationService.dismissNotification(index)
                 }
             }

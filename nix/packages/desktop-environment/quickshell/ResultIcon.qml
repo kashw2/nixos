@@ -47,17 +47,12 @@ Item {
         asynchronous: true
     }
 
-    Rectangle {
-        anchors.fill: parent
+    Text {
+        anchors.centerIn: parent
         visible: root.resolved === "" && root.fallbackText !== ""
-        color: "transparent"
-
-        Text {
-            anchors.centerIn: parent
-            text: root.fallbackText
-            color: root.fallbackColor
-            font.pixelSize: Math.max(9, Math.round(root.iconSize * (root.fallbackText.length > 1 ? 0.38 : 0.52)))
-            font.bold: true
-        }
+        text: root.fallbackText
+        color: root.fallbackColor
+        font.pixelSize: Math.max(9, Math.round(root.iconSize * (root.fallbackText.length > 1 ? 0.38 : 0.52)))
+        font.bold: true
     }
 }

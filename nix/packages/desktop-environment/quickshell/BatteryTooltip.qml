@@ -8,7 +8,6 @@ Variants {
     model: Quickshell.screens
 
     PanelWindow {
-        id: batteryTooltipWindow
         required property var modelData
         screen: modelData
 

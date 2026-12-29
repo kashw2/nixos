@@ -95,8 +95,7 @@ Singleton {
             root.toastNotification = release(root.toastNotification);
     }
 
-    function showToast(entry, ignoreDoNotDisturb) {
-        if (root.doNotDisturb && !ignoreDoNotDisturb) return;
+    function showToast(entry) {
         root.toastNotification = entry;
         root.toastVisible = true;
         toastTimer.restart();
@@ -109,7 +108,7 @@ Singleton {
             : threshold <= 10
                 ? "Battery very low. Connect a charger soon."
                 : "Battery low. Consider plugging in.";
-        showToast(addNotification("Battery", summary, body, "battery-low", "", ""), true);
+        showToast(addNotification("Battery", summary, body, "battery-low", "", ""));
     }
 
     Connections {
@@ -131,8 +130,8 @@ Singleton {
             notification.closed.connect(() => root.notificationClosed(notification));
             var entry = root.addNotification(notification.appName, notification.summary,
                 notification.body, notification.appIcon, notification.image, notification.desktopEntry, notification);
-            // Ones carried over a config reload were already shown.
-            if (!notification.lastGeneration) root.showToast(entry, false);
+            // Ones carried over a config reload were already shown; do not disturb holds the toast.
+            if (!notification.lastGeneration && !root.doNotDisturb) root.showToast(entry);
         }
     }
 

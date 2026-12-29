@@ -4,8 +4,6 @@ import "."
 // One toggle in the quick-settings panel: an icon, a title and a status
 // line. Clicking the tile emits clicked(). With hasDetails, a `›` on the
 // right edge emits detailsClicked() instead, to open the detail popup.
-// `enabled` is Item's own, true by default: a disabled tile is dimmed and
-// takes no clicks.
 Rectangle {
     id: tile
 
@@ -24,7 +22,6 @@ Rectangle {
     color: tile.active ? Theme.accent : "transparent"
     border.width: tile.active ? 0 : 1
     border.color: bodyArea.containsMouse || detailsArea.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
-    opacity: tile.enabled ? 1 : 0.5
 
     Behavior on color { ColorAnimation { duration: Theme.animFast } }
 

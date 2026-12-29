@@ -5,13 +5,11 @@ Rectangle {
     id: root
 
     property int value: 0
-    property int minValue: 0
-    property int maxValue: 100
     property bool dimmed: false
 
     signal moved(int value)
 
-    readonly property real fraction: Math.min(Math.max((value - minValue) / (maxValue - minValue), 0), 1)
+    readonly property real fraction: Math.min(Math.max(value / 100, 0), 1)
 
     height: 6
     radius: 3
@@ -46,9 +44,8 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
 
         function update(mouse) {
-            var range = root.maxValue - root.minValue;
-            var v = Math.round(mouse.x / width * range) + root.minValue;
-            v = Math.max(root.minValue, Math.min(root.maxValue, v));
+            var v = Math.round(mouse.x / width * 100);
+            v = Math.max(0, Math.min(100, v));
             root.moved(v);
         }
 

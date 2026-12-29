@@ -12,8 +12,6 @@ Canvas {
     property real maxValue: 100
     property int maxPoints: 60
     property bool showGrid: true
-    property bool fillArea: true
-    property real lineWidth: 1.5
 
     onHistoryChanged: if (available) requestPaint()
     onSecondaryHistoryChanged: if (available) requestPaint()
@@ -58,18 +56,8 @@ Canvas {
         var stepX = width / (root.maxPoints - 1);
         var offset = root.maxPoints - h.length;
 
-        if (root.fillArea) {
-            ctx.fillStyle = Qt.rgba(root.lineColor.r, root.lineColor.g, root.lineColor.b, 0.15);
-            ctx.beginPath();
-            root.traceSeries(ctx, h, bottom, top, stepX, offset);
-            ctx.lineTo((offset + h.length - 1) * stepX, height);
-            ctx.lineTo(offset * stepX, height);
-            ctx.closePath();
-            ctx.fill();
-        }
-
         ctx.strokeStyle = root.lineColor;
-        ctx.lineWidth = root.lineWidth;
+        ctx.lineWidth = 1.5;
         ctx.lineJoin = "round";
         ctx.beginPath();
         root.traceSeries(ctx, h, bottom, top, stepX, offset);
@@ -78,7 +66,7 @@ Canvas {
         var s = root.secondaryHistory;
         if (s && s.length >= 2) {
             ctx.strokeStyle = root.secondaryColor;
-            ctx.lineWidth = root.lineWidth;
+            ctx.lineWidth = 1.5;
             ctx.beginPath();
             root.traceSeries(ctx, s, bottom, top, stepX, root.maxPoints - s.length);
             ctx.stroke();
