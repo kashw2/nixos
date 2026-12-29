@@ -43,7 +43,7 @@ PanelWindow {
     property var grabWindows: []
 
     default property alias contentData: contentColumn.data
-    readonly property bool shown: Popups.isOpenOn("quick", modelData)
+    readonly property bool shown: Popups.openScreen === modelData
 
     screen: modelData
     // Mapped while open and while the shape shrinks back onto the pill.
@@ -75,7 +75,7 @@ PanelWindow {
 
     Component.onCompleted: Qt.callLater(() => {
         root.revealed = true;
-        if (!root.shown) Popups.popupHidden("quick", root.modelData);
+        if (!root.shown) Popups.popupHidden(root.modelData);
     })
 
     // The pod's focus grab lists the island only once the shape is revealed.
@@ -94,7 +94,7 @@ PanelWindow {
     onVisibleChanged: {
         if (visible || root.shown) return;
         // Deferred so this instance isn't destroyed inside its own handler.
-        Qt.callLater(() => Popups.popupHidden("quick", root.modelData));
+        Qt.callLater(() => Popups.popupHidden(root.modelData));
     }
 
     HyprlandFocusGrab {

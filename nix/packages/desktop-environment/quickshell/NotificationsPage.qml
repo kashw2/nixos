@@ -19,7 +19,7 @@ Column {
     // the list shifts underneath it.
     property var selectedEntry: null
 
-    readonly property bool shown: Popups.isOpenOn("quick", page.screen) && Popups.quickPage === "notifications"
+    readonly property bool shown: Popups.openScreen === page.screen && Popups.quickPage === "notifications"
 
     readonly property var matches: {
         var list = NotificationService.notifHistory;

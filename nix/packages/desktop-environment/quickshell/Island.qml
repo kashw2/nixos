@@ -135,11 +135,11 @@ Variants {
             MouseArea {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: Popups.togglePopup("quick", islandWindow.modelData)
+                onClicked: Popups.togglePopup(islandWindow.modelData)
                 // Not while the pod is open on this screen: the volume level
                 // would show on the capsule under the card.
                 onWheel: event => {
-                    if (Popups.isOpenOn("quick", islandWindow.modelData)) return;
+                    if (Popups.openScreen === islandWindow.modelData) return;
                     AudioService.setVolume(Math.max(0, Math.min(100,
                         AudioService.volumePercent + (event.angleDelta.y > 0 ? 5 : -5))));
                 }

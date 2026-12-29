@@ -15,7 +15,7 @@ Variants {
     // The Island Variants, for this screen's island window.
     required property var island
 
-    model: Popups.popupScreens("quick")
+    model: Popups.popupScreens()
 
     BasePopup {
         id: popup

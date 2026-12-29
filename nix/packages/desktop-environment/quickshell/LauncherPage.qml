@@ -320,7 +320,7 @@ Column {
     // Stop the search as soon as the page stops being shown: the page lives
     // on through the close animation, and destroying a running Process
     // SIGKILLs search.sh, skipping its TERM trap and orphaning its fd.
-    readonly property bool shown: Popups.isOpenOn("quick", page.screen) && Popups.quickPage === "launcher"
+    readonly property bool shown: Popups.openScreen === page.screen && Popups.quickPage === "launcher"
     onShownChanged: if (!page.shown) { fileDebounce.stop(); page.stopFileSearch(); }
 
     Timer {

@@ -10,8 +10,8 @@ import "."
 // Root of the shell: the island, and the popups and windows it opens. Shared
 // state lives in singletons: the accent colour, audio, battery, brightness,
 // Bluetooth, launcher stats, media, network, notifications, system stats and
-// weather in the *Service.qml ones, which popup is open and the quick panel's
-// page in Popups.qml, and the animation clock in AnimClock.qml.
+// weather in the *Service.qml ones, the screen the pod is open on and the
+// quick panel's page in Popups.qml, and the animation clock in AnimClock.qml.
 ShellRoot {
     id: shell
 
@@ -22,8 +22,8 @@ ShellRoot {
     readonly property list<QtObject> startedServices: [NotificationService, LauncherService, AccentService]
 
     // Services that should only do work while their quick-panel page is shown.
-    Binding { target: AudioService; property: "meterEnabled"; value: Popups.activePopup === "quick" && Popups.quickPage === "volume" }
-    Binding { target: BluetoothService; property: "discover"; value: Popups.activePopup === "quick" && Popups.quickPage === "bt" }
+    Binding { target: AudioService; property: "meterEnabled"; value: Popups.openScreen !== null && Popups.quickPage === "volume" }
+    Binding { target: BluetoothService; property: "discover"; value: Popups.openScreen !== null && Popups.quickPage === "bt" }
 
     // The island - one capsule per screen
     Island { id: island }

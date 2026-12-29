@@ -12,7 +12,7 @@ Variants {
         required property var modelData
         screen: modelData
 
-        visible: Popups.batteryHovered && !(Popups.activePopup === "quick" && Popups.quickPage === "battery") && !Popups.isOpenOn("quick", modelData) && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
+        visible: Popups.batteryHovered && !(Popups.openScreen !== null && Popups.quickPage === "battery") && Popups.openScreen !== modelData && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
 
         anchors {
             top: true
