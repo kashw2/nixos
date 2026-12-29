@@ -63,7 +63,6 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.cpuHistory.length >= 2
             history: SystemStatsService.cpuHistory
             minValue: 0
             maxValue: 100
@@ -120,7 +119,6 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.ramHistory.length >= 2
             history: SystemStatsService.ramHistory
             minValue: 0
             maxValue: 100
@@ -179,7 +177,7 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.cpuTemp > 0 && SystemStatsService.tempHistory.length >= 2
+            visible: SystemStatsService.cpuTemp > 0
             history: SystemStatsService.tempHistory
             minValue: 30
             maxValue: 100
@@ -306,7 +304,6 @@ Column {
             anchors.verticalCenter: parent.verticalCenter
             width: 96
             height: 28
-            visible: SystemStatsService.netRxHistory.length >= 2
             history: SystemStatsService.netRxHistory
             secondaryHistory: SystemStatsService.netTxHistory
             secondaryColor: Qt.rgba(1, 1, 1, 0.6)

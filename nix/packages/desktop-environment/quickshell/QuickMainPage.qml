@@ -6,7 +6,7 @@ import QtQuick.Controls
 import "."
 
 // The quick panel's main page: the clock, date, weather, battery and power
-// button; five toggle tiles; the volume and brightness sliders; CPU and
+// button; four toggle tiles; the volume and brightness sliders; CPU and
 // memory; and the notification history. Its controls open the panel's other
 // pages in place. QuickPanel gives it focus while it is the page shown.
 Column {
@@ -255,9 +255,7 @@ Column {
             status: AudioService.source === null ? "Unavailable"
                   : (AudioService.micMuted ? "Off" : "On")
             hasDetails: true
-            onClicked: {
-                if (AudioService.source !== null) AudioService.toggleMicMute();
-            }
+            onClicked: AudioService.toggleMicMute()
             onDetailsClicked: Popups.showQuickPage("volume")
 
             MicIcon {

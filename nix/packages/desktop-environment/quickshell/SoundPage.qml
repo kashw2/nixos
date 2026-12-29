@@ -204,7 +204,7 @@ Column {
         }
     }
 
-    // Caption shown when muted, otherwise show "Input"
+    // Caption: "input muted" while muted, otherwise "input level"
     Text {
         text: AudioService.micMuted ? "input muted" : "input level"
         color: Theme.textDim

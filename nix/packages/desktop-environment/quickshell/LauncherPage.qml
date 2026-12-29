@@ -19,12 +19,11 @@ Column {
     onActiveFocusChanged: if (activeFocus) searchField.focusInput()
 
     readonly property string searchText: searchField.text
-    readonly property var allEntries: DesktopEntries.applications.values
     readonly property string homeDir: Quickshell.env("HOME") || ""
 
     readonly property var appMatches: {
         if (searchText === "") return [];
-        var entries = allEntries.filter(function(e) { return !e.noDisplay; });
+        var entries = DesktopEntries.applications.values.filter(function(e) { return !e.noDisplay; });
         var q = searchText.toLowerCase();
         var scored = [];
         for (var i = 0; i < entries.length; i++) {
@@ -149,7 +148,6 @@ Column {
     }
 
     property int selectedRow: -1
-    readonly property var selected: selectedRow >= 0 && selectedRow < rows.length ? rows[selectedRow] : null
 
     function evalExpression(src) {
         var i = 0;
@@ -221,7 +219,6 @@ Column {
     }
 
     function rowIconNames(row) {
-        if (!row) return [];
         if (row.type === "app") return [row.entry.icon || "", "application-x-executable"];
         if (row.type === "file") return ["text-x-generic", "text-plain", "unknown"];
         if (row.type === "dir") return ["folder", "inode-directory"];
@@ -231,7 +228,6 @@ Column {
     }
 
     function rowIconFallback(row) {
-        if (!row) return "";
         if (row.type === "app") return (row.entry.name || "?").charAt(0).toUpperCase();
         if (row.type === "calc") return "=";
         if (row.type === "dir") return "/";
@@ -245,7 +241,6 @@ Column {
     }
 
     function rowTitle(row) {
-        if (!row) return "";
         if (row.type === "app") return row.entry.name || "";
         if (row.type === "file" || row.type === "dir" || row.type === "session") return row.name;
         if (row.type === "calc") return row.result;
@@ -253,7 +248,6 @@ Column {
     }
 
     function rowSubtitle(row) {
-        if (!row) return "";
         if (row.type === "app") return row.entry.genericName || row.entry.comment || "";
         if (row.type === "file") return row.dir;
         if (row.type === "dir") return row.parent;
@@ -267,7 +261,6 @@ Column {
     }
 
     function rowKind(row) {
-        if (!row) return "";
         if (row.type === "app") return "app";
         if (row.type === "file") return "file";
         if (row.type === "dir") return "folder";
@@ -285,7 +278,7 @@ Column {
     }
 
     function activateSelected() {
-        var row = selected;
+        var row = page.rows[page.selectedRow];
         if (!row) return;
         if (row.type === "app") {
             LauncherService.noteLaunch(row.entry.id);
@@ -377,9 +370,7 @@ Column {
                             type: "file",
                             path: fpath,
                             name: fslash === -1 ? fpath : fpath.substring(fslash + 1),
-                            dir: page.shortenPath(fslash === -1 ? "" : fpath.substring(0, fslash)),
-                            size: f[1],
-                            mtime: f[2]
+                            dir: page.shortenPath(fslash === -1 ? "" : fpath.substring(0, fslash))
                         });
                     } else if (kind === "D" && f.length >= 4) {
                         var dpath = f.slice(3).join("|");
@@ -388,8 +379,7 @@ Column {
                             type: "dir",
                             path: dpath,
                             name: dslash === -1 ? dpath : dpath.substring(dslash + 1),
-                            parent: page.shortenPath(dslash === -1 ? "" : dpath.substring(0, dslash)),
-                            mtime: f[2]
+                            parent: page.shortenPath(dslash === -1 ? "" : dpath.substring(0, dslash))
                         });
                     } else if (kind === "S" && f.length >= 6) {
                         sess.push({
@@ -397,15 +387,12 @@ Column {
                             name: f[1],
                             windows: parseInt(f[2], 10),
                             attached: f[3] === "1",
-                            path: f.slice(4, f.length - 1).join("|"),
-                            activity: f[f.length - 1]
+                            path: f.slice(4, f.length - 1).join("|")
                         });
                     } else if (kind === "W" && f.length >= 5) {
                         if (!wins[f[1]]) wins[f[1]] = [];
                         wins[f[1]].push({
-                            index: f[2],
-                            name: f.slice(3, f.length - 1).join("|"),
-                            active: f[f.length - 1] === "1"
+                            name: f.slice(3, f.length - 1).join("|")
                         });
                     }
                 }
@@ -590,5 +577,4 @@ Column {
             }
         }
     }
-
 }

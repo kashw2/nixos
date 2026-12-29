@@ -123,9 +123,7 @@ Column {
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    property bool isConnected: modelData.connected
-
-                    visible: !isConnected
+                    visible: !modelData.connected
                     width: btDeviceColumn.width
                     height: 36
                     radius: 14

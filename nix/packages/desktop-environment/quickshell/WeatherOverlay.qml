@@ -103,7 +103,7 @@ Variants {
                 var startX = width * (0.2 + Math.random() * 0.6);
                 var endX = startX + (Math.random() - 0.5) * 200;
                 var endY = height * (0.5 + Math.random() * 0.4);
-                var decay = 0.03 + Math.random() * 0.02;  // per tick, as before
+                var decay = 0.03 + Math.random() * 0.02;  // per tick
                 bolt.strike(generateBolt(startX, 0, endX, endY, 120, 0.4), 1000 / (60 * decay));
 
                 flashStages = 1 + Math.floor(Math.random() * 3);
@@ -337,10 +337,10 @@ Variants {
                     }
 
                     // Far, mid and near drops: smaller, slower, fainter and
-                    // less wind-blown the further away they are. Emission
-                    // keeps the old on-screen counts (300 at intensity 1,
-                    // split 25/35/40) over a band wider than the screen, so
-                    // slanted rain still reaches the edges.
+                    // less wind-blown the further away they are. It
+                    // emits 300 drops at intensity 1, split 25/35/40, over a
+                    // band wider than the screen, so slanted rain still
+                    // reaches the edges.
                     Repeater {
                         model: [
                             { depth: 0.5, share: 0.25, wind: 0.3 },
@@ -359,7 +359,7 @@ Variants {
                                 anchors.fill: parent
                                 source: "weather-drop.svg"
                                 color: "#b4d2ff"
-                                // Per-drop alpha spans 1:4 as before; opacity
+                                // Per-drop alpha spans 1:4; opacity
                                 // is the layer's peak, scaled for the sprite's
                                 // soft profile.
                                 alpha: 1

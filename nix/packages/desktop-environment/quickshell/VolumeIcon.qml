@@ -39,7 +39,6 @@ VectorIcon {
             ctx.lineTo(9, 9.5);
             ctx.stroke();
         } else {
-            ctx.strokeStyle = iconColor;
             ctx.lineWidth = 1.3;
             if (volume > 0) {
                 ctx.beginPath();

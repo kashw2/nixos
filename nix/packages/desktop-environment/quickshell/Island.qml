@@ -188,7 +188,6 @@ Variants {
 
                     BellIcon {
                         anchors.verticalCenter: parent.verticalCenter
-                        count: NotificationService.notifCount
                     }
 
                     Rectangle {

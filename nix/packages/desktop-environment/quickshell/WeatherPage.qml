@@ -221,30 +221,15 @@ Column {
 
     // Next 24 hours: temperature line with hour ticks.
     Item {
-        id: hourlyStrip
         visible: WeatherService.hourly.length > 1
         width: parent.width
         height: 78
-
-        readonly property var hours: WeatherService.hourly
-        readonly property real minTemp: {
-            var m = 1e9;
-            for (var i = 0; i < hours.length; i++) m = Math.min(m, hours[i].temp);
-            return m;
-        }
-        readonly property real maxTemp: {
-            var m = -1e9;
-            for (var i = 0; i < hours.length; i++) m = Math.max(m, hours[i].temp);
-            return m;
-        }
 
         Canvas {
             anchors.fill: parent
             anchors.margins: 8
 
-            property var series: hourlyStrip.hours
-            property real lo: hourlyStrip.minTemp
-            property real hi: hourlyStrip.maxTemp
+            property var series: WeatherService.hourly
             property color lineColor: Theme.accent
 
             onSeriesChanged: if (available) requestPaint()
@@ -258,6 +243,12 @@ Column {
                 var n = series.length;
                 if (n < 2 || width <= 0) return;
 
+                var lo = series[0].temp;
+                var hi = series[0].temp;
+                for (var t = 1; t < n; t++) {
+                    lo = Math.min(lo, series[t].temp);
+                    hi = Math.max(hi, series[t].temp);
+                }
                 var span = Math.max(1, hi - lo);
                 var top = 16;
                 var bottom = height - 20;
@@ -293,7 +284,6 @@ Column {
                 }
 
                 ctx.fillStyle = Theme.text;
-                ctx.font = "9px sans-serif";
                 for (var m = 0; m < n; m += 6) {
                     ctx.fillText(series[m].temp + "°", px(m), py(m) - 6);
                 }

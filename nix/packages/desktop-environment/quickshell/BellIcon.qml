@@ -4,11 +4,8 @@ import "."
 VectorIcon {
     id: root
 
-    property int count: 0
-
     width: 14
     height: 16
-    repaintOn: [count]
 
     function draw(ctx) {
         ctx.strokeStyle = Theme.iconPrimary;

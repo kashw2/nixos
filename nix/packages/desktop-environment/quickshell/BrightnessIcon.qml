@@ -33,8 +33,6 @@ VectorIcon {
         ctx.arc(cx, cy, r, 0, 2 * Math.PI);
         ctx.fill();
 
-        ctx.strokeStyle = iconColor;
-        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, 2 * Math.PI);
         ctx.stroke();

@@ -20,7 +20,7 @@ Singleton {
     // Notification while the server tracks it, and null once it has closed
     // (always null for the shell's own battery warnings).
     property var notifHistory: []
-    property int notifCount: 0
+    readonly property int notifCount: notifHistory.length
 
     function addNotification(appName, summary, body, appIcon, image, desktopEntry, notification) {
         var entry = {
@@ -38,7 +38,6 @@ Singleton {
         list.unshift(entry);
         var trimmed = list.splice(100);
         root.notifHistory = list;
-        root.notifCount = list.length;
         // Trimmed entries aged out rather than being closed by the user, so
         // their senders are told the notifications expired.
         root.closeEntries(trimmed, false);
@@ -60,7 +59,6 @@ Singleton {
     function clearNotifications() {
         var list = root.notifHistory;
         root.notifHistory = [];
-        root.notifCount = 0;
         root.closeEntries(list, true);
     }
 
@@ -68,7 +66,6 @@ Singleton {
         var list = root.notifHistory.slice();
         var removed = list.splice(index, 1);
         root.notifHistory = list;
-        root.notifCount = list.length;
         root.closeEntries(removed, true);
     }
 

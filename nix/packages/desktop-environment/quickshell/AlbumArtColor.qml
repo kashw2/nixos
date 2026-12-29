@@ -4,9 +4,9 @@ import "."
 
 // Picks an accent colour from an image. ColorQuantizer loads, downscales and
 // median-cuts the image on a worker thread, so the UI thread only scores the
-// small palette it returns. The score is the same saturation-weighted average
-// the old per-pixel sampler used; median cut gives every palette entry an
-// equal share of the pixels, so each entry counts like one sample.
+// small palette it returns. The score is a saturation-weighted average; median
+// cut gives every palette entry an equal share of the pixels, so each entry
+// counts like one sample.
 // ColorQuantizer reads the file directly, so only local file URLs work.
 Item {
     id: root
@@ -55,7 +55,7 @@ Item {
             wr += r * w; wg += g * w; wb += b * w; total += w;
         }
 
-        // Same per-sample cut-off as the old 32x32 sampler (1e-4 over 1024 px).
+        // Below this average saturation weight the art counts as colourless.
         if (colors.length === 0 || total / colors.length < 0.0001 / 1024) return root.fallback;
 
         return root.normalise(wr / total, wg / total, wb / total);
