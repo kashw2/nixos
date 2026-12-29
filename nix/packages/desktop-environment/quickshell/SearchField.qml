@@ -1,6 +1,7 @@
-// The round search field shared by the Notifications and Search pages: a
-// 32 px outlined pill with a drawn magnifier, the query in DejaVu Sans and a
-// faint placeholder. No fill, no underline, no count.
+// The plain search field shared by the Notifications and Search pages: a
+// 32 px row with a drawn magnifier, the query in DejaVu Sans and a faint
+// placeholder, sitting directly on the card. No outline, no fill, no
+// underline, no count.
 //
 // Delete rule: a TextInput consumes Delete for forward-delete. With
 // captureDelete off (Search) it keeps that behaviour. With captureDelete on
@@ -25,14 +26,6 @@ Item {
     function clear() { input.text = ""; }
 
     implicitHeight: 32
-
-    Rectangle {
-        anchors.fill: parent
-        radius: 16
-        color: "transparent"
-        border.width: 1
-        border.color: Theme.controlOutline
-    }
 
     SearchIcon {
         x: 12
