@@ -201,13 +201,9 @@ Column {
             border.width: 1
             border.color: prevHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
-            Canvas {
+            VectorIcon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
+                function draw(ctx) {
                     ctx.fillStyle = Theme.text;
                     ctx.beginPath();
                     ctx.moveTo(11, 2);
@@ -236,17 +232,13 @@ Column {
             opacity: enabled ? 1.0 : 0.4
             color: Theme.accent
 
-            Canvas {
+            VectorIcon {
                 anchors.centerIn: parent
-                width: 16
-                height: 16
-                property bool playing: page.isPlaying
-                onPlayingChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
+                iconSize: 16
+                repaintOn: [page.isPlaying]
+                function draw(ctx) {
                     ctx.fillStyle = Theme.textOnAccent;
-                    if (playing) {
+                    if (page.isPlaying) {
                         ctx.fillRect(3, 2, 3, 12);
                         ctx.fillRect(10, 2, 3, 12);
                     } else {
@@ -277,13 +269,9 @@ Column {
             border.width: 1
             border.color: nextHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
 
-            Canvas {
+            VectorIcon {
                 anchors.centerIn: parent
-                width: 14
-                height: 14
-                onPaint: {
-                    var ctx = getContext("2d");
-                    ctx.clearRect(0, 0, width, height);
+                function draw(ctx) {
                     ctx.fillStyle = Theme.text;
                     ctx.beginPath();
                     ctx.moveTo(3, 2);

@@ -375,17 +375,13 @@ Column {
                         anchors.horizontalCenter: parent.horizontalCenter
                         spacing: 3
 
-                        Canvas {
+                        VectorIcon {
                             width: 7
                             height: 10
                             anchors.verticalCenter: parent.verticalCenter
                             visible: card.modelData.precipChance > 0
-                            property color dropColor: Qt.rgba(0.55, 0.75, 1.0, 0.95)
-                            onAvailableChanged: if (available) requestPaint()
-                            onPaint: {
-                                var ctx = getContext("2d");
-                                ctx.clearRect(0, 0, width, height);
-                                ctx.fillStyle = dropColor;
+                            function draw(ctx) {
+                                ctx.fillStyle = Qt.rgba(0.55, 0.75, 1.0, 0.95);
                                 ctx.beginPath();
                                 ctx.moveTo(3.5, 1);
                                 ctx.bezierCurveTo(6, 4, 6.5, 7, 3.5, 9);
