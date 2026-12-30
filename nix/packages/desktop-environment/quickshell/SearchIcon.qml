@@ -1,7 +1,6 @@
 // A drawn magnifier glyph for the search field: a ring and a short handle in
 // one round-capped stroke. Drawn, not a font glyph.
 import QtQuick
-import "."
 
 VectorIcon {
     id: root

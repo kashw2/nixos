@@ -93,16 +93,6 @@ Column {
         visible: BluetoothService.powered && BluetoothService.paired.length > 0
     }
 
-    // True when a paired device after this index is still listed (connected
-    // devices are shown above, not in this list).
-    function hasLaterPairedDevice(index) {
-        var paired = BluetoothService.paired;
-        for (var i = index + 1; i < paired.length; i++) {
-            if (!paired[i].connected) return true;
-        }
-        return false;
-    }
-
     // Paired devices list
     Flickable {
         ScrollBar.vertical: ThinScrollBar {}
@@ -118,12 +108,12 @@ Column {
             spacing: 6
 
             Repeater {
-                model: BluetoothService.paired
+                id: pairedRepeater
+                model: BluetoothService.paired.filter(d => !d.connected)
 
                 delegate: Rectangle {
                     required property var modelData
                     required property int index
-                    visible: !modelData.connected
                     width: btDeviceColumn.width
                     height: 36
                     radius: 14
@@ -133,7 +123,7 @@ Column {
 
                     // Hairline in the middle of the 6 px gap below this row.
                     SectionSeparator {
-                        visible: page.hasLaterPairedDevice(index)
+                        visible: index < pairedRepeater.count - 1
                         y: parent.height + 2
                     }
 

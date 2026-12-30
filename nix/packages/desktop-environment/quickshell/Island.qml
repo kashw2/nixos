@@ -343,7 +343,6 @@ Variants {
                     iconSize: 14
                     iconType: "playing"
                     iconColor: MediaService.mediaAccent
-                    animTime: AnimClock.time
                 }
             }
 

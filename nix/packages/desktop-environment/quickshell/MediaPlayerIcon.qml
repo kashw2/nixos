@@ -5,7 +5,7 @@ VectorIcon {
     id: root
 
     property string iconType: "paused"
-    property real animTime: 0
+    property real animTime: AnimClock.time
 
     iconSize: 24
     designSize: 14

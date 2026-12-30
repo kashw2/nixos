@@ -3,8 +3,8 @@ pragma Singleton
 import Quickshell
 import QtQuick
 
-// Shared animation clock for animated icons: the island's weather, media and
-// idle icons, plus the weather popup. `time` counts
+// Shared animation clock for animated icons: the island's playing icon, the
+// media page, the quick page's weather icon and the weather page. `time` counts
 // seconds in 20 Hz steps, but only while an AnimClockUser is active, so
 // nothing repaints while no visible icon is animating.
 Singleton {

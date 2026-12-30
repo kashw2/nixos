@@ -77,7 +77,6 @@ Column {
                     anchors.verticalCenter: parent.verticalCenter
                     iconSize: 14
                     iconType: WeatherService.iconType
-                    animTime: AnimClock.time
                 }
 
                 Text {

@@ -68,7 +68,6 @@ Column {
                 iconSize: 48
                 iconType: page.isPlaying ? "playing" : "paused"
                 iconColor: Theme.iconDim
-                animTime: AnimClock.time
             }
         }
 
