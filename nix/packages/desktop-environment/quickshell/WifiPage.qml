@@ -1,13 +1,28 @@
-import Quickshell
 import Quickshell.Networking
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
 import "."
 
-Variants {
-    id: root
-    model: Popups.popupScreens("wifi")
+// The quick panel's Wi-Fi page: the on/off toggle, the wired and wireless
+// connections, and the networks in range with their password forms.
+Column {
+    id: page
+
+    spacing: 8
+
+    Keys.onEscapePressed: Popups.showQuickPage("main")
+
+    // True when a network after this index is still listed (the connected
+    // network is shown above, not in this list).
+    function hasLaterListedNetwork(index) {
+        if (!NetworkService.wifiDev) return false;
+        var networks = NetworkService.wifiDev.networks.values;
+        for (var i = index + 1; i < networks.length; i++) {
+            if (!networks[i].connected) return true;
+        }
+        return false;
+    }
 
     function connectPsk(network) {
         if (NetworkService.passwordInput.length === 0) return;
@@ -26,25 +41,28 @@ Variants {
         NetworkService.startEapConnection(network.name, NetworkService.eapIdentityInput, NetworkService.eapPasswordInput);
     }
 
-    BasePopup {
-        popupName: "wifi"
-
-        onCleared: {
-            NetworkService.selectedNetworkName = "";
-            NetworkService.passwordInput = "";
-            NetworkService.eapIdentityInput = "";
-            NetworkService.eapPasswordInput = "";
-            NetworkService.eapError = "";
-            NetworkService.eapConnecting = false;
-        }
-
-    HeaderWithToggle {
-        title: "WiFi"
-        active: Networking.wifiEnabled
-        onToggled: Networking.wifiEnabled = !Networking.wifiEnabled
+    // Leaving the page or closing the panel drops half-typed credentials and
+    // stops the scan the panel's `›` started.
+    Component.onDestruction: {
+        NetworkService.selectedNetworkName = "";
+        NetworkService.passwordInput = "";
+        NetworkService.eapIdentityInput = "";
+        NetworkService.eapPasswordInput = "";
+        NetworkService.eapError = "";
+        NetworkService.eapConnecting = false;
+        if (NetworkService.wifiDev) NetworkService.wifiDev.scannerEnabled = false;
     }
 
-    SectionSeparator { color: Theme.surfaceSubtle }
+    PageHeader {
+        title: "Wi-Fi"
+
+        ToggleSwitch {
+            active: Networking.wifiEnabled
+            onClicked: Networking.wifiEnabled = !Networking.wifiEnabled
+        }
+    }
+
+    SectionSeparator {}
 
     // Ethernet connected section
     Text {
@@ -59,20 +77,18 @@ Variants {
         visible: NetworkService.ethernetConnected
         width: parent.width
         height: 36
-        radius: 6
-        color: ethHover.containsMouse ? Theme.surfaceActive : Theme.surfaceBg
-
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        radius: 14
+        color: Theme.accent
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
             spacing: 8
 
             Text {
                 text: NetworkService.ethernetInterface ? NetworkService.ethernetInterface : "Ethernet"
-                color: Theme.text
+                color: Theme.textOnAccent
                 font.pixelSize: Theme.fontTitle
                 font.bold: true
                 Layout.fillWidth: true
@@ -80,21 +96,14 @@ Variants {
 
             Text {
                 text: "Connected"
-                color: Theme.textDim
+                color: Theme.textOnAccent
                 font.pixelSize: Theme.fontLabel
             }
-        }
-
-        MouseArea {
-            id: ethHover
-            anchors.fill: parent
-            hoverEnabled: true
         }
     }
 
     SectionSeparator {
         visible: NetworkService.ethernetConnected
-        color: Theme.surfaceSubtle
     }
 
     // WiFi connected section
@@ -110,20 +119,18 @@ Variants {
         visible: Networking.wifiEnabled && NetworkService.connectedNetwork !== null
         width: parent.width
         height: 36
-        radius: 6
-        color: currentNetHover.containsMouse ? Theme.surfaceActive : Theme.surfaceBg
-
-        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+        radius: 14
+        color: Theme.accent
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 10
-            anchors.rightMargin: 10
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
             spacing: 8
 
             Text {
                 text: NetworkService.connectedNetwork ? NetworkService.connectedNetwork.name : ""
-                color: Theme.text
+                color: Theme.textOnAccent
                 font.pixelSize: Theme.fontTitle
                 font.bold: true
                 Layout.fillWidth: true
@@ -131,21 +138,14 @@ Variants {
 
             Text {
                 text: NetworkService.connectedNetwork ? Math.round(NetworkService.connectedNetwork.signalStrength * 100) + "%" : ""
-                color: Theme.textDim
+                color: Theme.textOnAccent
                 font.pixelSize: Theme.fontLabel
             }
-        }
-
-        MouseArea {
-            id: currentNetHover
-            anchors.fill: parent
-            hoverEnabled: true
         }
     }
 
     SectionSeparator {
         visible: Networking.wifiEnabled && NetworkService.connectedNetwork !== null
-        color: Theme.surfaceSubtle
     }
 
     // Available networks header
@@ -169,62 +169,70 @@ Variants {
         Column {
             id: networkColumn
             width: parent.width
-            spacing: 2
+            spacing: 6
 
             Repeater {
                 model: NetworkService.wifiDev ? NetworkService.wifiDev.networks : []
 
                 delegate: Column {
                     required property var modelData
+                    required property int index
                     width: networkColumn.width
+                    spacing: 6
                     visible: !modelData.connected
 
                     Rectangle {
                         id: netItem
-                        property bool hovered: false
                         property bool isSelected: NetworkService.selectedNetworkName === modelData.name
 
                         width: parent.width
                         height: 36
-                        radius: 6
-                        color: hovered ? Theme.surfaceBg
-                            : isSelected ? Theme.surfaceSubtle
-                            : "transparent"
+                        radius: 14
+                        color: isSelected ? Theme.accent : "transparent"
+                        border.width: !isSelected && netHover.containsMouse ? 1 : 0
+                        border.color: Theme.controlOutline
 
                         Behavior on color { ColorAnimation { duration: Theme.animFast } }
 
+                        // Hairline in the middle of the 6 px gap below this row
+                        // (and its password form), except after the last row.
+                        SectionSeparator {
+                            visible: page.hasLaterListedNetwork(index)
+                            y: netItem.parent.height + 2
+                        }
+
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
                             spacing: 8
 
                             Text {
                                 text: modelData.name
-                                color: Theme.text
+                                color: netItem.isSelected ? Theme.textOnAccent : Theme.text
                                 font.pixelSize: Theme.fontTitle
+                                elide: Text.ElideRight
                                 Layout.fillWidth: true
                             }
 
                             Text {
-                                visible: modelData.security !== WifiSecurityType.None && !modelData.known
+                                visible: modelData.security !== WifiSecurityType.Open && !modelData.known
                                 text: "\ud83d\udd12"
                                 font.pixelSize: Theme.fontCaption
                             }
 
                             Text {
                                 text: Math.round(modelData.signalStrength * 100) + "%"
-                                color: Theme.textDim
+                                color: netItem.isSelected ? Theme.textOnAccent : Theme.textDim
                                 font.pixelSize: Theme.fontLabel
                             }
                         }
 
                         MouseArea {
+                            id: netHover
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onEntered: netItem.hovered = true
-                            onExited: netItem.hovered = false
                             onClicked: {
                                 if (modelData.known) {
                                     modelData.connect();
@@ -235,53 +243,55 @@ Variants {
                                     NetworkService.eapPasswordInput = "";
                                     NetworkService.eapError = "";
                                     NetworkService.eapConnecting = false;
-                                    eapIdentityField.forceActiveFocus();
+                                    eapIdentityField.focusInput();
                                 } else {
                                     NetworkService.selectedNetworkName = modelData.name;
                                     NetworkService.passwordInput = "";
-                                    pskField.forceActiveFocus();
+                                    pskField.focusInput();
                                 }
                             }
                         }
                     }
 
                     // Password input row
-                    Rectangle {
+                    Item {
                         visible: NetworkService.selectedNetworkName === modelData.name && !modelData.known && modelData.security !== WifiSecurityType.WpaEap && modelData.security !== WifiSecurityType.Wpa2Eap
                         width: parent.width
-                        height: visible ? 36 : 0
-                        radius: 6
-                        color: Theme.surfaceSubtle
+                        height: visible ? 24 : 0
 
                         Behavior on height { NumberAnimation { duration: Theme.animFast } }
 
                         RowLayout {
                             anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
                             spacing: 6
 
                             InputField {
+                                id: pskField
                                 Layout.fillWidth: true
                                 echoMode: TextInput.Password
+                                placeholder: "Password"
                                 onTextChanged: NetworkService.passwordInput = text
-                                onAccepted: root.connectPsk(modelData)
+                                onAccepted: page.connectPsk(modelData)
                             }
 
                             ActionButton {
+                                width: 64
                                 label: "Connect"
-                                onClicked: root.connectPsk(modelData)
+                                bold: true
+                                outlined: false
+                                baseColor: Theme.accent
+                                hoverColor: Qt.lighter(Theme.accent, 1.15)
+                                textColor: Theme.textOnAccent
+                                onClicked: page.connectPsk(modelData)
                             }
                         }
                     }
 
                     // EAP credentials form
-                    Rectangle {
+                    Item {
                         visible: NetworkService.selectedNetworkName === modelData.name && !modelData.known && (modelData.security === WifiSecurityType.WpaEap || modelData.security === WifiSecurityType.Wpa2Eap)
                         width: parent.width
-                        height: visible ? eapColumn.implicitHeight + 16 : 0
-                        radius: 6
-                        color: Theme.surfaceSubtle
+                        height: visible ? eapColumn.implicitHeight : 0
                         clip: true
 
                         Behavior on height { NumberAnimation { duration: Theme.animFast } }
@@ -291,11 +301,11 @@ Variants {
                             anchors.left: parent.left
                             anchors.right: parent.right
                             anchors.top: parent.top
-                            anchors.margins: 8
                             spacing: 6
 
                             // Identity/username field
                             InputField {
+                                id: eapIdentityField
                                 width: parent.width
                                 placeholder: "Identity"
                                 onTextChanged: NetworkService.eapIdentityInput = text
@@ -309,7 +319,7 @@ Variants {
                                 echoMode: TextInput.Password
                                 placeholder: "Password"
                                 onTextChanged: NetworkService.eapPasswordInput = text
-                                onAccepted: root.connectEap(modelData)
+                                onAccepted: page.connectEap(modelData)
                             }
 
                             // Connect button and status row
@@ -328,7 +338,7 @@ Variants {
                                 Text {
                                     visible: NetworkService.eapError !== "" && !NetworkService.eapConnecting
                                     text: NetworkService.eapError
-                                    color: "#ff6b6b"
+                                    color: Theme.accentDanger
                                     font.pixelSize: Theme.fontLabel
                                     Layout.fillWidth: true
                                 }
@@ -339,9 +349,15 @@ Variants {
                                 }
 
                                 ActionButton {
+                                    width: 64
                                     label: "Connect"
+                                    bold: true
+                                    outlined: false
+                                    baseColor: Theme.accent
+                                    hoverColor: Qt.lighter(Theme.accent, 1.15)
+                                    textColor: Theme.textOnAccent
                                     busy: NetworkService.eapConnecting
-                                    onClicked: root.connectEap(modelData)
+                                    onClicked: page.connectEap(modelData)
                                 }
                             }
                         }
@@ -365,6 +381,5 @@ Variants {
         text: "No WiFi adapter found"
         color: Theme.textDim
         font.pixelSize: Theme.fontBody
-    }
     }
 }

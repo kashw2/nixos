@@ -5,12 +5,12 @@ import Quickshell.Services.Mpris
 import QtQuick
 import "."
 
-// The MPRIS player the bar, media popup and launcher show, its progress,
+// The MPRIS player the island and media popup show, its progress,
 // and an accent colour picked from its track art.
 Singleton {
     id: root
 
-    // MPRIS: set by clicking a source chip in MediaPlayerPopup; cleared when that player goes away.
+    // MPRIS: set by clicking a source chip in MediaPage; cleared when that player goes away.
     property string preferredMprisPlayerDbusName: ""
 
     readonly property var mprisPlayer: {
@@ -27,12 +27,14 @@ Singleton {
         return players[0];
     }
 
-    property color mediaAccent: Theme.accent
-
-    readonly property real mediaProgress: {
-        if (!mprisPlayer || !mprisPlayer.length || mprisPlayer.length <= 0) return 0;
-        return Math.max(0, Math.min(1, mprisPlayer.position / mprisPlayer.length));
+    function fmtTime(seconds) {
+        if (!seconds || seconds < 0 || isNaN(seconds)) return "0:00";
+        var m = Math.floor(seconds / 60);
+        var s = Math.floor(seconds % 60);
+        return m + ":" + (s < 10 ? "0" : "") + s;
     }
+
+    property color mediaAccent: Theme.accent
 
     // Bindings only see the position advance when positionChanged fires. It
     // can't advance while paused, and seeks emit positionChanged themselves.

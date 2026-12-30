@@ -13,8 +13,10 @@ Rectangle {
     function focusInput() { input.forceActiveFocus(); }
 
     height: 24
-    radius: 4
-    color: Theme.surfaceInner
+    radius: 10
+    color: "transparent"
+    border.width: 1
+    border.color: input.activeFocus ? Theme.accent : Theme.controlOutline
 
     TextInput {
         id: input
@@ -34,7 +36,7 @@ Rectangle {
             text: root.placeholder
             color: Theme.textDim
             font.pixelSize: Theme.fontBody
-            visible: root.placeholder !== "" && !input.text && !input.activeFocus
+            visible: root.placeholder !== "" && !input.text
         }
     }
 }

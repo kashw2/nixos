@@ -11,7 +11,7 @@ VectorIcon {
     repaintOn: [powered]
 
     function draw(ctx) {
-        ctx.strokeStyle = powered ? Theme.iconPrimary : Theme.iconDim;
+        ctx.strokeStyle = powered ? root.iconColor : Theme.iconDim;
         ctx.lineWidth = 1.6;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";

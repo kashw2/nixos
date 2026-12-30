@@ -1,0 +1,413 @@
+import QtQuick
+import "."
+
+// The quick panel's Weather page: the city picker, current conditions, the
+// next 24 hours and the days ahead.
+Column {
+    id: page
+
+    spacing: 12
+
+    Keys.onEscapePressed: Popups.showQuickPage("main")
+
+    property bool editingCity: false
+    // The hidden city field would otherwise keep keyboard focus, taking
+    // every Escape (so the page never goes back) and every typed key.
+    onEditingCityChanged: if (!page.editingCity) page.forceActiveFocus()
+
+    readonly property var upcoming: WeatherService.forecast.length > 1
+        ? WeatherService.forecast.slice(1)
+        : []
+    readonly property var today: WeatherService.forecast.length > 0
+        ? WeatherService.forecast[0]
+        : null
+
+    PageHeader { title: "Weather" }
+
+    // The city: tap to edit.
+    Rectangle {
+        width: parent.width
+        height: 32
+        radius: 10
+        color: page.editingCity ? Theme.accent : "transparent"
+        border.width: page.editingCity ? 0 : 1
+        border.color: locationHover.containsMouse ? Theme.controlOutlineHover : Theme.controlOutline
+
+        Behavior on color { ColorAnimation { duration: Theme.animFast } }
+
+        Text {
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.right: locationGlyph.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            text: WeatherService.locationName !== ""
+                ? WeatherService.locationName
+                : "Set city"
+            color: page.editingCity ? Theme.textOnAccent : Theme.text
+            font.pixelSize: Theme.fontBody
+            elide: Text.ElideRight
+        }
+
+        Text {
+            id: locationGlyph
+            anchors.right: parent.right
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            text: WeatherService.customCity !== "" ? "★" : "✎"
+            color: page.editingCity ? Theme.textOnAccent : Theme.iconDim
+            font.pixelSize: Theme.fontLabel
+        }
+
+        MouseArea {
+            id: locationHover
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: {
+                page.editingCity = !page.editingCity;
+                if (page.editingCity) {
+                    cityInput.text = WeatherService.customCity;
+                    cityInput.forceActiveFocus();
+                }
+            }
+        }
+    }
+
+    // Inline city editor
+    Rectangle {
+        visible: page.editingCity
+        width: parent.width
+        height: 36
+        radius: 10
+        color: "transparent"
+        border.width: 1
+        border.color: cityInput.activeFocus ? Theme.accent : Theme.controlOutline
+
+        Row {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 6
+            spacing: 6
+
+            TextInput {
+                id: cityInput
+                anchors.verticalCenter: parent.verticalCenter
+                width: parent.width - applyBtn.width - resetBtn.width
+                    - parent.spacing * (resetBtn.visible ? 2 : 1)
+                height: parent.height
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.text
+                font.pixelSize: Theme.fontBody
+                clip: true
+
+                Text {
+                    anchors.fill: parent
+                    verticalAlignment: Text.AlignVCenter
+                    text: "Enter a city, e.g. London"
+                    color: Theme.textDim
+                    font.pixelSize: Theme.fontBody
+                    visible: !cityInput.text && !cityInput.activeFocus
+                }
+
+                Keys.onEscapePressed: page.editingCity = false
+                Keys.onReturnPressed: applyBtn.clicked()
+            }
+
+            ActionButton {
+                id: resetBtn
+                anchors.verticalCenter: parent.verticalCenter
+                visible: WeatherService.customCity !== ""
+                width: visible ? 48 : 0
+                label: "Auto"
+                onClicked: {
+                    WeatherService.setCity("");
+                    cityInput.text = "";
+                    page.editingCity = false;
+                }
+            }
+
+            ActionButton {
+                id: applyBtn
+                anchors.verticalCenter: parent.verticalCenter
+                width: 56
+                label: "Apply"
+                bold: true
+                outlined: false
+                baseColor: Theme.accent
+                hoverColor: Theme.accent
+                textColor: Theme.textOnAccent
+                opacity: cityInput.text.trim().length > 0 ? 1.0 : 0.5
+                onClicked: {
+                    var t = cityInput.text.trim();
+                    if (t.length > 0) {
+                        WeatherService.setCity(t);
+                        page.editingCity = false;
+                    }
+                }
+            }
+        }
+    }
+
+    // Current conditions: no fill, sits directly on the panel card.
+    Item {
+        width: parent.width
+        height: 76
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.left: parent.left
+            anchors.leftMargin: 16
+            spacing: 14
+
+            WeatherIcon {
+                anchors.verticalCenter: parent.verticalCenter
+                iconSize: 44
+                iconType: WeatherService.iconType
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: WeatherService.temp !== "" ? WeatherService.temp : "—"
+                color: Theme.text
+                font.pixelSize: 28
+                font.bold: true
+            }
+
+            Column {
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 2
+
+                Text {
+                    visible: WeatherService.condition !== ""
+                    text: {
+                        var c = WeatherService.condition;
+                        return c.length > 0 ? c.charAt(0).toUpperCase() + c.slice(1) : "";
+                    }
+                    color: Theme.text
+                    font.pixelSize: Theme.fontTitle
+                }
+
+                Row {
+                    spacing: 6
+
+                    Text {
+                        visible: page.today !== null
+                        text: page.today ? page.today.tempMax + "°/" + page.today.tempMin + "°" : ""
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontLabel
+                    }
+
+                    Text {
+                        visible: page.today && page.today.humidity !== null
+                        text: "·"
+                        color: Theme.iconDim
+                        font.pixelSize: Theme.fontLabel
+                    }
+
+                    Text {
+                        visible: page.today && page.today.humidity !== null
+                        text: page.today ? page.today.humidity + "%" : ""
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontLabel
+                    }
+                }
+            }
+        }
+    }
+
+    SectionSeparator { visible: WeatherService.hourly.length > 1 }
+
+    // Next 24 hours: temperature line with hour ticks.
+    Item {
+        visible: WeatherService.hourly.length > 1
+        width: parent.width
+        height: 78
+
+        Canvas {
+            anchors.fill: parent
+            anchors.margins: 8
+
+            property var series: WeatherService.hourly
+            property color lineColor: Theme.accent
+
+            onSeriesChanged: if (available) requestPaint()
+            onLineColorChanged: if (available) requestPaint()
+            onWidthChanged: if (available) requestPaint()
+            onAvailableChanged: if (available) requestPaint()
+
+            onPaint: {
+                var ctx = getContext("2d");
+                ctx.clearRect(0, 0, width, height);
+                var n = series.length;
+                if (n < 2 || width <= 0) return;
+
+                var lo = series[0].temp;
+                var hi = series[0].temp;
+                for (var t = 1; t < n; t++) {
+                    lo = Math.min(lo, series[t].temp);
+                    hi = Math.max(hi, series[t].temp);
+                }
+                var span = Math.max(1, hi - lo);
+                var top = 16;
+                var bottom = height - 20;
+                var stepX = (width - 24) / (n - 1);
+
+                function px(i) { return 12 + i * stepX; }
+                function py(i) { return bottom - (bottom - top) * ((series[i].temp - lo) / span); }
+
+                ctx.beginPath();
+                ctx.moveTo(px(0), bottom);
+                for (var i = 0; i < n; i++) ctx.lineTo(px(i), py(i));
+                ctx.lineTo(px(n - 1), bottom);
+                ctx.closePath();
+                ctx.fillStyle = Theme.accentSoft;
+                ctx.fill();
+
+                ctx.beginPath();
+                for (var j = 0; j < n; j++) {
+                    if (j === 0) ctx.moveTo(px(j), py(j));
+                    else ctx.lineTo(px(j), py(j));
+                }
+                ctx.strokeStyle = lineColor;
+                ctx.lineWidth = 1.6;
+                ctx.lineJoin = "round";
+                ctx.lineCap = "round";
+                ctx.stroke();
+
+                ctx.fillStyle = Theme.textDim;
+                ctx.font = "9px sans-serif";
+                ctx.textAlign = "center";
+                for (var k = 0; k < n; k += 3) {
+                    ctx.fillText(series[k].hour + "h", px(k), height - 6);
+                }
+
+                ctx.fillStyle = Theme.text;
+                for (var m = 0; m < n; m += 6) {
+                    ctx.fillText(series[m].temp + "°", px(m), py(m) - 6);
+                }
+            }
+        }
+    }
+
+    SectionSeparator { visible: WeatherService.hourly.length > 1 }
+
+    // Loading placeholder
+    Text {
+        visible: page.upcoming.length === 0
+        text: "Loading forecast…"
+        color: Theme.textDim
+        font.pixelSize: Theme.fontBody
+        anchors.horizontalCenter: parent.horizontalCenter
+    }
+
+    // All upcoming days laid out as cards in one row.
+    Row {
+        id: forecastRow
+        visible: page.upcoming.length > 0
+        width: parent.width
+        spacing: 6
+
+        Repeater {
+            model: page.upcoming
+
+            Item {
+                id: card
+                required property var modelData
+                required property int index
+
+                width: (forecastRow.width - forecastRow.spacing * (page.upcoming.length - 1)) / page.upcoming.length
+                height: 145
+
+                // Vertical hairline between neighbouring days
+                Rectangle {
+                    visible: card.index > 0
+                    anchors.left: parent.left
+                    anchors.leftMargin: -3
+                    anchors.top: parent.top
+                    anchors.bottom: parent.bottom
+                    width: 1
+                    color: Theme.hairline
+                }
+
+                // Day name pinned to the top
+                Text {
+                    anchors.top: parent.top
+                    anchors.topMargin: 4
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: WeatherService.dayNameFor(card.modelData.date)
+                    color: Theme.text
+                    font.pixelSize: Theme.fontBody
+                    font.bold: true
+                }
+
+                // Icon + stats grouped tightly together, centered in the area below the day name
+                Column {
+                    anchors.verticalCenter: parent.verticalCenter
+                    anchors.verticalCenterOffset: 6
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: 2
+
+                    WeatherIcon {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        iconSize: 40
+                        iconType: WeatherService.weatherCodeToIconType(card.modelData.weatherCode)
+                        animTime: AnimClock.time + card.index * 0.37
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: card.modelData.tempMax + "°"
+                        color: Theme.text
+                        font.pixelSize: 14
+                        font.bold: true
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: card.modelData.tempMin + "°"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontLabel
+                    }
+
+                    Row {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        spacing: 3
+
+                        VectorIcon {
+                            width: 7
+                            height: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: card.modelData.precipChance > 0
+                            function draw(ctx) {
+                                ctx.fillStyle = Qt.rgba(0.55, 0.75, 1.0, 0.95);
+                                ctx.beginPath();
+                                ctx.moveTo(3.5, 1);
+                                ctx.bezierCurveTo(6, 4, 6.5, 7, 3.5, 9);
+                                ctx.bezierCurveTo(0.5, 7, 1, 4, 3.5, 1);
+                                ctx.closePath();
+                                ctx.fill();
+                            }
+                        }
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: (card.modelData.precipChance > 0 ? card.modelData.precipChance : 0) + "%"
+                            color: Theme.textDim
+                            font.pixelSize: Theme.fontCaption
+                        }
+                    }
+
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: card.modelData.humidity !== null
+                            ? card.modelData.humidity + "% hum"
+                            : "—"
+                        color: Theme.textDim
+                        font.pixelSize: Theme.fontCaption
+                    }
+                }
+            }
+        }
+    }
+}

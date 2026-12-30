@@ -5,38 +5,39 @@ import Quickshell.Services.Notifications
 import QtQuick
 import "."
 
-// The notification server, the history the notification centre and shade
-// list, and the toast. BatteryService's low-battery warnings come through
+// The notification server, the history the pod's Notifications page
+// lists, and the toast. BatteryService's low-battery warnings come through
 // here too.
 Singleton {
     id: root
 
+    property bool doNotDisturb: false
     property bool toastVisible: false
     // The history entry the toast shows.
     property var toastNotification: null
-    property int toastSeq: 0
     // Newest first, capped at 100. Entries copy the notification's fields so
     // they still render after it closes. `notification` is the live
     // Notification while the server tracks it, and null once it has closed
     // (always null for the shell's own battery warnings).
     property var notifHistory: []
-    property int notifCount: 0
+    readonly property int notifCount: notifHistory.length
 
-    function addNotification(appName, summary, body, appIcon, image, notification) {
+    function addNotification(appName, summary, body, appIcon, image, desktopEntry, notification) {
         var entry = {
             appName: appName || "Unknown",
             summary: summary || "",
             body: body || "",
             appIcon: appIcon || "",
             image: image || "",
+            desktopEntry: desktopEntry || "",
             time: Qt.formatDateTime(new Date(), "h:mm AP"),
+            received: Date.now(),
             notification: notification || null
         };
         var list = root.notifHistory.slice();
         list.unshift(entry);
         var trimmed = list.splice(100);
         root.notifHistory = list;
-        root.notifCount = list.length;
         // Trimmed entries aged out rather than being closed by the user, so
         // their senders are told the notifications expired.
         root.closeEntries(trimmed, false);
@@ -58,7 +59,6 @@ Singleton {
     function clearNotifications() {
         var list = root.notifHistory;
         root.notifHistory = [];
-        root.notifCount = 0;
         root.closeEntries(list, true);
     }
 
@@ -66,7 +66,6 @@ Singleton {
         var list = root.notifHistory.slice();
         var removed = list.splice(index, 1);
         root.notifHistory = list;
-        root.notifCount = list.length;
         root.closeEntries(removed, true);
     }
 
@@ -96,7 +95,6 @@ Singleton {
     function showToast(entry) {
         root.toastNotification = entry;
         root.toastVisible = true;
-        root.toastSeq++;
         toastTimer.restart();
     }
 
@@ -107,7 +105,7 @@ Singleton {
             : threshold <= 10
                 ? "Battery very low. Connect a charger soon."
                 : "Battery low. Consider plugging in.";
-        showToast(addNotification("Battery", summary, body, "battery-low", ""));
+        showToast(addNotification("Battery", summary, body, "battery-low", "", ""));
     }
 
     Connections {
@@ -128,9 +126,9 @@ Singleton {
             notification.tracked = true;
             notification.closed.connect(() => root.notificationClosed(notification));
             var entry = root.addNotification(notification.appName, notification.summary,
-                notification.body, notification.appIcon, notification.image, notification);
-            // Ones carried over a config reload were already shown.
-            if (!notification.lastGeneration) root.showToast(entry);
+                notification.body, notification.appIcon, notification.image, notification.desktopEntry, notification);
+            // Ones carried over a config reload were already shown; do not disturb holds the toast.
+            if (!notification.lastGeneration && !root.doNotDisturb) root.showToast(entry);
         }
     }
 

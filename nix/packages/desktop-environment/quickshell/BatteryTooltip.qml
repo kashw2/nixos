@@ -8,18 +8,17 @@ Variants {
     model: Quickshell.screens
 
     PanelWindow {
-        id: batteryTooltipWindow
         required property var modelData
         screen: modelData
 
-        visible: Popups.batteryHovered && Popups.activePopup !== "battery" && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
+        visible: Popups.batteryHovered && !(Popups.openScreen !== null && Popups.quickPage === "battery") && Popups.openScreen !== modelData && BatteryService.timeRemaining !== "" && Popups.batteryHoveredScreen === modelData
 
         anchors {
             top: true
             left: true
         }
         margins {
-            top: 39
+            top: 38
             left: Popups.batteryIconX + Popups.batteryIconWidth / 2 - (batteryTooltipText.implicitWidth + 16) / 2
         }
         implicitWidth: batteryTooltipText.implicitWidth + 16
@@ -29,8 +28,10 @@ Variants {
 
         Rectangle {
             anchors.fill: parent
-            radius: 6
-            color: Theme.surfaceBg
+            radius: 10
+            color: Theme.panelBg
+            border.width: 1
+            border.color: Theme.hairline
 
             Text {
                 id: batteryTooltipText

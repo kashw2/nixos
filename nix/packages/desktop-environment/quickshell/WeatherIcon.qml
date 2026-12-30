@@ -5,15 +5,14 @@ VectorIcon {
     id: root
 
     property string iconType: "cloudy"
-    property color iconColor: Theme.iconPrimary
-    property real animTime: 0
+    property real animTime: AnimClock.time
 
     iconSize: 24
     designSize: 14
     // Only precipitation moves; calmer weather draws a still frame, so the
-    // bar's always-visible icon doesn't repaint 20 times a second.
+    // island's always-visible icon doesn't repaint 20 times a second.
     animated: iconType === "rain" || iconType === "snow" || iconType === "thunder"
-    repaintOn: [iconType, iconColor, iconSize, animated ? animTime : 0]
+    repaintOn: [iconType, iconSize, animated ? animTime : 0]
 
     function draw(ctx) {
         ctx.strokeStyle = iconColor;

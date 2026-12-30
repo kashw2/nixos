@@ -7,6 +7,7 @@ Canvas {
     property real iconSize: 14
     property real designSize: 0
     property var repaintOn: []
+    property color iconColor: Theme.iconPrimary
     // Set by icons drawing AnimClock frames while they move. The clock only
     // ticks while a visible icon needs it.
     property bool animated: false
@@ -17,6 +18,7 @@ Canvas {
     height: iconSize
 
     onRepaintOnChanged: if (available) requestPaint()
+    onIconColorChanged: if (available) requestPaint()
     onAvailableChanged: if (available) requestPaint()
     onVisibleChanged: if (visible && available) requestPaint()
     onWidthChanged: if (available) requestPaint()

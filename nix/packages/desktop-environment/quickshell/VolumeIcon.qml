@@ -10,8 +10,8 @@ VectorIcon {
     repaintOn: [volume, muted]
 
     function draw(ctx) {
-        ctx.strokeStyle = muted ? Theme.iconDim : Theme.iconPrimary;
-        ctx.fillStyle = muted ? Theme.iconDim : Theme.iconPrimary;
+        ctx.strokeStyle = muted ? Theme.iconDim : iconColor;
+        ctx.fillStyle = muted ? Theme.iconDim : iconColor;
         ctx.lineWidth = 1.4;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
@@ -38,7 +38,6 @@ VectorIcon {
             ctx.lineTo(9, 9.5);
             ctx.stroke();
         } else {
-            ctx.strokeStyle = Theme.iconPrimary;
             ctx.lineWidth = 1.3;
             if (volume > 0) {
                 ctx.beginPath();

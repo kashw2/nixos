@@ -9,10 +9,11 @@ Flow {
 
     // The live Notification, or null once it has closed.
     property var notification: null
-
-    // Sent after an action runs. Invoking already dismisses a non-resident
-    // notification, so there's nothing left to close.
-    signal invoked(string identifier)
+    // Passed to each ActionButton as textColor.
+    property color buttonTextColor: Theme.text
+    // Passed to each ActionButton as height and radius.
+    property int buttonHeight: 24
+    property int buttonRadius: 10
 
     readonly property var actions: {
         var out = [];
@@ -26,9 +27,7 @@ Flow {
     function invoke(action) {
         // tracked turns false as soon as the notification closes.
         if (!action || !root.notification || !root.notification.tracked) return false;
-        var identifier = action.identifier;
         action.invoke();
-        root.invoked(identifier);
         return true;
     }
 
@@ -55,6 +54,9 @@ Flow {
 
             width: Math.max(56, Math.min(root.width, metrics.advanceWidth + 16))
             label: metrics.elidedText
+            height: root.buttonHeight
+            radius: root.buttonRadius
+            textColor: root.buttonTextColor
             onClicked: root.invoke(modelData)
         }
     }

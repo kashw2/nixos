@@ -1,13 +1,9 @@
 import QtQuick
-import "."
 
 VectorIcon {
     id: root
 
-    property color iconColor: Theme.iconPrimary
-
     designSize: 14
-    repaintOn: [iconColor]
 
     function draw(ctx) {
         ctx.strokeStyle = root.iconColor;

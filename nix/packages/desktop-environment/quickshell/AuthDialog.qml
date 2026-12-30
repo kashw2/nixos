@@ -1,5 +1,4 @@
 import Quickshell
-import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Services.Polkit
 import QtQuick
@@ -13,23 +12,12 @@ Scope {
     property var targetScreen: null
     property bool showing: false
 
-    function focusedScreen() {
-        var screens = Quickshell.screens;
-        var monitor = Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.monitor : null;
-        if (monitor) {
-            for (var i = 0; i < screens.length; i++) {
-                if (screens[i].name === monitor.name) return screens[i];
-            }
-        }
-        return screens.length > 0 ? screens[0] : null;
-    }
-
     PolkitAgent {
         id: agent
 
         // Pick the screen before the dialog is created so it never moves.
         onIsActiveChanged: {
-            if (isActive) root.targetScreen = root.focusedScreen();
+            if (isActive) root.targetScreen = Popups.focusedScreen();
             root.showing = isActive;
         }
     }
@@ -99,8 +87,8 @@ Scope {
                 anchors.centerIn: parent
                 width: 340
                 height: content.implicitHeight + 32
-                radius: 12
-                color: Theme.surfaceBg
+                radius: 18
+                color: Theme.panelBg
                 border.width: 1
                 border.color: Theme.hairline
                 opacity: dialog.shown ? 1 : 0
@@ -198,6 +186,10 @@ Scope {
                         ActionButton {
                             width: 92
                             label: "Authenticate"
+                            outlined: false
+                            baseColor: Theme.accent
+                            hoverColor: Qt.lighter(Theme.accent, 1.1)
+                            textColor: Theme.textOnAccent
                             busy: !dialog.flow?.isResponseRequired
                             onClicked: dialog.submit()
                         }

@@ -17,7 +17,7 @@
             lock_cmd=${lib.getExe' pkgs.procps "pidof"} hyprlock || ${
               lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.hyprlock
             }
-            # Lock before any suspend (lid, idle timeout, the bar's Suspend
+            # Lock before any suspend (lid, idle timeout, the panel's Suspend
             # button), so the machine never resumes to an unlocked session.
             before_sleep_cmd=${lib.getExe' pkgs.systemd "loginctl"} lock-session
           }

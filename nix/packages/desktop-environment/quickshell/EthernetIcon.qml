@@ -9,7 +9,7 @@ VectorIcon {
     repaintOn: [active]
 
     function draw(ctx) {
-        ctx.strokeStyle = active ? Theme.iconPrimary : Theme.iconDim;
+        ctx.strokeStyle = active ? root.iconColor : Theme.iconDim;
         ctx.lineWidth = 1.4;
         ctx.lineCap = "round";
         ctx.lineJoin = "round";

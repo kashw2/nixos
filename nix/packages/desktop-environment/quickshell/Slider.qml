@@ -5,23 +5,23 @@ Rectangle {
     id: root
 
     property int value: 0
-    property int minValue: 0
-    property int maxValue: 100
     property bool dimmed: false
 
     signal moved(int value)
 
-    readonly property real fraction: Math.min(Math.max((value - minValue) / (maxValue - minValue), 0), 1)
+    readonly property real fraction: Math.min(Math.max(value / 100, 0), 1)
 
     height: 6
     radius: 3
-    color: Theme.surfaceStrong
+    color: "transparent"
+    border.width: 1
+    border.color: Theme.controlOutline
 
     Rectangle {
         width: parent.width * root.fraction
         height: parent.height
         radius: 3
-        color: root.dimmed ? Theme.surfaceBg : Theme.accent
+        color: root.dimmed ? Qt.rgba(1, 1, 1, 0.30) : Theme.accent
 
         Behavior on width { NumberAnimation { duration: 100 } }
     }
@@ -44,9 +44,8 @@ Rectangle {
         cursorShape: Qt.PointingHandCursor
 
         function update(mouse) {
-            var range = root.maxValue - root.minValue;
-            var v = Math.round(mouse.x / width * range) + root.minValue;
-            v = Math.max(root.minValue, Math.min(root.maxValue, v));
+            var v = Math.round(mouse.x / width * 100);
+            v = Math.max(0, Math.min(100, v));
             root.moved(v);
         }
 

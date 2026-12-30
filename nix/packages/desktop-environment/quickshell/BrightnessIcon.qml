@@ -1,13 +1,11 @@
 import QtQuick
-import "."
 
 VectorIcon {
     id: root
 
     property int percent: 0
-    property color iconColor: Theme.iconPrimary
 
-    repaintOn: [percent, iconColor]
+    repaintOn: [percent]
 
     function draw(ctx) {
         var cx = 7;
@@ -33,8 +31,6 @@ VectorIcon {
         ctx.arc(cx, cy, r, 0, 2 * Math.PI);
         ctx.fill();
 
-        ctx.strokeStyle = iconColor;
-        ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, 2 * Math.PI);
         ctx.stroke();

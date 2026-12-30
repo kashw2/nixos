@@ -51,9 +51,6 @@ Singleton {
         if (adapter) adapter.enabled = !adapter.enabled;
     }
 
-    function connectDevice(device) { device.connect(); }
-    function disconnectDevice(device) { device.disconnect(); }
-
     // Pair, then connect once pairing succeeds.
     property var pendingPair: null
 

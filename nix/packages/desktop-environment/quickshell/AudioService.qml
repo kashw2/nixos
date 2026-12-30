@@ -81,7 +81,7 @@ Singleton {
 
     // `peak` updates per audio buffer (~47 Hz) on a cube-root scale and only
     // signals on change. Sample it at 10 Hz and cube it back to a linear
-    // level so the meter's scale and decay match the old pw-cat meter.
+    // level, so the meter decays like a PipeWire peak meter.
     Timer {
         interval: 100
         repeat: true

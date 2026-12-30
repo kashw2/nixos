@@ -4,74 +4,54 @@ import Quickshell
 import Quickshell.Hyprland
 import QtQuick
 
-// Which popup is open and on which screen: the bar's popups, the launcher
-// and the notification shade. Each is only built while open: its Variants
-// uses popupScreens() as its model. One that was just closed or replaced
-// lingers until its fade-out ends and it reports back via popupHidden().
+// Which screen the quick-settings pod is open on, plus the page it shows
+// (launcher, notifications and the rest). The pod is only built while
+// open: its Variants uses popupScreens() as its model. One that was just
+// closed or moved to another screen lingers until its shape has shrunk
+// back onto the pill and it reports back via popupHidden().
 Singleton {
     id: root
 
-    // Valid activePopup names: "wifi", "bt", "volume", "brightness", "battery", "notif", "notifshade", "sysMon", "overflow", "weather", "media", "power", "applauncher"
-    // The open popup and its screen. setPopup() replaces both at once, so
-    // nothing ever pairs one popup's name with another's screen.
-    property var popupState: ({ name: "", screen: null })
-    readonly property string activePopup: popupState.name
-    readonly property var activePopupScreen: popupState.screen
+    // The screen the pod is open on; null while closed.
+    property var openScreen: null
 
-    property var lingeringPopups: []
+    // The page the quick panel shows. Valid quickPage names: "main", "wifi",
+    // "bt", "volume", "battery", "power", "weather", "sysMon", "media",
+    // "notifications", "launcher"
+    property string quickPage: "main"
 
-    // Where the bar button that opened the popup sits, for the popup to
-    // line up under it.
-    property real popupAnchorX: 0
-    property real popupAnchorWidth: 0
+    property var lingeringScreens: []
 
-    // The bar's battery button, for its hover tooltip.
+    // The island's battery icon, for its hover tooltip.
     property bool batteryHovered: false
     property var batteryHoveredScreen: null
     property real batteryIconX: 0
     property real batteryIconWidth: 0
 
-    function setPopup(name, screen) {
-        var old = root.popupState;
-        // The popup being replaced lingers. It's added before the switch so
-        // it never drops out of its model.
-        if (old.name !== "" && old.screen && (old.name !== name || old.screen !== screen)) {
-            var kept = root.lingeringPopups.filter(l => l.name !== old.name || l.screen !== old.screen);
-            kept.push({ name: old.name, screen: old.screen });
-            root.lingeringPopups = kept;
-        }
-        root.popupState = { name: name, screen: screen };
-        // Drop the popup being opened from the lingering list only now, in
-        // case it's reopened mid fade-out. Dropping it first would briefly
+    // Opens the pod on `screen`, or closes it for null.
+    function setPopup(screen) {
+        var old = root.openScreen;
+        // The screen being left lingers. It's added before the switch so
+        // its pod never drops out of the model.
+        if (old !== null && old !== screen)
+            root.lingeringScreens = root.lingeringScreens.filter(s => s !== old).concat([old]);
+        root.openScreen = screen;
+        // Drop the screen being opened on from the lingering list only now,
+        // in case it's reopened mid-close. Dropping it first would briefly
         // empty its model, so it'd be rebuilt instead of reused.
-        if (root.lingeringPopups.some(l => l.name === name && l.screen === screen))
-            root.lingeringPopups = root.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
+        if (root.lingeringScreens.indexOf(screen) !== -1)
+            root.lingeringScreens = root.lingeringScreens.filter(s => s !== screen);
     }
 
-    // Whether `name` is the popup open on `screen`. Reads popupState rather
-    // than activePopup and activePopupScreen, which update one at a time.
-    function isOpenOn(name, screen) {
-        var state = root.popupState;
-        return state.name === name && state.screen === screen;
+    // Each screen once: inside setPopup() the screen being opened on is
+    // briefly both open and lingering.
+    function popupScreens() {
+        var out = root.openScreen === null ? [] : [root.openScreen];
+        return out.concat(root.lingeringScreens.filter(s => s !== root.openScreen));
     }
 
-    function popupScreens(name) {
-        var out = [];
-        var state = root.popupState;
-        if (state.name === name && state.screen) out.push(state.screen);
-        for (var i = 0; i < root.lingeringPopups.length; i++) {
-            var l = root.lingeringPopups[i];
-            if (l.name === name && l.screen && out.indexOf(l.screen) === -1) out.push(l.screen);
-        }
-        return out;
-    }
-
-    function popupHidden(name, screen) {
-        root.lingeringPopups = root.lingeringPopups.filter(l => l.name !== name || l.screen !== screen);
-    }
-
-    function openPopup(name, screen) {
-        root.setPopup(name, screen);
+    function popupHidden(screen) {
+        root.lingeringScreens = root.lingeringScreens.filter(s => s !== screen);
     }
 
     function focusedScreen() {
@@ -85,19 +65,33 @@ Singleton {
         return screens.length > 0 ? screens[0] : null;
     }
 
-    function togglePopupFrom(item, name, screen) {
-        var pos = item.mapToItem(null, 0, 0);
-        root.popupAnchorX = pos.x;
-        root.popupAnchorWidth = item.width;
-        root.togglePopup(name, screen);
+    // Opening the quick panel this way always shows its main page.
+    function togglePopup(screen) {
+        if (root.openScreen !== null) root.setPopup(null);
+        else {
+            root.quickPage = "main";
+            root.setPopup(screen);
+        }
     }
 
-    function togglePopup(name, screen) {
-        if (root.activePopup === name) root.setPopup("", null);
-        else root.setPopup(name, screen);
+    // Switches the open quick panel to page `name` ("main" for the main page).
+    function showQuickPage(name) {
+        root.quickPage = name;
+    }
+
+    // Closes the quick panel if it is open on `screen` showing page `name`;
+    // otherwise opens it on `screen` showing that page. The page is set
+    // first, so a panel built by this call starts on it.
+    function toggleQuickPage(name, screen) {
+        if (root.openScreen === screen && root.quickPage === name) {
+            root.setPopup(null);
+            return;
+        }
+        root.quickPage = name;
+        if (root.openScreen !== screen) root.setPopup(screen);
     }
 
     function closePopup() {
-        root.setPopup("", null);
+        root.setPopup(null);
     }
 }

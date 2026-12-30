@@ -7,15 +7,21 @@ Rectangle {
 
     required property var modelData
     required property int index
-    property bool hovered: false
+    // Draws a hairline in the middle of the caller's 6 px list spacing.
+    property bool divider: false
 
     signal dismissed()
 
     implicitHeight: itemContent.implicitHeight + 16
     radius: 8
-    color: hovered ? Theme.surfaceStrong : Theme.surfaceSubtle
+    color: "transparent"
+    border.width: cardHover.containsMouse ? 1 : 0
+    border.color: Theme.controlOutline
 
-    Behavior on color { ColorAnimation { duration: Theme.animFast } }
+    SectionSeparator {
+        visible: root.divider
+        y: root.height + 3
+    }
 
     RowLayout {
         id: itemContent
@@ -27,10 +33,11 @@ Rectangle {
 
         ResultIcon {
             iconSize: 32
+            desktopEntryId: root.modelData.desktopEntry
+            desktopAppName: root.modelData.appName
             imageSource: root.modelData.image
             iconNames: [root.modelData.appIcon]
             fallbackText: (root.modelData.appName || "?").charAt(0).toUpperCase()
-            visible: root.modelData.image !== "" || root.modelData.appIcon !== ""
             Layout.preferredWidth: 32
             Layout.preferredHeight: 32
             Layout.alignment: Qt.AlignTop
@@ -55,7 +62,9 @@ Rectangle {
                     width: 16
                     height: 16
                     radius: 8
-                    color: dismissHover.containsMouse ? Theme.surfaceBg : "transparent"
+                    color: "transparent"
+                    border.width: dismissHover.containsMouse ? 1 : 0
+                    border.color: Theme.controlOutline
 
                     Text {
                         anchors.centerIn: parent
@@ -107,12 +116,11 @@ Rectangle {
 
     // Clicking the notification runs its default action, if it has one.
     MouseArea {
+        id: cardHover
         anchors.fill: parent
         hoverEnabled: true
         z: -1
         cursorShape: actionRow.defaultAction ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onEntered: root.hovered = true
-        onExited: root.hovered = false
         onClicked: actionRow.invokeDefault()
     }
 }

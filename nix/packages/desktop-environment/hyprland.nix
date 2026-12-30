@@ -230,6 +230,15 @@
                 ignore_alpha = 0.2,
               })
 
+              -- The quick-settings pod grows out of the island in QML, one
+              -- solid shape from the pill to the card; a compositor layer
+              -- fade would show the island through the growing shape.
+              hl.layer_rule({
+                name    = "pod-no-anim",
+                match   = { namespace = "pod" },
+                no_anim = true,
+              })
+
               hl.window_rule({ name = "no-maximize",       match = { class = ".*" },                    suppress_event = "maximize" })
               hl.window_rule({ name = "firefox-ws1",       match = { class = "^(firefox-devedition)$" }, workspace = "1 silent" })
               hl.window_rule({ name = "kitty-nixosvi-ws4", match = { class = "^(kitty-nixosvi)$" },      workspace = "4 silent" })
