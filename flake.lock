@@ -1054,11 +1054,11 @@
       },
       "locked": {
         "dir": "packaging/nix",
-        "lastModified": 1793593624,
-        "narHash": "sha256-5Pjd6L6sig/ZM8m3Y/13DSbppF11x3hvMlMsu+8kU50=",
+        "lastModified": 1798210303,
+        "narHash": "sha256-M75KPVn140Rxm/mBM83eE5Lssn6l+IpjFpGqcR4MQmI=",
         "owner": "yannmasoch",
         "repo": "nautilus-my-computer",
-        "rev": "9b19850ab1559877d4f96dd2b05d4124cc04ed1a",
+        "rev": "647ed1ed9a8258f282c989068e212ffd84576bf2",
         "type": "github"
       },
       "original": {
@@ -1548,11 +1548,11 @@
     },
     "nixpkgs_7": {
       "locked": {
-        "lastModified": 1794386569,
-        "narHash": "sha256-x9sADJvoVG0L6RejZB+/BB4YiGZFBZrfTlhF4uBq1tQ=",
+        "lastModified": 1798707818,
+        "narHash": "sha256-TbqgSnCgbXo0j6r/7eFWSHj5cYQFL4CGfG7kNivfRgU=",
         "owner": "NixOS",
         "repo": "nixpkgs",
-        "rev": "d4f25a3e562008648d45bcf2d70bcc7422cad84e",
+        "rev": "11059ad89cac3bcc4be50a035eeceb52e0545eec",
         "type": "github"
       },
       "original": {
