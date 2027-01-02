@@ -1203,11 +1203,11 @@
         "treefmt-nix": "treefmt-nix"
       },
       "locked": {
-        "lastModified": 1797613800,
-        "narHash": "sha256-i8SWvP4ISee0SO46qDwC3Um/xFyeodPgh1MXgHtM2CE=",
+        "lastModified": 1798221353,
+        "narHash": "sha256-LhWTxE/cYbe28pESv1+D3O5kuLtzp7k8DQKzXYOXNus=",
         "owner": "4evy",
         "repo": "nixcord",
-        "rev": "dcbf09b277fb19d775417f35388b8e1a1ea45d4a",
+        "rev": "a7254c307e1e1e567b12f5eecd916d9ebe61e04e",
         "type": "github"
       },
       "original": {
